@@ -2745,6 +2745,33 @@ def _repaid_schedule_balance_reference(loan: dict[str, Any], cutoff: str | None)
             "principal_fully_paid": True, "no_dated_debt": True}
 
 
+def _net_terminal_interest_offset(schedule: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]] | None:
+    """Net one backdated terminal offset into its exact same-day installment.
+
+    No amount or date moves between days. This shape is usable only after the
+    caller proves the remaining-principal revision and historical payment split.
+    """
+    if len(schedule) < 3 or [r["number"] for r in schedule] != list(range(1, len(schedule) + 1)):
+        return None
+    prior, tail = schedule[:-1], schedule[-1]
+    if (any(b["due_date"] <= a["due_date"] for a, b in zip(prior, prior[1:]))
+            or any(_amount(r.get(k)) < 0 for r in prior for k in ("principal", "interest", "other"))
+            or _amount(tail.get("interest")) >= 0 or _amount(tail.get("principal")) <= 0
+            or _amount(tail.get("other")) != 0 or tail["due_date"] >= prior[-1]["due_date"]):
+        return None
+    matches = [r for r in prior if r["due_date"] == tail["due_date"]]
+    if len(matches) != 1 or _amount(matches[0]["interest"]) + _amount(tail["interest"]) < 0:
+        return None
+    result = [dict(r) for r in prior]
+    merged = next(r for r in result if r["number"] == matches[0]["number"])
+    for field in ("principal", "interest", "other"):
+        merged[field] = format(_amount(merged.get(field)) + _amount(tail.get(field)), "f")
+    return result, {"classification": "same-day-terminal-interest-offset-v1",
+                    "source_installments": [matches[0]["number"], tail["number"]],
+                    "due_date": tail["due_date"], "source_schedule_hash": _stable_hash(schedule),
+                    "net_schedule_hash": _stable_hash(result)}
+
+
 def _dated_principal_revision_chain(
     summary: dict[str, Any], schedule: list[dict[str, Any]],
     events: list[dict[str, Any]], movements: list[dict[str, Any]], principal: Decimal,
@@ -4054,6 +4081,15 @@ def _build_loan_lifecycle_action(
     # A regenerated source plan can describe only the remaining principal. Keep
     # the historical paid principal in one explicit target period, then import
     # every current Arissto installment without recalculating its components.
+    terminal_interest_offset = None
+    if (int(schedule_adjustment_summary.get("adjustment_count") or 0) > 0
+            and _clean(loan.get("source_state")) == "1"
+            and not reviewed_schedule_exception and not reviewed_reference_only_schedule and not active_manual_import
+            and Decimal("0.00") < sum((_amount(r.get("principal")) for r in effective_schedule), Decimal("0.00")) < principal):
+        netted = _net_terminal_interest_offset(effective_schedule)
+        if netted is not None:
+            source_schedule_provenance = normalized_schedule
+            effective_schedule, terminal_interest_offset = netted
     remaining_schedule_policy = None
     current_schedule_principal = sum(
         (_amount(row.get("principal")) for row in effective_schedule), Decimal("0.00")
@@ -4306,6 +4342,8 @@ def _build_loan_lifecycle_action(
                 remaining_schedule_policy["adjustment_proof"] = adjustment_proof
         elif int(schedule_adjustment_summary.get("adjustment_count") or 0) > 0:
             quarantines.append("source_exact_remaining_schedule_signature_mismatch")
+    if terminal_interest_offset is not None and remaining_schedule_policy is None:
+        quarantines.append("terminal_interest_offset_requires_dated_remaining_proof")
     unordered_source_schedule = any(
         current["due_date"] <= previous["due_date"]
         for previous, current in zip(effective_schedule, effective_schedule[1:])
@@ -4368,6 +4406,7 @@ def _build_loan_lifecycle_action(
         "contractual_schedule_anchor_policy": contractual_anchor_policy,
         "active_manual_schedule_import_policy": active_manual_import_policy,
         "source_exact_remaining_schedule_policy": remaining_schedule_policy,
+        "terminal_interest_offset": terminal_interest_offset,
         "refinance_quote_date_policy": refinance_quote_date_policy,
         "native_creation_override": native_creation_override or None,
         "approval_payload": {
@@ -6599,6 +6638,8 @@ def _source_exact_schedule_variations(
                 _amount(source_period.get("principal"))
                 + _amount(source_period.get("interest"))
             )
+            if installment_amount <= 0:
+                raise RuntimeError("loan_source_exact_schedule_nonpositive_variation_unsupported")
             modification["installmentAmount"] = format(installment_amount, "f")
         if len(modification) > 1:
             modifications.append(modification)
@@ -7640,6 +7681,7 @@ def _apply_loan_lifecycle(
                 "loan_source_exact_schedule_preview_mismatch:",
                 "loan_source_exact_schedule_installment_count_unsupported:",
                 "loan_source_exact_schedule_has_no_supported_variations:",
+                "loan_source_exact_schedule_nonpositive_variation_unsupported",
                 "existing_loan_schedule_mismatch_before_continue:",
             )):
                 raise

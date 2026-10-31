@@ -95,6 +95,11 @@ Focused Python checks pass; complete native/workflow acceptance is pending the
 requested fresh/clean run. Existing source-boundary quarantines and strict final
 reconciliation remain. Post-migration activation stays outside this run.
 
+The [October 31 fresh/clean failure repairs](fresh-clean-failure-repairs-2026-10-31.md)
+cover zero-value variable installments and a source-proven same-day terminal
+interest offset in a revised remaining-principal plan. The isolated five-loan
+canary reconciled with zero mismatches; full workflow acceptance is separate.
+
 ## Stable identity
 
 ```text

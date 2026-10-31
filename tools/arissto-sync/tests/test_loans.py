@@ -4051,6 +4051,23 @@ class LoanInspectionTests(unittest.TestCase):
             api.request.call_args.kwargs.get("query", {}).get("command"), "approve",
         )
 
+    def test_zero_tail_variation_is_rejected_before_the_api_preview(self):
+        source = [
+            {"number": 1, "due_date": "2026-11-15", "principal": "100", "interest": "5"},
+            {"number": 2, "due_date": "2026-11-30", "principal": "0", "interest": "0"},
+            {"number": 3, "due_date": "2026-12-15", "principal": "0", "interest": "0"},
+        ]
+        native = {"periods": [
+            {"period": r["number"], "dueDate": r["due_date"], "principalDue": "33.33", "interestDue": "2"}
+            for r in source]}
+        api = MagicMock()
+        action = {"lifecycle": {"schedule": source}}
+        pending = {"id": 55, "status": {"id": 100}, "repaymentSchedule": native}
+        with self.assertRaisesRegex(RuntimeError, "nonpositive_variation_unsupported"):
+            _ensure_source_exact_pending_schedule(api, pending, action, None)
+        api.calculate_variable_loan_schedule.assert_not_called()
+        api.add_loan_schedule_variations.assert_not_called()
+
     def test_old_partial_manual_loan_is_rebased_before_recovery(self):
         loan, lifecycle, target, payload = self.lifecycle_fixture()
         loan["ID_CREDITO"] = 301
