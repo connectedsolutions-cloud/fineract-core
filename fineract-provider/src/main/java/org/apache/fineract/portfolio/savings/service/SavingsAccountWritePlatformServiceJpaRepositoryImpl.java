@@ -118,6 +118,8 @@ import org.apache.fineract.portfolio.savings.domain.SavingsAccountStatusType;
 import org.apache.fineract.portfolio.savings.domain.SavingsAccountTransaction;
 import org.apache.fineract.portfolio.savings.domain.SavingsAccountTransactionRepository;
 import org.apache.fineract.portfolio.savings.exception.PostInterestAsOnDateException;
+import org.apache.fineract.portfolio.savingsaccountparty.domain.SavingsWithdrawalParty;
+import org.apache.fineract.portfolio.savingsaccountparty.service.SavingsWithdrawalPartyService;
 import org.apache.fineract.portfolio.savings.exception.PostInterestAsOnDateException.PostInterestAsOnExceptionType;
 import org.apache.fineract.portfolio.savings.exception.PostInterestClosingDateException;
 import org.apache.fineract.portfolio.savings.exception.SavingsAccountClosingNotAllowedException;
@@ -167,6 +169,7 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
     private final GSIMRepositoy gsimRepository;
     private final SavingsAccountInterestPostingService savingsAccountInterestPostingService;
     private final ErrorHandler errorHandler;
+    private final SavingsWithdrawalPartyService savingsWithdrawalPartyService;
 
     @Transactional
     @Override
@@ -408,8 +411,14 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
         final boolean isWithdrawBalance = false;
         final SavingsTransactionBooleanValues transactionBooleanValues = new SavingsTransactionBooleanValues(isAccountTransfer,
                 isRegularTransaction, isApplyWithdrawFee, isInterestTransfer, isWithdrawBalance);
+        final String withdrawnByPartyType = command.stringValueOfParameterNamed(SavingsApiConstants.withdrawnByPartyTypeParamName);
+        final Long withdrawnByPartyId = command.longValueOfParameterNamed(SavingsApiConstants.withdrawnByPartyIdParamName);
+        final SavingsWithdrawalParty withdrawnBy = this.savingsWithdrawalPartyService.resolve(account, withdrawnByPartyType,
+                withdrawnByPartyId);
+
         final SavingsAccountTransaction withdrawal = this.savingsAccountDomainService.handleWithdrawal(account, fmt, transactionDate,
                 transactionAmount, paymentDetail, transactionBooleanValues, backdatedTxnsAllowedTill);
+        this.savingsWithdrawalPartyService.attach(withdrawnBy, withdrawal.getId());
 
         if (isGsim && (withdrawal.getId() != null)) {
             GroupSavingsIndividualMonitoring gsim = gsimRepository.findById(account.getGsim().getId()).orElseThrow();

@@ -64,6 +64,7 @@ import org.apache.fineract.portfolio.savings.data.SavingsAccountStatusEnumData;
 import org.apache.fineract.portfolio.savings.data.SavingsAccountSubStatusEnumData;
 import org.apache.fineract.portfolio.savings.data.SavingsAccountSummaryData;
 import org.apache.fineract.portfolio.savings.data.SavingsAccountTransactionData;
+import org.apache.fineract.portfolio.savings.data.SavingsWithdrawalPartyData;
 import org.apache.fineract.portfolio.savings.data.SavingsAccountTransactionEnumData;
 import org.apache.fineract.portfolio.savings.data.SavingsAccrualData;
 import org.apache.fineract.portfolio.savings.data.SavingsProductData;
@@ -1120,7 +1121,9 @@ public class SavingsAccountReadPlatformServiceImpl implements SavingsAccountRead
                     + "pd.receipt_number as receiptNumber, pd.bank_number as bankNumber,pd.routing_code as routingCode, "
                     + "sa.currency_code as currencyCode, sa.currency_digits as currencyDigits, sa.currency_multiplesof as inMultiplesOf, "
                     + "curr.name as currencyName, curr.internationalized_name_code as currencyNameCode, "
-                    + "curr.display_symbol as currencyDisplaySymbol, pt.value as paymentTypeName, " + "tr.is_manual as postInterestAsOn ";
+                    + "curr.display_symbol as currencyDisplaySymbol, pt.value as paymentTypeName, " + "tr.is_manual as postInterestAsOn, "
+                    + "wp.party_type as withdrawnByPartyType, wp.party_id as withdrawnByPartyId, "
+                    + "wp.display_name as withdrawnByDisplayName, wp.identification as withdrawnByIdentification ";
         }
 
         protected static String buildFrom() {
@@ -1130,7 +1133,8 @@ public class SavingsAccountReadPlatformServiceImpl implements SavingsAccountRead
                     + "left join m_account_transfer_transaction totran on totran.to_savings_transaction_id = tr.id "
                     + "left join m_payment_detail pd on tr.payment_detail_id = pd.id "
                     + "left join m_payment_type pt on pd.payment_type_id = pt.id left join m_appuser au on au.id= tr." + CREATED_BY_DB_FIELD
-                    + " left join m_note nt ON nt.savings_account_transaction_id=tr.id ";
+                    + " left join m_note nt ON nt.savings_account_transaction_id=tr.id "
+                    + "left join credesal_savings_withdrawal_party wp on wp.savings_transaction_id = tr.id ";
         }
 
         public String schema() {
@@ -1214,9 +1218,17 @@ public class SavingsAccountReadPlatformServiceImpl implements SavingsAccountRead
             }
             final String submittedByUsername = rs.getString("submittedByUsername");
             final String note = rs.getString("transactionNote");
-            return SavingsAccountTransactionData.create(id, transactionType, paymentDetailData, savingsId, accountNo, date, currency,
-                    amount, outstandingChargeAmount, runningBalance, reversed, transfer, submittedOnDate, postInterestAsOn,
-                    submittedByUsername, note, isReversal, originalTransactionId, lienTransaction, releaseTransactionId, reasonForBlock);
+            final SavingsAccountTransactionData transactionData = SavingsAccountTransactionData.create(id, transactionType, paymentDetailData,
+                    savingsId, accountNo, date, currency, amount, outstandingChargeAmount, runningBalance, reversed, transfer, submittedOnDate,
+                    postInterestAsOn, submittedByUsername, note, isReversal, originalTransactionId, lienTransaction, releaseTransactionId,
+                    reasonForBlock);
+            final String withdrawnByPartyType = rs.getString("withdrawnByPartyType");
+            if (StringUtils.isNotBlank(withdrawnByPartyType)) {
+                transactionData.setWithdrawnBy(new SavingsWithdrawalPartyData(withdrawnByPartyType,
+                        JdbcSupport.getLong(rs, "withdrawnByPartyId"), rs.getString("withdrawnByDisplayName"),
+                        rs.getString("withdrawnByIdentification")));
+            }
+            return transactionData;
         }
     }
 

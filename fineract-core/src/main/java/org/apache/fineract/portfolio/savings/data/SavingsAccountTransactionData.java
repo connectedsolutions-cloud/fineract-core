@@ -106,6 +106,7 @@ public class SavingsAccountTransactionData implements Serializable {
     private BigDecimal overdraftAmount;
     private transient Long modifiedId;
     private transient String refNo;
+    private SavingsWithdrawalPartyData withdrawnBy;
     private Boolean isOverdraft;
 
     private Long accountCredit;
@@ -412,6 +413,10 @@ public class SavingsAccountTransactionData implements Serializable {
 
     public void setRefNo(final String uuid) {
         this.refNo = uuid;
+    }
+
+    public void setWithdrawnBy(final SavingsWithdrawalPartyData withdrawnBy) {
+        this.withdrawnBy = withdrawnBy;
     }
 
     public void setBalanceNumberOfDays(final Integer balanceNumberOfDays) {

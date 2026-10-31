@@ -20,5 +20,7 @@ public interface SavingsBeneficiaryRepository extends JpaRepository<SavingsBenef
 
     List<SavingsBeneficiary> findBySavingsAccountIdAndActiveTrueOrderById(Long savingsAccountId);
 
+    Optional<SavingsBeneficiary> findByIdAndSavingsAccountIdAndActiveTrue(Long id, Long savingsAccountId);
+
     Optional<SavingsBeneficiary> findByExternalId(String externalId);
 }

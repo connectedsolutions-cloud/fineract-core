@@ -214,6 +214,10 @@ final class SavingsAccountTransactionsApiResourceSwagger {
         public Integer paymentTypeId;
         @Schema(example = "Historical DPF ISR")
         public String note;
+        @Schema(example = "CLIENT", description = "CLIENT or BENEFICIARY. Optional. When sent, withdrawnByPartyId is required.")
+        public String withdrawnByPartyType;
+        @Schema(example = "1", description = "Account client id or active beneficiary id for this savings account.")
+        public Long withdrawnByPartyId;
     }
 
     @Schema(description = "PostSavingsAccountTransactionsResponse")
