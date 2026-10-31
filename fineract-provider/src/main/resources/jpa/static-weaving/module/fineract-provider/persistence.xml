@@ -279,6 +279,9 @@
         <class>org.apache.fineract.portfolio.savings.domain.SavingsAccountTransactionTaxDetails</class>
         <class>org.apache.fineract.portfolio.savings.domain.SavingsOfficerAssignmentHistory</class>
         <class>org.apache.fineract.portfolio.savings.domain.SavingsProduct</class>
+        <class>org.apache.fineract.portfolio.savings.passbook.domain.SavingsPassbook</class>
+        <class>org.apache.fineract.portfolio.savings.passbook.domain.SavingsPassbookEvent</class>
+        <class>org.apache.fineract.portfolio.savings.passbook.domain.SavingsPassbookLine</class>
 
         <!-- Progressive Loan Module Entities -->
         <class>org.apache.fineract.portfolio.loanaccount.domain.LoanCapitalizedIncomeBalance</class>

@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements. See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership. The ASF licenses this file
+to you under the Apache License, Version 2.0.
+
+http://www.apache.org/licenses/LICENSE-2.0
+-->
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.27.xsd">
+
+    <changeSet id="0443-1-savings-product-passbook" author="credesal">
+        <addColumn tableName="m_savings_product">
+            <column name="passbook_enabled" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="passbook_layout_profile_key" type="VARCHAR(64)"/>
+        </addColumn>
+        <update tableName="m_savings_product">
+            <column name="passbook_enabled" valueBoolean="true"/>
+            <column name="passbook_layout_profile_key" value="candidate15"/>
+            <where>numbering_code = '4V1'</where>
+        </update>
+    </changeSet>
+
+    <changeSet id="0443-2-savings-passbook" author="credesal">
+        <createTable tableName="credesal_savings_passbook">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="savings_account_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="passbook_number" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status_enum" type="SMALLINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="assigned_date" type="DATE"/>
+            <column name="issued_office_id" type="BIGINT"/>
+            <column name="issued_by_id" type="BIGINT"/>
+            <column name="next_page_number" type="SMALLINT"/>
+            <column name="next_line_in_page" type="SMALLINT"/>
+            <column name="layout_profile_version" type="VARCHAR(64)"/>
+            <column name="replaces_passbook_id" type="BIGINT"/>
+            <column name="closed_on_date" type="DATE"/>
+            <column name="closed_by_id" type="BIGINT"/>
+            <column name="close_reason_enum" type="SMALLINT"/>
+            <column name="source_external_id" type="VARCHAR(100)"/>
+            <column name="source_status_raw" type="VARCHAR(10)"/>
+            <column name="source_type_raw" type="VARCHAR(10)"/>
+            <column name="source_print_line" type="NUMERIC(18,0)"/>
+            <column name="source_daily_close_id" type="VARCHAR(12)"/>
+            <column name="active_savings_account_id" type="BIGINT"/>
+            <column name="version" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="createdby_id" type="BIGINT"/>
+            <column name="created_date" type="TIMESTAMP"/>
+            <column name="lastmodifiedby_id" type="BIGINT"/>
+            <column name="lastmodified_date" type="TIMESTAMP"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="credesal_savings_passbook" baseColumnNames="savings_account_id"
+                                 constraintName="FK_cr_sav_pb_account" referencedTableName="m_savings_account"
+                                 referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="credesal_savings_passbook" baseColumnNames="issued_office_id"
+                                 constraintName="FK_cr_sav_pb_office" referencedTableName="m_office" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="credesal_savings_passbook" baseColumnNames="issued_by_id"
+                                 constraintName="FK_cr_sav_pb_issuer" referencedTableName="m_appuser" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="credesal_savings_passbook" baseColumnNames="closed_by_id"
+                                 constraintName="FK_cr_sav_pb_closer" referencedTableName="m_appuser" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="credesal_savings_passbook" baseColumnNames="replaces_passbook_id"
+                                 constraintName="FK_cr_sav_pb_replaces" referencedTableName="credesal_savings_passbook"
+                                 referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="credesal_savings_passbook" columnNames="passbook_number"
+                             constraintName="UK_cr_sav_pb_number"/>
+        <addUniqueConstraint tableName="credesal_savings_passbook" columnNames="source_external_id"
+                             constraintName="UK_cr_sav_pb_source"/>
+        <addUniqueConstraint tableName="credesal_savings_passbook" columnNames="active_savings_account_id"
+                             constraintName="UK_cr_sav_pb_active_account"/>
+        <createIndex tableName="credesal_savings_passbook" indexName="IDX_cr_sav_pb_account_status">
+            <column name="savings_account_id"/>
+            <column name="status_enum"/>
+        </createIndex>
+        <createIndex tableName="credesal_savings_passbook" indexName="IDX_cr_sav_pb_replaces">
+            <column name="replaces_passbook_id"/>
+        </createIndex>
+        <sql>
+            ALTER TABLE credesal_savings_passbook ADD CONSTRAINT CK_cr_sav_pb_cursor CHECK (
+                (next_page_number IS NULL AND next_line_in_page IS NULL)
+                OR (next_page_number &gt; 0 AND next_line_in_page &gt; 0)
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="0443-3-savings-passbook-event" author="credesal">
+        <createTable tableName="credesal_savings_passbook_event">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="passbook_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="event_type_enum" type="SMALLINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="effective_date" type="DATE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="prior_status_enum" type="SMALLINT"/>
+            <column name="new_status_enum" type="SMALLINT"/>
+            <column name="prior_page_number" type="SMALLINT"/>
+            <column name="new_page_number" type="SMALLINT"/>
+            <column name="prior_line_in_page" type="SMALLINT"/>
+            <column name="new_line_in_page" type="SMALLINT"/>
+            <column name="layout_profile_version" type="VARCHAR(64)"/>
+            <column name="related_passbook_id" type="BIGINT"/>
+            <column name="reason_code" type="VARCHAR(50)"/>
+            <column name="reason_text" type="VARCHAR(500)"/>
+            <column name="office_id" type="BIGINT"/>
+            <column name="performed_by_id" type="BIGINT"/>
+            <column name="idempotency_key" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="credesal_savings_passbook_event" baseColumnNames="passbook_id"
+                                 constraintName="FK_cr_sav_pbe_book" referencedTableName="credesal_savings_passbook"
+                                 referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="credesal_savings_passbook_event" baseColumnNames="related_passbook_id"
+                                 constraintName="FK_cr_sav_pbe_related" referencedTableName="credesal_savings_passbook"
+                                 referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="credesal_savings_passbook_event" baseColumnNames="office_id"
+                                 constraintName="FK_cr_sav_pbe_office" referencedTableName="m_office" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="credesal_savings_passbook_event" baseColumnNames="performed_by_id"
+                                 constraintName="FK_cr_sav_pbe_user" referencedTableName="m_appuser" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="credesal_savings_passbook_event" columnNames="event_type_enum,idempotency_key"
+                             constraintName="UK_cr_sav_pbe_idem"/>
+    </changeSet>
+
+    <changeSet id="0443-4-savings-passbook-line" author="credesal">
+        <createTable tableName="credesal_savings_passbook_line">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="passbook_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="event_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="entry_type_enum" type="SMALLINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="savings_transaction_id" type="BIGINT"/>
+            <column name="page_number" type="SMALLINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="line_in_page" type="SMALLINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="layout_profile_version" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rendered_text_snapshot" type="CLOB">
+                <constraints nullable="false"/>
+            </column>
+            <column name="transaction_date_snapshot" type="DATE"/>
+            <column name="description_snapshot" type="VARCHAR(120)"/>
+            <column name="debit_snapshot" type="DECIMAL(19,6)"/>
+            <column name="credit_snapshot" type="DECIMAL(19,6)"/>
+            <column name="balance_snapshot" type="DECIMAL(19,6)"/>
+            <column name="printed_at" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="printed_by_id" type="BIGINT"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="credesal_savings_passbook_line" baseColumnNames="passbook_id"
+                                 constraintName="FK_cr_sav_pbl_book" referencedTableName="credesal_savings_passbook"
+                                 referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="credesal_savings_passbook_line" baseColumnNames="event_id"
+                                 constraintName="FK_cr_sav_pbl_event" referencedTableName="credesal_savings_passbook_event"
+                                 referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="credesal_savings_passbook_line" baseColumnNames="savings_transaction_id"
+                                 constraintName="FK_cr_sav_pbl_txn" referencedTableName="m_savings_account_transaction"
+                                 referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="credesal_savings_passbook_line" baseColumnNames="printed_by_id"
+                                 constraintName="FK_cr_sav_pbl_user" referencedTableName="m_appuser" referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="credesal_savings_passbook_line" columnNames="passbook_id,page_number,line_in_page"
+                             constraintName="UK_cr_sav_pbl_slot"/>
+        <addUniqueConstraint tableName="credesal_savings_passbook_line" columnNames="passbook_id,savings_transaction_id"
+                             constraintName="UK_cr_sav_pbl_txn"/>
+        <sql>
+            ALTER TABLE credesal_savings_passbook_line ADD CONSTRAINT CK_cr_sav_pbl_amount CHECK (
+                debit_snapshot IS NULL OR credit_snapshot IS NULL
+                OR debit_snapshot = 0 OR credit_snapshot = 0
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="0443-5-savings-passbook-permissions" author="credesal">
+        <insert tableName="m_permission">
+            <column name="grouping" value="savings"/>
+            <column name="code" value="READ_SAVINGSPASSBOOK"/>
+            <column name="entity_name" value="SAVINGSPASSBOOK"/>
+            <column name="action_name" value="READ"/>
+            <column name="can_maker_checker" valueBoolean="false"/>
+        </insert>
+        <insert tableName="m_permission">
+            <column name="grouping" value="savings"/>
+            <column name="code" value="ISSUE_SAVINGSPASSBOOK"/>
+            <column name="entity_name" value="SAVINGSPASSBOOK"/>
+            <column name="action_name" value="ISSUE"/>
+            <column name="can_maker_checker" valueBoolean="true"/>
+        </insert>
+        <insert tableName="m_permission">
+            <column name="grouping" value="savings"/>
+            <column name="code" value="PRINT_SAVINGSPASSBOOK"/>
+            <column name="entity_name" value="SAVINGSPASSBOOK"/>
+            <column name="action_name" value="PRINT"/>
+            <column name="can_maker_checker" valueBoolean="false"/>
+        </insert>
+        <insert tableName="m_permission">
+            <column name="grouping" value="savings"/>
+            <column name="code" value="REPLACE_SAVINGSPASSBOOK"/>
+            <column name="entity_name" value="SAVINGSPASSBOOK"/>
+            <column name="action_name" value="REPLACE"/>
+            <column name="can_maker_checker" valueBoolean="true"/>
+        </insert>
+        <insert tableName="m_permission">
+            <column name="grouping" value="savings"/>
+            <column name="code" value="DEACTIVATE_SAVINGSPASSBOOK"/>
+            <column name="entity_name" value="SAVINGSPASSBOOK"/>
+            <column name="action_name" value="DEACTIVATE"/>
+            <column name="can_maker_checker" valueBoolean="true"/>
+        </insert>
+        <insert tableName="m_permission">
+            <column name="grouping" value="savings"/>
+            <column name="code" value="MARKFULL_SAVINGSPASSBOOK"/>
+            <column name="entity_name" value="SAVINGSPASSBOOK"/>
+            <column name="action_name" value="MARKFULL"/>
+            <column name="can_maker_checker" valueBoolean="true"/>
+        </insert>
+        <insert tableName="m_permission">
+            <column name="grouping" value="savings"/>
+            <column name="code" value="CORRECTCURSOR_SAVINGSPASSBOOK"/>
+            <column name="entity_name" value="SAVINGSPASSBOOK"/>
+            <column name="action_name" value="CORRECTCURSOR"/>
+            <column name="can_maker_checker" valueBoolean="true"/>
+        </insert>
+        <insert tableName="m_permission">
+            <column name="grouping" value="savings"/>
+            <column name="code" value="IMPORT_SAVINGSPASSBOOK"/>
+            <column name="entity_name" value="SAVINGSPASSBOOK"/>
+            <column name="action_name" value="IMPORT"/>
+            <column name="can_maker_checker" valueBoolean="false"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>

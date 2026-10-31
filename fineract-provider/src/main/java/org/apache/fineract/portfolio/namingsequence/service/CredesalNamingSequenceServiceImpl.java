@@ -252,7 +252,8 @@ public class CredesalNamingSequenceServiceImpl implements CredesalNamingSequence
             case SAVINGS -> "select count(1) from m_savings_account where account_no = ?";
             case SHARE_CERTIFICATE -> "select count(1) from credesal_share_certificate where certificate_number = ?";
             case SHARE_CERTIFICATE_PROVISIONAL -> "select count(1) from credesal_share_certificate where provisional_number = ?";
-            case SHARE_SERIAL, VISTA_PASSBOOK -> null;
+            case SHARE_SERIAL -> null;
+            case VISTA_PASSBOOK -> "select count(1) from credesal_savings_passbook where passbook_number = ?";
         };
     }
 }

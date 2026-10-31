@@ -109,6 +109,12 @@ public class SavingsProduct extends AbstractPersistableCustom<Long> {
     @Column(name = "numbering_code", length = 4)
     protected String numberingCode;
 
+    @Column(name = "passbook_enabled", nullable = false)
+    protected boolean passbookEnabled;
+
+    @Column(name = "passbook_layout_profile_key", length = 64)
+    protected String passbookLayoutProfileKey;
+
     @Column(name = "description", length = 500, nullable = false)
     protected String description;
 
@@ -748,6 +754,14 @@ public class SavingsProduct extends AbstractPersistableCustom<Long> {
 
     public String getNumberingCode() {
         return this.numberingCode;
+    }
+
+    public boolean isPassbookEnabled() {
+        return this.passbookEnabled;
+    }
+
+    public String getPassbookLayoutProfileKey() {
+        return this.passbookLayoutProfileKey;
     }
 
     public void setNumberingCode(final String numberingCode) {

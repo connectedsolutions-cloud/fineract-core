@@ -101,7 +101,7 @@ public class SavingsProductReadPlatformServiceImpl implements SavingsProductRead
         SavingProductMapper() {
             final StringBuilder sqlBuilder = new StringBuilder(400);
             sqlBuilder.append(
-                    "sp.id as id, sp.name as name, sp.short_name as shortName, sp.numbering_code as numberingCode, sp.description as description, ");
+                    "sp.id as id, sp.name as name, sp.short_name as shortName, sp.numbering_code as numberingCode, sp.passbook_enabled as passbookEnabled, sp.passbook_layout_profile_key as passbookLayoutProfileKey, sp.description as description, ");
             sqlBuilder.append(
                     "sp.currency_code as currencyCode, sp.currency_digits as currencyDigits, sp.currency_multiplesof as inMultiplesOf, ");
             sqlBuilder.append("curr.name as currencyName, curr.internationalized_name_code as currencyNameCode, ");
@@ -222,6 +222,8 @@ public class SavingsProductReadPlatformServiceImpl implements SavingsProductRead
                     nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, taxGroupData,
                     isDormancyTrackingActive, daysToInactive, daysToDormancy, daysToEscheat);
             product.setNumberingCode(rs.getString("numberingCode"));
+            product.setPassbookEnabled(rs.getBoolean("passbookEnabled"));
+            product.setPassbookLayoutProfileKey(rs.getString("passbookLayoutProfileKey"));
             return product;
         }
     }

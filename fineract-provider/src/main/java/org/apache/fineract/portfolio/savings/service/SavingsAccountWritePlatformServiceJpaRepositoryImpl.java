@@ -170,6 +170,7 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
     private final SavingsAccountInterestPostingService savingsAccountInterestPostingService;
     private final ErrorHandler errorHandler;
     private final SavingsWithdrawalPartyService savingsWithdrawalPartyService;
+    private final org.apache.fineract.portfolio.savings.passbook.service.SavingsPassbookWritePlatformService savingsPassbookWritePlatformService;
 
     @Transactional
     @Override
@@ -1137,6 +1138,7 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
 
         final Map<String, Object> accountChanges = account.close(user, command);
         changes.putAll(accountChanges);
+        this.savingsPassbookWritePlatformService.cancelActiveOnAccountClose(savingsId, user);
         if (!changes.isEmpty()) {
             this.savingAccountRepositoryWrapper.save(account);
             final String noteText = command.stringValueOfParameterNamed("note");

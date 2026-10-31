@@ -14,4 +14,7 @@ package org.apache.fineract.portfolio.savingsaccountparty.domain;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface SavingsWithdrawalPartyRepository extends JpaRepository<SavingsWithdrawalParty, Long> {}
+public interface SavingsWithdrawalPartyRepository extends JpaRepository<SavingsWithdrawalParty, Long> {
+
+    java.util.Optional<SavingsWithdrawalParty> findBySavingsTransactionId(Long savingsTransactionId);
+}

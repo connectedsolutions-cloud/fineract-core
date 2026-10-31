@@ -462,4 +462,5 @@
     <include file="parts/0440_active_loan_portfolio_metrics.xml" relativeToChangelogFile="true" />
     <include file="parts/0441_refinancing_operations.xml" relativeToChangelogFile="true"/>
     <include file="parts/0442_add_savings_withdrawal_party.xml" relativeToChangelogFile="true" />
+    <include file="parts/0443_add_savings_passbooks.xml" relativeToChangelogFile="true" />
 </databaseChangeLog>

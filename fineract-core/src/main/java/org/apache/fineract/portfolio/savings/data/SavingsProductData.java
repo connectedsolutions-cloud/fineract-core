@@ -42,6 +42,8 @@ public final class SavingsProductData implements Serializable {
     private final String name;
     private final String shortName;
     private String numberingCode;
+    private Boolean passbookEnabled;
+    private String passbookLayoutProfileKey;
     private final String description;
     private final CurrencyData currency;
     private final BigDecimal nominalAnnualInterestRate;
@@ -528,9 +530,27 @@ public final class SavingsProductData implements Serializable {
         this.numberingCode = numberingCode;
     }
 
+    public Boolean getPassbookEnabled() {
+        return this.passbookEnabled;
+    }
+
+    public void setPassbookEnabled(final Boolean passbookEnabled) {
+        this.passbookEnabled = passbookEnabled;
+    }
+
+    public String getPassbookLayoutProfileKey() {
+        return this.passbookLayoutProfileKey;
+    }
+
+    public void setPassbookLayoutProfileKey(final String passbookLayoutProfileKey) {
+        this.passbookLayoutProfileKey = passbookLayoutProfileKey;
+    }
+
     private static SavingsProductData copyNumbering(final SavingsProductData source, final SavingsProductData target) {
         if (source != null) {
             target.numberingCode = source.numberingCode;
+            target.passbookEnabled = source.passbookEnabled;
+            target.passbookLayoutProfileKey = source.passbookLayoutProfileKey;
         }
         return target;
     }

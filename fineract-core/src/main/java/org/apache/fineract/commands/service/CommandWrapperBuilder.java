@@ -1835,6 +1835,24 @@ public class CommandWrapperBuilder {
         return this;
     }
 
+    public CommandWrapperBuilder savingsPassbookIssue(final Long accountId) {
+        this.actionName = "ISSUE";
+        this.entityName = "SAVINGSPASSBOOK";
+        this.savingsId = accountId;
+        this.entityId = null;
+        this.href = "/savingsaccounts/" + accountId + "/passbooks?command=issue";
+        return this;
+    }
+
+    public CommandWrapperBuilder savingsPassbookCommand(final Long accountId, final Long passbookId, final String action) {
+        this.actionName = action;
+        this.entityName = "SAVINGSPASSBOOK";
+        this.savingsId = accountId;
+        this.entityId = passbookId;
+        this.href = "/savingsaccounts/" + accountId + "/passbooks/" + passbookId + "?command=" + action;
+        return this;
+    }
+
     public CommandWrapperBuilder savingsAccountSourceExactDeposit(final Long accountId) {
         this.actionName = "SOURCEEXACTDEPOSIT";
         this.entityName = "SAVINGSACCOUNT";
