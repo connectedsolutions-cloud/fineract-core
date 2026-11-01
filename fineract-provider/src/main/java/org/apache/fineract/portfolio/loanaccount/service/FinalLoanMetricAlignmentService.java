@@ -83,8 +83,10 @@ public class FinalLoanMetricAlignmentService {
     }
 
     private Map<String, Object> execute(long loanId, JsonObject request) {
-        Set<String> allowed = Set.of("sourceSystem", "sourceLoanExternalId", "cutoffDate", "requestId", "sourceObservedAt",
-                "insuranceChargeId", "recurringInsuranceChargeId", "penaltyChargeId", "expected", "targets");
+        Set<String> allowed = new java.util.HashSet<>(Set.of("sourceSystem", "sourceLoanExternalId", "cutoffDate", "requestId", "sourceObservedAt",
+                "insuranceChargeId", "recurringInsuranceChargeId", "penaltyChargeId", "expected", "targets"));
+        JsonObject forecastRepair = request.has("forecastRepair") ? request.getAsJsonObject("forecastRepair") : null;
+        if (forecastRepair != null) allowed.add("forecastRepair");
         if (!request.keySet().equals(allowed)) {
             throw invalid("All final metric request fields are required; unknown fields are rejected");
         }
@@ -127,13 +129,15 @@ public class FinalLoanMetricAlignmentService {
         Map<String, BigDecimal> before = FinalLoanMetrics.read(loan, sourceDay, insuranceIds);
         String hash = digest(JSON.toJson(new TreeMap<>(Map.of("loanId", loanId, "source", text(request, "sourceLoanExternalId"),
                 "cutoffDate", firstDay.toString(), "sourceObservedAt", observedAt, "targets", new TreeMap<>(targets), "expected",
-                new TreeMap<>(expected), "insurance", insuranceId, "recurring", recurringId, "penalty", penaltyId))));
+                new TreeMap<>(expected), "insurance", insuranceId, "recurring", recurringId, "penalty", penaltyId)))
+                + (forecastRepair == null ? "" : JSON.toJson(new TreeMap<>(forecastRepair.asMap()))));
         List<Map<String, Object>> prior = jdbc.queryForList(
                 "SELECT payload_hash FROM credesal_loan_metric_alignment WHERE loan_id=? AND request_id=?", loanId, requestId);
         if (!prior.isEmpty()) {
             if (!hash.equals(prior.getFirst().get("payload_hash")) || !before.equals(targets)) {
                 throw invalid("Final request identity reused with changed payload or drifted state");
             }
+            if (forecastRepair != null) repairForecast(loan, sourceDay, forecastRepair, false);
             return Map.of("loanId", loanId, "metrics", before, "alreadyApplied", true);
         }
         if (!before.equals(expected)) {
@@ -145,9 +149,18 @@ public class FinalLoanMetricAlignmentService {
             throw invalid("A non-active loan cannot acquire a collectible opening obligation");
         }
         var journals = journals(loanId);
-        boolean changed = !before.equals(targets);
+        var transactionSnapshot = forecastRepair == null ? null : jdbc.queryForList(
+                "SELECT * FROM m_loan_transaction WHERE loan_id=? ORDER BY id", loanId);
+        boolean changed = !before.equals(targets) || forecastRepair != null;
         var baseline = FinalLoanMetrics.baseline(loan);
-        if (changed || baseline == null || baseline.getMigrationInterestForecast() == null) {
+        if (forecastRepair != null) {
+            if (!before.equals(targets) || baseline == null || baseline.getMigrationInterestForecast() == null
+                    || loan.getStatus().getValue() != 300) {
+                throw invalid("Forecast repair requires an aligned active loan and unchanged metric targets");
+            }
+            repairForecast(loan, sourceDay, forecastRepair, true);
+            loans.saveAndFlush(loan);
+        } else if (changed || baseline == null || baseline.getMigrationInterestForecast() == null) {
             FinalLoanMetrics.apply(loan, sourceDay, targets, insuranceIds, insuranceDefinition, penaltyDefinition);
             loans.saveAndFlush(loan);
             // Refresh the normal loan-detail overdue projection at the same source boundary.
@@ -177,7 +190,9 @@ public class FinalLoanMetricAlignmentService {
             }
         }
         Map<String, BigDecimal> after = FinalLoanMetrics.read(loan, sourceDay, insuranceIds);
-        if (!after.equals(targets) || !journals.equals(journals(loanId))) {
+        if (!after.equals(targets) || !journals.equals(journals(loanId))
+                || (transactionSnapshot != null && !transactionSnapshot.equals(jdbc.queryForList(
+                        "SELECT * FROM m_loan_transaction WHERE loan_id=? ORDER BY id", loanId)))) {
             throw invalid("Final metrics or GL invariants failed");
         }
         jdbc.update(
@@ -185,6 +200,35 @@ public class FinalLoanMetricAlignmentService {
                 loanId, requestId, hash, sourceDay, observedAt, JSON.toJson(before), JSON.toJson(targets), JSON.toJson(after),
                 security.authenticatedUser().getId(), changed);
         return Map.of("loanId", loanId, "metrics", after, "changed", changed, "alreadyApplied", false);
+    }
+
+    private static void repairForecast(Loan loan, LocalDate sourceDay, JsonObject repair, boolean apply) {
+        if (!repair.keySet().equals(Set.of("fromDate", "dueDate", "expected", "target")))
+            throw invalid("Forecast repair requires exact period dates and expected/target amounts");
+        LocalDate from = LocalDate.parse(text(repair, "fromDate"));
+        LocalDate due = LocalDate.parse(text(repair, "dueDate"));
+        BigDecimal expected = repair.get("expected").getAsBigDecimal();
+        BigDecimal target = repair.get("target").getAsBigDecimal();
+        if (!from.isBefore(due) || !due.isAfter(sourceDay) || target.signum() < 0 || expected.compareTo(target) <= 0
+                || expected.stripTrailingZeros().scale() > 2 || target.stripTrailingZeros().scale() > 2)
+            throw invalid("Forecast repair must remove a positive historical component from a future period");
+        var rows = loan.getRepaymentScheduleInstallments().stream()
+                .filter(r -> !r.isAdditional() && !r.isMigrationMetricBaseline()
+                        && from.equals(r.getFromDate()) && due.equals(r.getDueDate())).toList();
+        if (rows.size() != 1 || rows.getFirst().getMigrationInterestForecast() == null)
+            throw invalid("Forecast repair period is missing or ambiguous");
+        var row = rows.getFirst();
+        if (row.getMigrationInterestForecast().compareTo(apply ? expected : target) != 0)
+            throw invalid("Forecast state changed after comparison");
+        BigDecimal historical = loan.getLoanTransactions().stream()
+                .filter(t -> !t.isReversed() && t.isSourceExactAllocation()
+                        && t.getTransactionDate().isAfter(from) && t.getTransactionDate().isBefore(due)
+                        && !t.getTransactionDate().isAfter(sourceDay))
+                .map(t -> t.getSourceExactInterestPortion(loan.getCurrency()).getAmount())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (historical.compareTo(expected.subtract(target)) != 0)
+            throw invalid("Forecast difference does not match the source-exact historical interest in that period");
+        if (apply) row.setMigrationInterestForecast(FinalLoanMetrics.money(target));
     }
 
     private List<Map<String, Object>> journals(long loanId) {

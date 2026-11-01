@@ -15,6 +15,8 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonParser;
+import org.apache.fineract.organisation.monetary.domain.Money;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
@@ -120,6 +122,78 @@ class FinalLoanMetricAlignmentServiceTest {
         doThrow(new IllegalStateException("denied")).when(user).validateHasPermissionTo(AccountingOperationalMigrationService.PERMISSION);
         assertThrows(RuntimeException.class, () -> service.align(42L, request(before, targets)));
         verifyNoInteractions(jdbc, loans, charges);
+    }
+
+    private AtomicReference<BigDecimal> forecastFixture() {
+        var stored = new AtomicReference<>(new BigDecimal("158.83"));
+        var baseline = mock(LoanRepaymentScheduleInstallment.class);
+        when(baseline.isMigrationMetricBaseline()).thenReturn(true);
+        when(baseline.getMigrationInterestForecast()).thenReturn(BigDecimal.ZERO);
+        var future = mock(LoanRepaymentScheduleInstallment.class);
+        when(future.getFromDate()).thenReturn(LocalDate.of(2026, 9, 20));
+        when(future.getDueDate()).thenReturn(LocalDate.of(2026, 10, 20));
+        when(future.getMigrationInterestForecast()).thenAnswer(i -> stored.get());
+        doAnswer(i -> { stored.set(i.getArgument(0)); return null; }).when(future).setMigrationInterestForecast(any());
+        when(loan.getRepaymentScheduleInstallments()).thenReturn(List.of(baseline, future));
+        var transaction = mock(LoanTransaction.class);
+        when(transaction.isSourceExactAllocation()).thenReturn(true);
+        when(transaction.getTransactionDate()).thenReturn(LocalDate.of(2026, 10, 18));
+        var interest = mock(Money.class);
+        when(interest.getAmount()).thenReturn(new BigDecimal("78.11"));
+        when(transaction.getSourceExactInterestPortion(any())).thenReturn(interest);
+        when(loan.getLoanTransactions()).thenReturn(List.of(transaction));
+        return stored;
+    }
+
+    private String forecastRequest(String expected, String target) {
+        var request = JsonParser.parseString(request(before, before)).getAsJsonObject();
+        request.add("forecastRepair", JsonParser.parseString(new Gson().toJson(Map.of(
+                "fromDate", "2026-09-20", "dueDate", "2026-10-20", "expected", expected, "target", target))));
+        return request.toString();
+    }
+
+    @Test
+    void repairsOnlyCorroboratedForecastAndAuditsIdempotentRecoveryWithoutRealignment() {
+        var stored = forecastFixture();
+        AtomicReference<String> hash = new AtomicReference<>();
+        when(jdbc.queryForList(startsWith("SELECT payload_hash"), any(Object[].class)))
+                .thenAnswer(i -> hash.get() == null ? List.of() : List.of(Map.of("payload_hash", hash.get())));
+        when(jdbc.update(startsWith("INSERT INTO credesal_loan_metric_alignment"), any(Object[].class))).thenAnswer(i -> {
+            hash.set(i.getArgument(3)); return 1;
+        });
+        try (var domain = domain()) {
+            assertEquals(before, service.align(42L, forecastRequest("158.83", "80.72")).get("metrics"));
+            assertEquals(new BigDecimal("80.72"), stored.get());
+            assertEquals(true, service.align(42L, forecastRequest("158.83", "80.72")).get("alreadyApplied"));
+            domain.verify(() -> FinalLoanMetrics.apply(eq(loan), any(), any(), any(), any(), any()), never());
+        }
+        verify(loans, times(1)).saveAndFlush(loan);
+        verify(jdbc, never()).update(startsWith("UPDATE m_loan_arrears_aging"), any(Object[].class));
+        verify(user, times(2)).validateHasPermissionTo(AccountingOperationalMigrationService.PERMISSION);
+    }
+
+    @Test
+    void rejectsStaleOrUncorroboratedForecastBeforeSaving() {
+        var stored = forecastFixture();
+        try (var domain = domain()) {
+            assertThrows(RuntimeException.class, () -> service.align(42L, forecastRequest("158.84", "80.73")));
+            assertThrows(RuntimeException.class, () -> service.align(42L, forecastRequest("158.83", "80.71")));
+            assertThrows(RuntimeException.class, () -> service.align(42L, forecastRequest("158.83", "159.00")));
+        }
+        assertEquals(new BigDecimal("158.83"), stored.get());
+        verify(loans, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void forecastRepairCannotChangeLoanMetricTargets() {
+        var stored = forecastFixture();
+        var request = JsonParser.parseString(forecastRequest("158.83", "80.72")).getAsJsonObject();
+        request.add("targets", new Gson().toJsonTree(targets));
+        try (var domain = domain()) {
+            assertThrows(RuntimeException.class, () -> service.align(42L, request.toString()));
+        }
+        assertEquals(new BigDecimal("158.83"), stored.get());
+        verify(loans, never()).saveAndFlush(any());
     }
 
     private static Map<String, BigDecimal> vector(String value) {

@@ -59,6 +59,9 @@ class FinalLoanMetricsTest {
                     new BigDecimal("15"), BigDecimal.ZERO, BigDecimal.ZERO, false, null, null));
             rows.getFirst().setPrincipalCompleted(new BigDecimal("20"));
             rows.getFirst().setInterestPaid(new BigDecimal("2"));
+            // A historical payment can materialize source-exact interest on a future row.
+            // That settled historical amount must not inflate the contractual forecast.
+            rows.get(1).addPostDueInterest(SOURCE.minusDays(1), Money.of(currency, new BigDecimal("78.11")));
             when(loan.getRepaymentScheduleInstallments()).thenReturn(rows);
             doAnswer(i -> {
                 rows.add(i.getArgument(0));
@@ -82,6 +85,7 @@ class FinalLoanMetricsTest {
             FinalLoanMetrics.apply(loan, SOURCE, high, ids, insurance, penalty);
             assertEquals(FinalLoanMetrics.normalize(high), FinalLoanMetrics.read(loan, SOURCE, ids));
             assertEquals(new BigDecimal("15.00"), rows.get(1).getMigrationInterestForecast());
+            assertEquals(new BigDecimal("0.00"), rows.get(1).getPostDueInterestCharged());
             assertEquals(new BigDecimal("0.00"), rows.get(1).getInterestOutstanding(currency).getAmount());
             assertEquals(new BigDecimal("0.00"), FinalLoanMetrics.baseline(loan).getMigrationInterestForecast());
             var low = targets("10", "100", "2", "1", "10", "0.50", "1", "0.25");

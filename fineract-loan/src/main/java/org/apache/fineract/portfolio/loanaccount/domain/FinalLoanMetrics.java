@@ -203,15 +203,21 @@ public final class FinalLoanMetrics {
             BigDecimal outstanding = pastAllocation.getOrDefault(row, ZERO).add(allocation.getOrDefault(row, ZERO));
             row.setPrincipal(money(row.getPrincipalCompleted()).add(money(row.getPrincipalWrittenOff())).add(outstanding));
             row.setCreditedPrincipal(ZERO);
-            row.setPostDueInterestCharged(ZERO);
             if (row != anchor) {
-                // Preserve the pre-handoff forecast for schedule display, but do not
-                // turn that unearned estimate into collectible accrued interest.
-                if (row.getDueDate().isAfter(sourceDay) && row.getMigrationInterestForecast() == null)
-                    row.setMigrationInterestForecast(money(row.getInterestCharged()));
+                // Historical source-exact repayments may have added derived interest to
+                // this future row. Preserve only its contractual forecast, before clearing
+                // the historical counter; the opening row owns the paid/accrued targets.
+                if (row.getDueDate().isAfter(sourceDay) && row.getMigrationInterestForecast() == null) {
+                    BigDecimal forecast = money(row.getInterestCharged()).subtract(money(row.getPostDueInterestCharged()));
+                    if (forecast.signum() < 0) {
+                        throw new IllegalArgumentException("Derived historical interest exceeds the native installment interest");
+                    }
+                    row.setMigrationInterestForecast(forecast);
+                }
                 row.setInterestCharged(money(row.getInterestWaived()).add(money(row.getInterestWrittenOff())));
                 row.setInterestPaid(ZERO);
             }
+            row.setPostDueInterestCharged(ZERO);
         }
         BigDecimal writtenOff = rows.stream().map(r -> money(r.getPrincipalWrittenOff())).reduce(ZERO, BigDecimal::add);
         anchor.setCreditedPrincipal(targets.get("paidPrincipal").add(targets.get("outstandingPrincipal")).add(writtenOff)

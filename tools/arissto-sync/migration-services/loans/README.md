@@ -100,6 +100,11 @@ cover zero-value variable installments and a source-proven same-day terminal
 interest offset in a revised remaining-principal plan. The isolated five-loan
 canary reconciled with zero mismatches; full workflow acceptance is separate.
 
+The [historical-interest forecast repair](forecast-historical-interest-repair-2026-10-31.md)
+prevents derived early-payment interest leaking into future forecasts during final
+alignment and documents guarded forecast-only recovery. Repayment history and
+all eight metrics remain unchanged.
+
 ## Stable identity
 
 ```text
