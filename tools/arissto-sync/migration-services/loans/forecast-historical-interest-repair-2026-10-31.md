@@ -72,3 +72,9 @@ change tracker and private repair manifest, not in this narrative.
 See the [final metric contract](loan-metric-final-alignment.md),
 [continuation verifier](../../arissto_sync/loan_continuation_schedule.py) and
 [project-global alignment decision](../../../../../docs/ARISSTO_LOAN_ALIGNMENT.md).
+
+The subsequent official reconciliation of the preserved full loan run passed
+with zero mismatches. All imported loans and active continuation schedules
+reconciled; the existing quarantined population remained excluded. This clears
+the forecast blocker without changing the immutable plan or advancing its
+accounting dates. The full workflow remains stopped until separately resumed.
