@@ -28,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.fineract.infrastructure.core.service.DateUtils;
 import org.apache.fineract.organisation.monetary.domain.MonetaryCurrency;
+import org.apache.fineract.portfolio.delinquency.helper.AccountControlDelinquencyPauses;
 import org.apache.fineract.portfolio.delinquency.helper.DelinquencyEffectivePauseHelper;
 import org.apache.fineract.portfolio.delinquency.validator.LoanDelinquencyActionData;
 import org.apache.fineract.portfolio.loanaccount.data.CollectionData;
@@ -49,6 +50,7 @@ public class LoanDelinquencyDomainServiceImpl implements LoanDelinquencyDomainSe
     @Override
     @Transactional(readOnly = true)
     public CollectionData getOverdueCollectionData(final Loan loan, final List<LoanDelinquencyActionData> effectiveDelinquencyList) {
+        final List<LoanDelinquencyActionData> pauses = AccountControlDelinquencyPauses.including(loan, effectiveDelinquencyList);
         final List<LoanTransaction> chargebackTransactions = loanTransactionReadService.fetchLoanTransactionsByType(loan.getId(), null,
                 LoanTransactionType.CHARGEBACK);
         final LocalDate businessDate = DateUtils.getBusinessLocalDate();
@@ -135,8 +137,7 @@ public class LoanDelinquencyDomainServiceImpl implements LoanDelinquencyDomainSe
         collectionData.setDelinquentFee(delinquentFee);
         collectionData.setDelinquentPenalty(delinquentPenalty);
 
-        calculateAndSetDelinquentDays(collectionData, overdueDays, graceDays, effectiveDelinquencyList, businessDate,
-                overdueSinceDateForCalculation);
+        calculateAndSetDelinquentDays(collectionData, overdueDays, graceDays, pauses, businessDate, overdueSinceDateForCalculation);
 
         log.debug("Result: {}", collectionData);
         return collectionData;
@@ -144,6 +145,7 @@ public class LoanDelinquencyDomainServiceImpl implements LoanDelinquencyDomainSe
 
     @Override
     public LoanDelinquencyData getLoanDelinquencyData(final Loan loan, List<LoanDelinquencyActionData> effectiveDelinquencyList) {
+        effectiveDelinquencyList = AccountControlDelinquencyPauses.including(loan, effectiveDelinquencyList);
         final List<LoanTransaction> chargebackTransactions = loanTransactionReadService.fetchLoanTransactionsByType(loan.getId(), null,
                 LoanTransactionType.CHARGEBACK);
         final LocalDate businessDate = DateUtils.getBusinessLocalDate();
@@ -352,7 +354,9 @@ public class LoanDelinquencyDomainServiceImpl implements LoanDelinquencyDomainSe
             if (pausedDays == null) {
                 pausedDays = 0L;
             }
-            final long delinquentDays = overdueDays - pausedDays - graceDays;
+            final long heldPastDueDays = overdueDays - pausedDays;
+            collectionData.setPastDueDays(heldPastDueDays > 0 ? heldPastDueDays : 0L);
+            final long delinquentDays = heldPastDueDays - graceDays;
             collectionData.setDelinquentDays(delinquentDays > 0 ? delinquentDays : 0L);
         }
     }

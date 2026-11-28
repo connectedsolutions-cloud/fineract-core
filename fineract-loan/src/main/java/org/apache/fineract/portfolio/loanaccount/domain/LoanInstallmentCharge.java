@@ -62,6 +62,14 @@ public class LoanInstallmentCharge extends AbstractPersistableCustom<Long> imple
     @Column(name = "amount_outstanding_derived", scale = 6, precision = 19, nullable = false)
     private BigDecimal amountOutstanding;
 
+    @Column(name = "balloon_deferred_amount", nullable = false, scale = 6, precision = 19)
+    private BigDecimal balloonDeferredAmount = BigDecimal.ZERO;
+
+    public BigDecimal getBalloonDeferredAmount() {
+        return balloonDeferredAmount == null ? BigDecimal.ZERO : balloonDeferredAmount;
+    }
+
+
     @Column(name = "amount_through_charge_payment", scale = 6, precision = 19, nullable = true)
     private BigDecimal amountThroughChargePayment;
 
@@ -127,7 +135,7 @@ public class LoanInstallmentCharge extends AbstractPersistableCustom<Long> imple
     }
 
     public Money getAmountOutstanding(final MonetaryCurrency currency) {
-        return Money.of(currency, this.amountOutstanding);
+        return Money.of(currency, this.amountOutstanding).minus(getBalloonDeferredAmount());
     }
 
     private boolean determineIfFullyPaid() {
@@ -179,7 +187,7 @@ public class LoanInstallmentCharge extends AbstractPersistableCustom<Long> imple
     }
 
     public boolean isPending() {
-        return !MathUtil.isZero(this.amountOutstanding);
+        return !MathUtil.isZero(this.amountOutstanding.subtract(getBalloonDeferredAmount()));
     }
 
     public boolean isChargeAmountpaid(MonetaryCurrency currency) {
@@ -195,14 +203,14 @@ public class LoanInstallmentCharge extends AbstractPersistableCustom<Long> imple
     public Money updatePaidAmountBy(final Money incrementBy, final Money feeAmount) {
 
         Money amountPaidToDate = Money.of(incrementBy.getCurrency(), this.amountPaid);
-        final Money amountOutstanding = Money.of(incrementBy.getCurrency(), this.amountOutstanding);
+        final Money amountOutstanding = getAmountOutstanding(incrementBy.getCurrency());
         Money amountPaidPreviously = amountPaidToDate;
         Money amountPaidOnThisCharge;
         if (incrementBy.isGreaterThanOrEqualTo(amountOutstanding)) {
             amountPaidOnThisCharge = amountOutstanding;
             amountPaidToDate = amountPaidToDate.plus(amountOutstanding);
             this.amountPaid = amountPaidToDate.getAmount();
-            this.amountOutstanding = BigDecimal.ZERO;
+            this.amountOutstanding = calculateAmountOutstanding(incrementBy.getCurrency());
         } else {
             amountPaidOnThisCharge = incrementBy;
             amountPaidToDate = amountPaidToDate.plus(incrementBy);
@@ -221,7 +229,7 @@ public class LoanInstallmentCharge extends AbstractPersistableCustom<Long> imple
             if (waivedAmount.isGreaterThanZero()) {
                 this.waived = true;
             } else {
-                this.paid = true;
+                this.paid = this.amountOutstanding.signum() == 0;
             }
         }
 
@@ -234,6 +242,7 @@ public class LoanInstallmentCharge extends AbstractPersistableCustom<Long> imple
 
     public void resetPaidAmount(final MonetaryCurrency currency) {
         this.amountPaid = BigDecimal.ZERO;
+        this.balloonDeferredAmount = BigDecimal.ZERO;
         this.amountOutstanding = calculateAmountOutstanding(currency);
         this.paid = false;
     }
@@ -326,5 +335,27 @@ public class LoanInstallmentCharge extends AbstractPersistableCustom<Long> imple
     public LoanInstallmentChargeData toData() {
         return LoanInstallmentChargeData.builder().installmentNumber(installment.getInstallmentNumber()).dueDate(installment.getDueDate())
                 .amount(amount).amountOutstanding(amountOutstanding).amountWaived(amountWaived).paid(paid).waived(waived).build();
+    }
+
+    public void deferForBalloon(Money amount) {
+        if (amount.isGreaterThan(getAmountOutstanding(amount.getCurrency()))) {
+            throw org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonComponents.rule("installment.charge.overallocated", "Installment charge is not available for deferral");
+        }
+        balloonDeferredAmount = getBalloonDeferredAmount().add(amount.getAmount());
+    }
+
+    public void payBalloonPortion(Money amount) {
+        if (amount.getAmount().compareTo(getBalloonDeferredAmount()) > 0) {
+            throw org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonComponents.rule("installment.charge.payment.exceeds.deferred", "Payment exceeds the deferred installment charge");
+        }
+        amountPaid = Money.of(amount.getCurrency(), amountPaid).plus(amount).getAmount();
+        balloonDeferredAmount = getBalloonDeferredAmount().subtract(amount.getAmount());
+        amountOutstanding = calculateAmountOutstanding(amount.getCurrency());
+        paid = amountOutstanding.signum() == 0;
+    }
+
+    public void releaseBalloonPortion(Money amount) {
+        if (amount.getAmount().compareTo(getBalloonDeferredAmount()) > 0) throw new IllegalStateException("Deferred installment charge reversal is inconsistent");
+        balloonDeferredAmount = getBalloonDeferredAmount().subtract(amount.getAmount());
     }
 }

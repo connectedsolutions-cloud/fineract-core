@@ -19,6 +19,7 @@
 package org.apache.fineract.portfolio.loanaccount.domain.transactionprocessor;
 
 import java.math.BigDecimal;
+import org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonAccrualPolicy;
 import java.math.MathContext;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -96,9 +97,8 @@ public class PostDueAccruedInterestCalculator {
         }
 
         final MathContext mc = MoneyHelper.getMathContext();
-        final BigDecimal yearFraction = chargeableYearFraction(loan, accrualStartDate, transactionDate, terms.fetchDaysInYearType(), mc);
-        final Money accruedInterest = Money.of(currency,
-                outstandingPrincipal.getAmount().multiply(annualRate, mc).divide(ONE_HUNDRED, mc).multiply(yearFraction, mc), mc);
+        final Money accruedInterest = Money.of(currency, calculateSegment(loan, outstandingPrincipal, annualRate,
+                accrualStartDate, transactionDate, terms.fetchDaysInYearType(), mc), mc);
         if (!accruedInterest.isGreaterThanZero()) {
             return zero;
         }
@@ -176,7 +176,7 @@ public class PostDueAccruedInterestCalculator {
             final List<LoanRepaymentScheduleInstallment> installments, final LocalDate effectiveDate) {
         final Money totalAccruable = calculateAccruableThrough(loan, currency, installments, effectiveDate);
         final Money materialized = installments.stream().map(installment -> Money.of(currency, installment.getPostDueInterestCharged()))
-                .reduce(Money.zero(currency), Money::add);
+                .reduce(Money.zero(currency), Money::add).plus(BalloonAccrualPolicy.carriedMaterializedInterest(loan, currency));
         return totalAccruable.isGreaterThan(materialized) ? totalAccruable.minus(materialized) : Money.zero(currency);
     }
 
@@ -185,8 +185,17 @@ public class PostDueAccruedInterestCalculator {
         if (!outstandingPrincipal.isGreaterThanZero() || !startDate.isBefore(endDate)) {
             return BigDecimal.ZERO;
         }
-        return outstandingPrincipal.getAmount().multiply(annualRate, mc).divide(ONE_HUNDRED, mc)
-                .multiply(chargeableYearFraction(loan, startDate, endDate, daysInYearType, mc), mc);
+        BigDecimal accrued = BigDecimal.ZERO;
+        LocalDate start = startDate;
+        var boundaries = new ArrayList<>(BalloonAccrualPolicy.boundaries(loan, startDate, endDate));
+        boundaries.add(endDate);
+        for (LocalDate end : boundaries) {
+            var bearing = BalloonAccrualPolicy.bearingPrincipal(loan, outstandingPrincipal.getCurrency(), outstandingPrincipal, start);
+            accrued = accrued.add(bearing.getAmount().multiply(annualRate, mc).divide(ONE_HUNDRED, mc)
+                    .multiply(chargeableYearFraction(loan, start, end, daysInYearType, mc), mc), mc);
+            start = end;
+        }
+        return accrued;
     }
 
     private BigDecimal chargeableYearFraction(final Loan loan, final LocalDate startDate, final LocalDate endDate,

@@ -108,6 +108,14 @@ public class LoanCharge extends AbstractAuditableWithUTCDateTimeCustom<Long> {
     @Column(name = "amount_outstanding_derived", scale = 6, precision = 19, nullable = false)
     private BigDecimal amountOutstanding;
 
+    @Column(name = "balloon_deferred_amount", nullable = false, scale = 6, precision = 19)
+    private BigDecimal balloonDeferredAmount = BigDecimal.ZERO;
+
+    public BigDecimal getBalloonDeferredAmount() {
+        return balloonDeferredAmount == null ? BigDecimal.ZERO : balloonDeferredAmount;
+    }
+
+
     @Column(name = "is_penalty", nullable = false)
     private boolean penaltyCharge = false;
 
@@ -167,6 +175,7 @@ public class LoanCharge extends AbstractAuditableWithUTCDateTimeCustom<Long> {
 
     public void resetPaidAmount(final MonetaryCurrency currency) {
         this.amountPaid = BigDecimal.ZERO;
+        this.balloonDeferredAmount = BigDecimal.ZERO;
         this.amountOutstanding = calculateAmountOutstanding(currency);
         this.paid = false;
         for (final LoanInstallmentCharge installmentCharge : this.loanInstallmentCharge) {
@@ -369,11 +378,11 @@ public class LoanCharge extends AbstractAuditableWithUTCDateTimeCustom<Long> {
     }
 
     public BigDecimal amountOutstanding() {
-        return this.amountOutstanding; // TODO delete duplicated method
+        return this.amountOutstanding.subtract(getBalloonDeferredAmount()); // Normal collectible portion excludes deferred debt
     }
 
     public Money getAmountOutstanding(final MonetaryCurrency currency) {
-        return Money.of(currency, this.amountOutstanding);
+        return Money.of(currency, this.amountOutstanding).minus(getBalloonDeferredAmount());
     }
 
     public boolean hasNotLoanIdentifiedBy(final Long loanId) {
@@ -457,19 +466,19 @@ public class LoanCharge extends AbstractAuditableWithUTCDateTimeCustom<Long> {
             processAmount = incrementBy;
         }
         Money amountPaidToDate = Money.of(processAmount.getCurrency(), this.amountPaid);
-        final Money amountOutstanding = Money.of(processAmount.getCurrency(), this.amountOutstanding);
+        final Money amountOutstanding = getAmountOutstanding(processAmount.getCurrency());
 
         Money amountPaidOnThisCharge;
         if (processAmount.isGreaterThanOrEqualTo(amountOutstanding)) {
             amountPaidOnThisCharge = amountOutstanding;
             amountPaidToDate = amountPaidToDate.plus(amountOutstanding);
             this.amountPaid = amountPaidToDate.getAmount();
-            this.amountOutstanding = BigDecimal.ZERO;
+            this.amountOutstanding = calculateAmountOutstanding(incrementBy.getCurrency());
             Money waivedAmount = getAmountWaived(processAmount.getCurrency());
             if (waivedAmount.isGreaterThanZero()) {
                 this.waived = true;
             } else {
-                this.paid = true;
+                this.paid = this.amountOutstanding.signum() == 0;
             }
 
         } else {
@@ -758,5 +767,34 @@ public class LoanCharge extends AbstractAuditableWithUTCDateTimeCustom<Long> {
 
     public boolean hasInstallmentFor(final LoanRepaymentScheduleInstallment installment) {
         return this.getInstallmentLoanCharge(installment.getInstallmentNumber()) != null;
+    }
+
+    public void deferForBalloon(Money amount, Integer installmentNumber) {
+        if (amount.isGreaterThan(getAmountOutstanding(amount.getCurrency()))) {
+            throw org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonComponents.rule("charge.overallocated", "Charge amount is not available for deferral");
+        }
+        if (isInstalmentFee()) {
+            getInstallmentLoanCharge(installmentNumber).deferForBalloon(amount);
+        }
+        balloonDeferredAmount = getBalloonDeferredAmount().add(amount.getAmount());
+    }
+
+    public void payBalloonPortion(Money amount, Integer installmentNumber) {
+        if (amount.getAmount().compareTo(getBalloonDeferredAmount()) > 0) {
+            throw org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonComponents.rule("charge.payment.exceeds.deferred", "Payment exceeds the deferred charge portion");
+        }
+        if (isInstalmentFee()) {
+            getInstallmentLoanCharge(installmentNumber).payBalloonPortion(amount);
+        }
+        amountPaid = Money.of(amount.getCurrency(), amountPaid).plus(amount).getAmount();
+        balloonDeferredAmount = getBalloonDeferredAmount().subtract(amount.getAmount());
+        amountOutstanding = calculateAmountOutstanding(amount.getCurrency());
+        paid = amountOutstanding.signum() == 0;
+    }
+
+    public void releaseBalloonPortion(Money amount, Integer installmentNumber) {
+        if (amount.getAmount().compareTo(getBalloonDeferredAmount()) > 0) throw new IllegalStateException("Deferred charge reversal is inconsistent");
+        if (isInstalmentFee()) getInstallmentLoanCharge(installmentNumber).releaseBalloonPortion(amount);
+        balloonDeferredAmount = getBalloonDeferredAmount().subtract(amount.getAmount());
     }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.5.xsd">
+ <changeSet id="0449-1-balloon-review-evidence" author="credesal">
+  <addColumn tableName="m_loan_balloon_operation"><column name="review_json" type="TEXT" defaultValue="{}"><constraints nullable="false"/></column><column name="reversal_reason" type="VARCHAR(1000)"/></addColumn>
+ </changeSet>
+</databaseChangeLog>

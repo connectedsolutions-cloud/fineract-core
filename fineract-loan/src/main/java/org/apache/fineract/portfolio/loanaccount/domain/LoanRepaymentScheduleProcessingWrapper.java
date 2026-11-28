@@ -49,6 +49,10 @@ public class LoanRepaymentScheduleProcessingWrapper {
                 .sorted(Comparator.comparing(LoanRepaymentScheduleInstallment::getInstallmentNumber))
                 .filter(repaymentPeriod -> !repaymentPeriod.isDownPayment()).findFirst().orElseThrow();
         for (final LoanRepaymentScheduleInstallment period : repaymentPeriods) {
+            // Balloon charges are carried by an immutable restructuring event, never reassessed as fresh charges.
+            if (period.getBalloonOperationId() != null) {
+                continue;
+            }
 
             if (!period.isDownPayment()) {
 

@@ -335,7 +335,7 @@ public class LoanAccrualsProcessingServiceImpl implements LoanAccrualsProcessing
                 loan.getId(), loan.isOpen(), loan.isNpa(), loan.isChargedOff(), loan.isPeriodicAccrualAccountingEnabledOnLoanProduct(),
                 loan.isContractTermination());
 
-        if ((!isFinal && !loan.isOpen()) || loan.isNpa() || loan.isChargedOff() || loan.isFrozenOn(tillDate)
+        if ((!isFinal && !loan.isOpen()) || loan.isNpa() || loan.isChargedOff() || loan.isAccrualSuppressedOn(tillDate)
                 || !loan.isPeriodicAccrualAccountingEnabledOnLoanProduct() || loan.isContractTermination()) {
             log.info("EXITING addAccruals early for loan [{}]: loan state check failed", loan.getId());
             return;
@@ -510,7 +510,7 @@ public class LoanAccrualsProcessingServiceImpl implements LoanAccrualsProcessing
             final boolean periodic, final boolean chargeOnDueDate) {
         final LocalDate organisationStartDate = this.configurationDomainService.retrieveOrganisationStartDate();
         final int firstInstallmentNumber = fetchFirstNormalInstallmentNumber(loan.getRepaymentScheduleInstallments());
-        return loan.getRepaymentScheduleInstallments(i -> !i.isDownPayment()
+        return loan.getRepaymentScheduleInstallments(i -> i.getBalloonOperationId() == null && !i.isDownPayment()
                 && (!chargeOnDueDate || (periodic ? !isBeforePeriod(tillDate, i, i.getInstallmentNumber().equals(firstInstallmentNumber))
                         : isFullPeriod(tillDate, i)))
                 && !isAfterPeriod(organisationStartDate, i));
@@ -716,6 +716,12 @@ public class LoanAccrualsProcessingServiceImpl implements LoanAccrualsProcessing
             waived = isFullPeriod ? loanCharge.getAmountWaived(currency)
                     : MathUtil.toMoney(calcChargeWaivedAmount(paidBys, tillDate), currency);
         }
+        final BigDecimal relocated = org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonAccrualPolicy.executed(loanCharge.getLoan())
+                .stream().flatMap(e -> e.chargePortions().stream()).filter(p -> p.chargeId().equals(loanCharge.getId())
+                        && (p.installmentNumber() == null || p.installmentNumber().equals(dueInstallment.getInstallmentNumber())))
+                .map(org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonChargeHandling.Portion::amount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        chargeAmount = chargeAmount.minus(relocated);
         final AccrualChargeData chargeData = new AccrualChargeData(loanCharge.getId(), installmentChargeId, loanCharge.isPenaltyCharge())
                 .setChargeAmount(chargeAmount);
         chargeData.setChargeAccruable(MathUtil.minusToZero(chargeAmount, waived));
@@ -732,8 +738,9 @@ public class LoanAccrualsProcessingServiceImpl implements LoanAccrualsProcessing
         } else {
             transactionAccrued = MathUtil.toMoney(loanTransactionRepository.findChargeAccrualAmount(loanCharge), currency);
         }
-        chargeData.setTransactionAccrued(transactionAccrued);
-        chargeData.setChargeAccrued(MathUtil.minusToZero(transactionAccrued, transactionWaived));
+        final Money regularAccrued = MathUtil.minusToZero(transactionAccrued, Money.of(currency, relocated));
+        chargeData.setTransactionAccrued(regularAccrued);
+        chargeData.setChargeAccrued(MathUtil.minusToZero(regularAccrued, transactionWaived));
 
         duePeriod.addCharge(chargeData);
     }

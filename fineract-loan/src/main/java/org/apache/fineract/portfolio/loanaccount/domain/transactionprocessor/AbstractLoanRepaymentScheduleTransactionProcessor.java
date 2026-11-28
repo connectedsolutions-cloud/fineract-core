@@ -91,6 +91,8 @@ public abstract class AbstractLoanRepaymentScheduleTransactionProcessor implemen
             final List<LoanTransaction> transactionsPostDisbursement, final MonetaryCurrency currency,
             final List<LoanRepaymentScheduleInstallment> installments, final Set<LoanCharge> charges) {
 
+        final var balloonReplay = org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonScheduleReplay.begin(installments, currency);
+
         if (charges != null) {
             for (final LoanCharge loanCharge : charges) {
                 if (!loanCharge.isDueAtDisbursement()) {
@@ -171,6 +173,7 @@ public abstract class AbstractLoanRepaymentScheduleTransactionProcessor implemen
 
         MoneyHolder overpaymentHolder = new MoneyHolder(Money.zero(currency));
         for (final LoanTransaction loanTransaction : transactionsToBeProcessed) {
+            balloonReplay.before(loanTransaction);
             // TODO: analyze and remove this
             if (!loanTransaction.getTypeOf().equals(LoanTransactionType.REFUND_FOR_ACTIVE_LOAN)) {
                 final Comparator<LoanRepaymentScheduleInstallment> byDate = Comparator
@@ -205,7 +208,9 @@ public abstract class AbstractLoanRepaymentScheduleTransactionProcessor implemen
                     } else if (LoanTransaction.transactionAmountsMatch(currency, loanTransaction, newLoanTransaction)) {
                         loanTransaction.updateLoanTransactionToRepaymentScheduleMappings(
                                 newLoanTransaction.getLoanTransactionToRepaymentScheduleMappings());
-                        if (loanTransaction.isSourceExactAllocation()) {
+                        if (loanTransaction.isSourceExactAllocation() || loanTransaction.getBalloonPaymentOperationId() != null
+                                || newLoanTransaction.getLoanTransactionToRepaymentScheduleMappings().stream()
+                                        .anyMatch(m -> m.getLoanRepaymentScheduleInstallment().getBalloonOperationId() != null)) {
                             loanTransaction.updateLoanChargePaidMappings(newLoanTransaction.getLoanChargesPaid());
                         }
                     } else {
@@ -228,6 +233,7 @@ public abstract class AbstractLoanRepaymentScheduleTransactionProcessor implemen
                 recalculateChargeOffTransaction(changedTransactionDetail, loanTransaction, currency, installments);
             }
         }
+        balloonReplay.finish();
         reprocessInstallments(disbursementDate, transactionsToBeProcessed, installments, currency);
         return changedTransactionDetail;
     }
@@ -605,8 +611,9 @@ public abstract class AbstractLoanRepaymentScheduleTransactionProcessor implemen
         }
 
         if (loanTransaction.isNotWaiver() && !loanTransaction.isAccrual() && !loanTransaction.isAccrualActivity()) {
-            Money feeCharges = loanTransaction.getFeeChargesPortion(currency);
-            Money penaltyCharges = loanTransaction.getPenaltyChargesPortion(currency);
+            final var balloonCharges = org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonChargeHandling.settle(loanTransaction);
+            Money feeCharges = loanTransaction.getFeeChargesPortion(currency).minus(balloonCharges.fee());
+            Money penaltyCharges = loanTransaction.getPenaltyChargesPortion(currency).minus(balloonCharges.penalty());
             if (chargeAmountToProcess != null && feeCharges.isGreaterThan(chargeAmountToProcess)) {
                 if (isFeeCharge) {
                     feeCharges = chargeAmountToProcess;
@@ -620,6 +627,18 @@ public abstract class AbstractLoanRepaymentScheduleTransactionProcessor implemen
 
             if (penaltyCharges.isGreaterThanZero()) {
                 updateChargesPaidAmountBy(loanTransaction, penaltyCharges, loanPenalties, installmentNumber);
+            }
+        }
+        // A single cash transaction can settle both regular and carried portions of the same charge.
+        if (loanTransaction.getLoanTransactionToRepaymentScheduleMappings().stream()
+                .anyMatch(m -> m.getLoanRepaymentScheduleInstallment().getBalloonOperationId() != null)) {
+            var grouped = new java.util.LinkedHashMap<java.util.List<Object>, LoanChargePaidBy>();
+            var iterator = loanTransaction.getLoanChargesPaid().iterator();
+            while (iterator.hasNext()) {
+                var paid = iterator.next();
+                var key = java.util.Arrays.<Object>asList(paid.getLoanCharge().getId(), paid.getInstallmentNumber());
+                var previous = grouped.putIfAbsent(key, paid);
+                if (previous != null) { previous.setAmount(previous.getAmount().add(paid.getAmount())); iterator.remove(); }
             }
         }
         return transactionAmountUnprocessed;

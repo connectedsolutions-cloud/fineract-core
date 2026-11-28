@@ -67,6 +67,7 @@ public class GlVoucherWriteService {
             throw new IllegalArgumentException("Native voucher route, concept and source pointer are required");
         }
         NativeRouteRule rule = switch (operationType) {
+            case "BALLOON_RESTRUCTURE" -> new NativeRouteRule("4", "LOAN_BALLOON_OPERATION");
             case "REFINANCE_ORIGINATION" -> new NativeRouteRule("4", "REFINANCING_OPERATION");
             case "REFINANCE_PAYOUT", "REFINANCE_CASH_RETURN" -> new NativeRouteRule("3", "REFINANCING_CASH_MOVEMENT");
             case "TELLER_ALLOCATE", "TELLER_SETTLE" -> new NativeRouteRule("3", "CASHIER_TRANSACTION");

@@ -50,6 +50,7 @@ import org.apache.fineract.infrastructure.core.service.Page;
 import org.apache.fineract.infrastructure.core.service.PaginationHelper;
 import org.apache.fineract.infrastructure.core.service.SearchParameters;
 import org.apache.fineract.infrastructure.core.service.database.DatabaseSpecificSQLGenerator;
+import org.apache.fineract.infrastructure.security.datascope.DataScopeService;
 import org.apache.fineract.infrastructure.security.utils.ColumnValidator;
 import org.apache.fineract.organisation.monetary.data.CurrencyData;
 import org.apache.fineract.organisation.office.data.OfficeData;
@@ -78,6 +79,7 @@ public class JournalEntryReadPlatformServiceImpl implements JournalEntryReadPlat
 
     private final PaginationHelper paginationHelper;
     private final DatabaseSpecificSQLGenerator sqlGenerator;
+    private final DataScopeService dataScopeService;
 
     protected static class GLJournalEntryMapper implements RowMapper<JournalEntryData> {
 
@@ -126,7 +128,10 @@ public class JournalEntryReadPlatformServiceImpl implements JournalEntryReadPlat
                     .append(" left join m_appuser as creatingUser on creatingUser.id = journalEntry.created_by ")
                     .append(" join m_currency curr on curr.code = journalEntry.currency_code ")
                     .append(" left join m_external_asset_owner_journal_entry_mapping eajem on eajem.journal_entry_id = journalEntry.id ")
-                    .append(" left join m_external_asset_owner eao on eao.id = eajem.owner_id ");
+                    .append(" left join m_external_asset_owner eao on eao.id = eajem.owner_id ")
+                    .append(" left join m_loan_transaction loan_txn_scope on journalEntry.loan_transaction_id = loan_txn_scope.id ")
+                    .append(" left join m_loan loan_scope on loan_scope.id = loan_txn_scope.loan_id ")
+                    .append(" left join m_loan loan_entity_scope on journalEntry.entity_type_enum = 1 and journalEntry.entity_id = loan_entity_scope.id ");
             if (associationParametersData.isTransactionDetailsRequired()) {
                 sb.append(" left join m_loan_transaction as lt on journalEntry.loan_transaction_id = lt.id ")
                         .append(" left join m_savings_account_transaction as st on journalEntry.savings_transaction_id = st.id ")
@@ -261,7 +266,7 @@ public class JournalEntryReadPlatformServiceImpl implements JournalEntryReadPlat
         sqlBuilder.append("select ").append(sqlGenerator.calcFoundRows()).append(" ");
         sqlBuilder.append(rm.schema());
 
-        final Object[] objectArray = new Object[19];
+        final Object[] objectArray = new Object[20];
         int arrayPos = 0;
         String whereClose = " where ";
 
@@ -386,9 +391,10 @@ public class JournalEntryReadPlatformServiceImpl implements JournalEntryReadPlat
 
         if (searchParameters.hasLoanId()) {
             sqlBuilder.append(whereClose)
-                    .append(" journalEntry.loan_transaction_id  in (select id from m_loan_transaction where loan_id = ?)");
-            objectArray[arrayPos] = searchParameters.getLoanId();
-            arrayPos = arrayPos + 1;
+                    .append(" (journalEntry.loan_transaction_id in (select id from m_loan_transaction where loan_id = ?) "
+                            + "or (journalEntry.entity_type_enum = 1 and journalEntry.entity_id = ?))");
+            objectArray[arrayPos++] = searchParameters.getLoanId();
+            objectArray[arrayPos++] = searchParameters.getLoanId();
 
             whereClose = " and ";
         }
@@ -407,6 +413,11 @@ public class JournalEntryReadPlatformServiceImpl implements JournalEntryReadPlat
             arrayPos = arrayPos + 1;
 
             whereClose = " and ";
+        }
+
+        final String restriction = this.dataScopeService.restrictedLoanJournalFilter();
+        if (!restriction.isBlank()) {
+            sqlBuilder.append(whereClose).append(restriction.replaceFirst("^ and ", ""));
         }
 
         if (searchParameters.hasOrderBy()) {
@@ -445,7 +456,7 @@ public class JournalEntryReadPlatformServiceImpl implements JournalEntryReadPlat
 
             final GLJournalEntryMapper rm = getGlJournalEntryMapper(associationParametersData);
             // Programmatic query, disable sonar issue
-            final String sql = "select " + rm.schema() + " where journalEntry.id = ?";
+            final String sql = "select " + rm.schema() + " where journalEntry.id = ?" + this.dataScopeService.restrictedLoanJournalFilter();
 
             return this.jdbcTemplate.queryForObject(sql, rm, glJournalEntryId); // NOSONAR
         } catch (final EmptyResultDataAccessException e) {
@@ -583,7 +594,8 @@ public class JournalEntryReadPlatformServiceImpl implements JournalEntryReadPlat
         try {
             final GLJournalEntryMapper rm = getGlJournalEntryMapper(associationParametersData);
             final String sql = "select " + rm.schema()
-                    + " where journalEntry.transaction_id = ? and journalEntry.entity_id = ? and journalEntry.entity_type_enum = ?";
+                    + " where journalEntry.transaction_id = ? and journalEntry.entity_id = ? and journalEntry.entity_type_enum = ?"
+                    + this.dataScopeService.restrictedLoanJournalFilter();
             Object[] data = { transactionId, entityId, entityType };
             return this.paginationHelper.fetchPage(this.jdbcTemplate, sql, data, rm);
         } catch (final EmptyResultDataAccessException e) {

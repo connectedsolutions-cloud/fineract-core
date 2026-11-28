@@ -62,6 +62,10 @@ public class LoanScheduleService {
     }
 
     public void regenerateScheduleWithReprocessingTransactions(final Loan loan, final ScheduleGeneratorDTO generatorDTO) {
+        if (!org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonAccrualPolicy.executed(loan).isEmpty()) {
+            throw org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonComponents.rule("schedule.regeneration.unsupported",
+                    "Generic schedule regeneration cannot replace an executed balloon; use supported servicing or reverse its dependencies first");
+        }
         if (loan.isInterestBearingAndInterestRecalculationEnabled() && !loan.isChargedOff()) {
             regenerateRepaymentScheduleWithInterestRecalculation(loan, generatorDTO);
         } else {

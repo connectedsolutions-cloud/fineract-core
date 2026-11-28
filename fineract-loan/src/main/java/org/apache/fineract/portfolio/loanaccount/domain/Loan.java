@@ -96,6 +96,28 @@ import org.springframework.lang.NonNull;
 @Getter
 public class Loan extends AbstractAuditableWithUTCDateTimeCustom<Long> {
 
+    /** Read-only detached carrier for native delinquency calculation against a proposed schedule. */
+    public Loan balloonSchedulePreview(List<LoanRepaymentScheduleInstallment> proposed) {
+        Loan preview = new Loan();
+        preview.setId(getId());
+        preview.loanStatus = this.loanStatus;
+        preview.loanProduct = this.loanProduct;
+        preview.loanRepaymentScheduleDetail = this.loanRepaymentScheduleDetail;
+        preview.repaymentScheduleInstallments = proposed;
+        preview.loanTransactions = this.loanTransactions;
+        preview.balloonOperations = this.balloonOperations;
+        preview.accountStatusHistory = this.accountStatusHistory;
+        preview.freezeHistory = this.freezeHistory;
+        preview.expectedMaturityDate = this.expectedMaturityDate;
+        preview.actualMaturityDate = this.actualMaturityDate;
+        return preview;
+    }
+
+    public void updateBalloonMaturity(LocalDate date) {
+        this.expectedMaturityDate = date;
+        this.actualMaturityDate = date;
+    }
+
     public static final String RECALCULATE_LOAN_SCHEDULE = "recalculateLoanSchedule";
     public static final String EXTERNAL_ID = "externalId";
     public static final String DATE_FORMAT = "dateFormat";
@@ -415,6 +437,10 @@ public class Loan extends AbstractAuditableWithUTCDateTimeCustom<Long> {
     @OneToMany(cascade = CascadeType.ALL, mappedBy = "loan", orphanRemoval = true, fetch = FetchType.LAZY)
     private List<LoanTransaction> loanTransactions = new ArrayList<>();
 
+    @OneToMany(mappedBy = "loan", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<org.apache.fineract.portfolio.loanaccount.domain.balloon.LoanBalloonOperation> balloonOperations = new ArrayList<>();
+
+
     @Setter
     @Embedded
     private LoanSummary summary;
@@ -472,6 +498,28 @@ public class Loan extends AbstractAuditableWithUTCDateTimeCustom<Long> {
     @OrderBy(value = "effectiveDate, id")
     @OneToMany(cascade = CascadeType.ALL, mappedBy = "loan", fetch = FetchType.LAZY)
     private List<LoanFreezeHistory> freezeHistory = new ArrayList<>();
+
+    @Column(name = "is_blocked", nullable = false)
+    private boolean isBlocked;
+
+    @Column(name = "blocked_on")
+    private LocalDate blockedOn;
+
+    @Column(name = "block_reason", length = 500)
+    private String blockReason;
+
+    @Column(name = "is_restricted", nullable = false)
+    private boolean isRestricted;
+
+    @Column(name = "restricted_on")
+    private LocalDate restrictedOn;
+
+    @Column(name = "restriction_reason", length = 500)
+    private String restrictionReason;
+
+    @OrderBy(value = "effectiveDate, id")
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = "loan", fetch = FetchType.LAZY)
+    private List<LoanAccountStatusHistory> accountStatusHistory = new ArrayList<>();
 
     @Setter()
     @Column(name = "accrued_till")
@@ -887,7 +935,10 @@ public class Loan extends AbstractAuditableWithUTCDateTimeCustom<Long> {
                 break;
             }
         }
-        return maturityDate;
+        // Balloon obligations are additional rows, but form part of the contractual maturity.
+        LocalDate balloonMaturity = getRepaymentScheduleInstallments().stream().filter(i -> i.getBalloonOperationId() != null)
+                .map(LoanRepaymentScheduleInstallment::getDueDate).max(LocalDate::compareTo).orElse(maturityDate);
+        return balloonMaturity.isAfter(maturityDate) ? balloonMaturity : maturityDate;
     }
 
     public List<LoanDisbursementDetails> getDisbursedLoanDisbursementDetails() {
@@ -1560,6 +1611,7 @@ public class Loan extends AbstractAuditableWithUTCDateTimeCustom<Long> {
         this.frozenOn = effectiveDate;
         this.freezeReason = reason;
         this.freezeHistory.add(new LoanFreezeHistory(this, LoanFreezeAction.FREEZE, effectiveDate, reason, sourceEventExternalId));
+        recordAccountStatus(AccountControlStatus.FROZEN, AccountStatusAction.SET, effectiveDate, reason);
     }
 
     public void unfreeze(final LocalDate effectiveDate, final String reason, final String sourceEventExternalId) {
@@ -1567,6 +1619,86 @@ public class Loan extends AbstractAuditableWithUTCDateTimeCustom<Long> {
         this.frozenOn = null;
         this.freezeReason = null;
         this.freezeHistory.add(new LoanFreezeHistory(this, LoanFreezeAction.UNFREEZE, effectiveDate, reason, sourceEventExternalId));
+        recordAccountStatus(AccountControlStatus.FROZEN, AccountStatusAction.CLEAR, effectiveDate, reason);
+    }
+
+    public void block(final LocalDate effectiveDate, final String reason) {
+        this.isBlocked = true;
+        this.blockedOn = effectiveDate;
+        this.blockReason = reason;
+        recordAccountStatus(AccountControlStatus.BLOCKED, AccountStatusAction.SET, effectiveDate, reason);
+    }
+
+    public void unblock(final LocalDate effectiveDate, final String reason) {
+        this.isBlocked = false;
+        this.blockedOn = null;
+        this.blockReason = null;
+        recordAccountStatus(AccountControlStatus.BLOCKED, AccountStatusAction.CLEAR, effectiveDate, reason);
+    }
+
+    public void restrict(final LocalDate effectiveDate, final String reason) {
+        this.isRestricted = true;
+        this.restrictedOn = effectiveDate;
+        this.restrictionReason = reason;
+        recordAccountStatus(AccountControlStatus.RESTRICTED, AccountStatusAction.SET, effectiveDate, reason);
+    }
+
+    public void unrestrict(final LocalDate effectiveDate, final String reason) {
+        this.isRestricted = false;
+        this.restrictedOn = null;
+        this.restrictionReason = null;
+        recordAccountStatus(AccountControlStatus.RESTRICTED, AccountStatusAction.CLEAR, effectiveDate, reason);
+    }
+
+    public AccountControlStatus getAccountControlStatus() {
+        if (this.isBlocked) {
+            return AccountControlStatus.BLOCKED;
+        }
+        if (this.isRestricted) {
+            return AccountControlStatus.RESTRICTED;
+        }
+        if (this.isFrozen) {
+            return AccountControlStatus.FROZEN;
+        }
+        return AccountControlStatus.NONE;
+    }
+
+    public boolean isAccrualSuppressedOn(final LocalDate date) {
+        return isFrozenOn(date) || isBlockedOn(date);
+    }
+
+    public void rejectServicingWhileBlocked() {
+        if (this.isBlocked) {
+            throw new GeneralPlatformDomainRuleException("error.msg.loan.blocked.operations.not.allowed",
+                    "A blocked loan accepts no operation until it is unblocked.");
+        }
+    }
+
+    public boolean isBlockedOn(final LocalDate date) {
+        if (date == null) {
+            return false;
+        }
+        AccountStatusAction effectiveAction = null;
+        LocalDate effectiveActionDate = null;
+        for (final LoanAccountStatusHistory event : this.accountStatusHistory) {
+            if (event.getStatus() != AccountControlStatus.BLOCKED) {
+                continue;
+            }
+            if (!event.getEffectiveDate().isAfter(date)
+                    && (effectiveActionDate == null || !event.getEffectiveDate().isBefore(effectiveActionDate))) {
+                effectiveAction = event.getAction();
+                effectiveActionDate = event.getEffectiveDate();
+            }
+        }
+        if (effectiveAction != null) {
+            return effectiveAction == AccountStatusAction.SET;
+        }
+        return this.isBlocked && (this.blockedOn == null || !date.isBefore(this.blockedOn));
+    }
+
+    private void recordAccountStatus(final AccountControlStatus status, final AccountStatusAction action, final LocalDate effectiveDate,
+            final String reason) {
+        this.accountStatusHistory.add(new LoanAccountStatusHistory(this, status, action, effectiveDate, reason));
     }
 
     public boolean isFrozenOn(final LocalDate date) {
@@ -1598,6 +1730,10 @@ public class Loan extends AbstractAuditableWithUTCDateTimeCustom<Long> {
     public void addLoanRepaymentScheduleInstallment(final LoanRepaymentScheduleInstallment installment) {
         installment.updateLoan(this);
         this.repaymentScheduleInstallments.add(installment);
+        if (this.repaymentScheduleInstallments.stream().anyMatch(p -> p.getBalloonOperationId() != null)) {
+            this.repaymentScheduleInstallments.sort(java.util.Comparator.comparing(LoanRepaymentScheduleInstallment::getDueDate)
+                    .thenComparing(LoanRepaymentScheduleInstallment::getInstallmentNumber));
+        }
     }
 
     /**
@@ -1856,6 +1992,7 @@ public class Loan extends AbstractAuditableWithUTCDateTimeCustom<Long> {
         checkAndFetchLazyCollection(this.loanOfficerHistory);
         checkAndFetchLazyCollection(this.loanCollateralManagements);
         checkAndFetchLazyCollection(this.freezeHistory);
+        checkAndFetchLazyCollection(this.accountStatusHistory);
     }
 
     private void checkAndFetchLazyCollection(Collection lazyCollection) {

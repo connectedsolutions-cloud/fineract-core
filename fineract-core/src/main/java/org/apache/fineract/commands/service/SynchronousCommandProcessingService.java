@@ -29,6 +29,7 @@ import java.lang.reflect.Type;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
@@ -83,6 +84,7 @@ public class SynchronousCommandProcessingService implements CommandProcessingSer
     private final RetryConfigurationAssembler retryConfigurationAssembler;
 
     private final FineractRequestContextHolder fineractRequestContextHolder;
+    private final List<LoanCommandGuard> loanCommandGuards;
     private final Gson gson = GoogleGsonSerializerHelper.createSimpleGson();
 
     private CommandProcessingResult retryWrapper(Supplier<CommandProcessingResult> supplier) {
@@ -144,6 +146,11 @@ public class SynchronousCommandProcessingService implements CommandProcessingSer
 
         final CommandProcessingResult result;
         try {
+            if (this.loanCommandGuards != null) {
+                for (final LoanCommandGuard guard : this.loanCommandGuards) {
+                    guard.validate(wrapper);
+                }
+            }
             result = commandSourceService.processCommand(findCommandHandler(wrapper), command, commandSource, user, isApprovedByChecker);
         } catch (Throwable t) { // NOSONAR
             RuntimeException mappable = ErrorHandler.getMappable(t);

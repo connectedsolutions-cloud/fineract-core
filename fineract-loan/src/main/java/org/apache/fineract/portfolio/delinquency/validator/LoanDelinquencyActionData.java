@@ -37,6 +37,12 @@ public class LoanDelinquencyActionData {
     private Long updatedById;
     private OffsetDateTime lastModifiedOn;
 
+    public LoanDelinquencyActionData(final LocalDate startDate, final LocalDate endDate) {
+        this.action = DelinquencyAction.PAUSE;
+        this.startDate = startDate;
+        this.endDate = endDate;
+    }
+
     public LoanDelinquencyActionData(LoanDelinquencyAction loanDelinquencyAction) {
         this.id = loanDelinquencyAction.getId();
         this.action = loanDelinquencyAction.getAction();

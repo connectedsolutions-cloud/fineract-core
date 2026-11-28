@@ -71,6 +71,9 @@ public class CredesalAccruedInterestLoanRepaymentScheduleTransactionProcessor
     private Money processTransaction(final LoanTransaction loanTransaction, final MonetaryCurrency currency,
             final List<LoanRepaymentScheduleInstallment> installments, final Set<LoanCharge> charges, final Money amountToProcess,
             final boolean temporaryRecalculationSchedule) {
+        if (loanTransaction.getBalloonPaymentOperationId() != null) {
+            return org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonPaymentAllocation.allocate(loanTransaction, currency, installments);
+        }
         accruedInterestCalculator.calculateAndApply(loanTransaction, currency, installments);
         if (loanTransaction.isSourceExactComponentReallocation()) {
             return processSourceExactComponentReallocation(loanTransaction, currency, installments);
@@ -80,7 +83,9 @@ public class CredesalAccruedInterestLoanRepaymentScheduleTransactionProcessor
             materializeSourceExactDeclaredCharges(loanTransaction, currency, installments);
             return processSourceExactRepayment(loanTransaction, currency, installments, charges, temporaryRecalculationSchedule);
         }
-        return super.processTransaction(loanTransaction, currency, installments, charges, amountToProcess);
+        var eligible = installments.stream().filter(i -> i.getBalloonOperationId() == null
+                || !i.getDueDate().isAfter(loanTransaction.getTransactionDate())).toList();
+        return super.processTransaction(loanTransaction, currency, eligible, charges, amountToProcess);
     }
 
     @Override

@@ -256,6 +256,7 @@ public class LoanAccountDomainServiceJpa implements LoanAccountDomainService {
             final String reversalMovementIds, final String repaymentMovementId, final String feeChargeExternalId,
             final boolean transientChargeAllocation) {
         checkClientOrGroupActive(loan);
+        loan.rejectServicingWhileBlocked();
         if (SourceExactTerminalAdjustmentContext.isActive()) {
             if (sourceExactAllocation == null || !repaymentTransactionType.isGoodwillCredit()) {
                 throw new IllegalArgumentException("Historical terminal scope requires source-exact goodwill allocation");
@@ -288,6 +289,9 @@ public class LoanAccountDomainServiceJpa implements LoanAccountDomainService {
                     historicalOffice == null ? loan.getOffice() : historicalOffice, repaymentAmount,
                     paymentDetail, transactionDate, txnExternalId, chargeRefundChargeType);
         }
+        org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonServicingGuard.transaction(loan, newRepaymentTransaction);
+        newRepaymentTransaction.setBalloonPaymentOperationId(
+                org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonRepaymentContext.current());
         if (sourceExactAllocation != null) {
             newRepaymentTransaction.markAsSourceExactAllocation(sourceExactAllocation, feeChargeExternalId, transientChargeAllocation);
         }

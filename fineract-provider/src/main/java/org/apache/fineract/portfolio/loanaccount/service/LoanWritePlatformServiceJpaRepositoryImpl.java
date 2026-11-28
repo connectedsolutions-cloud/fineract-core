@@ -1300,6 +1300,14 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
     @Override
     public CommandProcessingResult makeLoanRepaymentWithChargeRefundChargeType(final LoanTransactionType repaymentTransactionType,
             final Long loanId, final JsonCommand command, final boolean isRecoveryRepayment, final String chargeRefundChargeType) {
+        try (var balloonTarget = org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonRepaymentContext.target(
+                command.parameterExists("balloonId") ? command.longValueOfParameterNamed("balloonId") : null)) {
+            return makeLoanRepaymentWithBalloonTarget(repaymentTransactionType, loanId, command, isRecoveryRepayment, chargeRefundChargeType);
+        }
+    }
+
+    private CommandProcessingResult makeLoanRepaymentWithBalloonTarget(final LoanTransactionType repaymentTransactionType,
+            final Long loanId, final JsonCommand command, final boolean isRecoveryRepayment, final String chargeRefundChargeType) {
 
         this.loanUtilService.validateRepaymentTransactionType(repaymentTransactionType);
         this.loanTransactionValidator.validateNewRepaymentTransaction(command.json());
@@ -1323,6 +1331,16 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
             changes.put(LoanApiConstants.externalIdParameterName, txnExternalId);
         }
         Loan loan = this.loanAssembler.assembleFrom(loanId);
+        if (command.parameterExists("balloonId")) {
+            final Long target = command.longValueOfParameterNamed("balloonId");
+            final String expected = org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonPaymentQuote.fingerprint(
+                    loan, target, transactionDate, transactionAmount);
+            if (!DateUtils.getBusinessLocalDate().equals(transactionDate)
+                    || !expected.equals(command.stringValueOfParameterNamed("balloonQuoteHash")))
+                throw org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonComponents.rule(
+                        "payment.stale.quote", "Refresh the balloon payment preview before posting");
+        }
+
         final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
         final Boolean isHolidayValidationDone = false;
         final HolidayDetailDTO holidayDetailDto = null;
@@ -1568,7 +1586,7 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
         this.accountingCutoffMigrationValidationService.requireExactActiveCutoff(requestedCutoffDate);
 
         final LocalDate catchupThrough = requestedCutoffDate.minusDays(1);
-        if (loan.isFrozenOn(catchupThrough)) {
+        if (loan.isAccrualSuppressedOn(catchupThrough)) {
             throw new GeneralPlatformDomainRuleException("error.msg.loan.source.exact.accrual.catchup.frozen",
                     "Source-exact accrual catch-up must complete before the loan is frozen");
         }

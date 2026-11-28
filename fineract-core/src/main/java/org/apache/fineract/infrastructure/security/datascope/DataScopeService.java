@@ -137,7 +137,7 @@ public class DataScopeService {
     public DataScopeClause forLoan(final AppUser user, final String loanAlias, final String clientAlias, final String groupAlias) {
         final DataScope scope = effectiveScope(user);
         if (scope.isUnrestricted()) {
-            return DataScopeClause.NONE;
+            return withRestrictedLoans(user, loanAlias, DataScopeClause.NONE);
         }
         final Set<Long> offices = officeIds(user);
         if (offices.isEmpty()) {
@@ -168,7 +168,36 @@ public class DataScopeService {
             params.add(staffId);
             params.add(staffId);
         }
-        return new DataScopeClause(sql.toString(), params);
+        return withRestrictedLoans(user, loanAlias, new DataScopeClause(sql.toString(), params));
+    }
+
+    public String excludingRestrictedLoans(final String loanAlias) {
+        if (canReadRestrictedLoans(currentUserOrNull())) {
+            return "";
+        }
+        return " and " + loanAlias + ".is_restricted = false ";
+    }
+
+    public String restrictedLoanJournalFilter() {
+        if (canReadRestrictedLoans(currentUserOrNull())) {
+            return "";
+        }
+        return " and (loan_scope.id is null or loan_scope.is_restricted = false)"
+                + " and (loan_entity_scope.id is null or loan_entity_scope.is_restricted = false) ";
+    }
+
+    private DataScopeClause withRestrictedLoans(final AppUser user, final String loanAlias, final DataScopeClause clause) {
+        if (clause == DataScopeClause.DENY || canReadRestrictedLoans(user)) {
+            return clause;
+        }
+        return new DataScopeClause(clause.sql() + " and " + loanAlias + ".is_restricted = false ", clause.params());
+    }
+
+    private boolean canReadRestrictedLoans(final AppUser user) {
+        if (user == null) {
+            return true;
+        }
+        return !user.hasNotPermissionForAnyOf("ALL_FUNCTIONS", "READ_RESTRICTED_LOAN");
     }
 
     public DataScopeClause forSavings(final String savingsAlias, final String clientAlias) {
@@ -237,7 +266,11 @@ public class DataScopeService {
     }
 
     public String namedSqlForLoan(final String loanAlias, final String clientAlias) {
-        return namedOfficeAndAssigned(clientAlias, loanAlias, "loan");
+        return namedOfficeAndAssigned(clientAlias, loanAlias, "loan") + excludingRestrictedLoans(loanAlias);
+    }
+
+    public boolean canReadRestrictedLoans() {
+        return canReadRestrictedLoans(currentUserOrNull());
     }
 
     public String namedSqlForSavings(final String savingsAlias, final String clientAlias) {

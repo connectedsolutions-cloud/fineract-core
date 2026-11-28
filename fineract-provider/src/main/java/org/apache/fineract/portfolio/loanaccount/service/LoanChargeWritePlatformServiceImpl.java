@@ -854,7 +854,7 @@ public class LoanChargeWritePlatformServiceImpl implements LoanChargeWritePlatfo
             return;
         }
         Loan loan = this.loanAssembler.assembleFrom(loanId);
-        if (loan.isChargedOff() || loan.isFrozenOn(DateUtils.getBusinessLocalDate())) {
+        if (loan.isChargedOff() || loan.isAccrualSuppressedOn(DateUtils.getBusinessLocalDate())) {
             log.warn("Adding an automatic overdue charge to Loan: {} is not allowed in its current state", loanId);
             return;
         }
@@ -1109,7 +1109,7 @@ public class LoanChargeWritePlatformServiceImpl implements LoanChargeWritePlatfo
     @Override
     public void applyDelinquencyRangeChargesForLoan(final Long loanId) {
         Loan loan = this.loanAssembler.assembleFrom(loanId);
-        if (loan.isChargedOff() || loan.isFrozenOn(DateUtils.getBusinessLocalDate()) || !loan.getStatus().isActive()) {
+        if (loan.isChargedOff() || loan.isAccrualSuppressedOn(DateUtils.getBusinessLocalDate()) || !loan.getStatus().isActive()) {
             return;
         }
         final LocalDate businessDate = DateUtils.getBusinessLocalDate();
@@ -1176,7 +1176,7 @@ public class LoanChargeWritePlatformServiceImpl implements LoanChargeWritePlatfo
     public void applyCredesalDailyMoraForLoan(final Long loanId) {
         final Loan loan = this.loanAssembler.assembleFrom(loanId);
         final LocalDate businessDate = DateUtils.getBusinessLocalDate();
-        if (loan.isChargedOff() || loan.isFrozenOn(businessDate)
+        if (loan.isChargedOff() || loan.isAccrualSuppressedOn(businessDate)
                 || LoanMoraFreezePeriods.isMoraFrozen(loan.getFreezeHistory(), businessDate) || !loan.getStatus().isActive()) {
             return;
         }
@@ -1228,8 +1228,15 @@ public class LoanChargeWritePlatformServiceImpl implements LoanChargeWritePlatfo
             installments.add(new CredesalDailyMoraCalculator.Installment(installment.getDueDate(), balance, after));
             balance = after;
         }
-        final BigDecimal principalOutstanding = loan.getSummary().getTotalPrincipalOutstanding();
-        final BigDecimal overduePrincipal = loan.getTotalPrincipalOutstandingUntil(businessDate).getAmount();
+        final boolean balloonRestructured = org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonAccrualPolicy
+                .executed(loan).stream().anyMatch(e -> !e.getEffectiveDate().isAfter(businessDate));
+        final BigDecimal principalOutstanding = balloonRestructured
+                ? scheduled.stream().map(i -> i.getPrincipalOutstanding(loan.getCurrency()).getAmount()).reduce(BigDecimal.ZERO, BigDecimal::add)
+                : loan.getSummary().getTotalPrincipalOutstanding();
+        final BigDecimal overduePrincipal = balloonRestructured
+                ? scheduled.stream().filter(i -> !i.getDueDate().isAfter(businessDate))
+                        .map(i -> i.getPrincipalOutstanding(loan.getCurrency()).getAmount()).reduce(BigDecimal.ZERO, BigDecimal::add)
+                : loan.getTotalPrincipalOutstandingUntil(businessDate).getAmount();
         final LocalDate firstUnpaidDue = scheduled.stream().filter(i -> i.getDueDate().isBefore(businessDate))
                 .filter(i -> i.getPrincipalOutstanding(loan.getCurrency()).isGreaterThanZero()
                         || i.getInterestOutstanding(loan.getCurrency()).isGreaterThanZero())
@@ -1242,8 +1249,8 @@ public class LoanChargeWritePlatformServiceImpl implements LoanChargeWritePlatfo
             lastMoraPayment = baseline.getDueDate();
         BigDecimal cumulative = calculator.calculate(businessDate, principalOutstanding, overduePrincipal, daysInArrears, graceDays,
                 lastMoraPayment, monthlyRate, installments, scale, LoanMoraFreezePeriods.fromLoan(loan, businessDate));
-        if (baseline != null) {
-            if (!businessDate.isAfter(baseline.getDueDate())) return;
+        if (baseline != null || balloonRestructured) {
+            if (baseline != null && !businessDate.isAfter(baseline.getDueDate())) return;
             String dailyIdentity = "CREDESAL:MORA:" + loanId + ":" + businessDate;
             if (loan.getCharges().stream()
                     .anyMatch(c -> c.isActive() && c.getExternalId() != null && dailyIdentity.equals(c.getExternalId().getValue())))
@@ -1258,7 +1265,7 @@ public class LoanChargeWritePlatformServiceImpl implements LoanChargeWritePlatfo
                 .sorted((a, b) -> b.getDueLocalDate().compareTo(a.getDueLocalDate())).toList();
         final BigDecimal assessedOutstanding = moraCharges.stream().map(LoanCharge::amountOutstanding).reduce(BigDecimal.ZERO,
                 BigDecimal::add);
-        BigDecimal difference = baseline == null ? cumulative.subtract(assessedOutstanding) : cumulative;
+        BigDecimal difference = baseline == null && !balloonRestructured ? cumulative.subtract(assessedOutstanding) : cumulative;
         if (difference.signum() == 0) {
             return;
         }
@@ -1289,7 +1296,7 @@ public class LoanChargeWritePlatformServiceImpl implements LoanChargeWritePlatfo
         }
         final JsonObject json = new JsonObject();
         json.addProperty("chargeId", definition.getId());
-        if (baseline != null) json.addProperty("externalId", "CREDESAL:MORA:" + loanId + ":" + businessDate);
+        if (baseline != null || balloonRestructured) json.addProperty("externalId", "CREDESAL:MORA:" + loanId + ":" + businessDate);
         json.addProperty("amount", difference);
         json.addProperty("dueDate", businessDate.format(DateTimeFormatter.ISO_DATE));
         json.addProperty("dateFormat", "yyyy-MM-dd");

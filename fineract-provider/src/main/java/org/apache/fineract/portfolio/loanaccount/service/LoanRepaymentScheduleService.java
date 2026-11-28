@@ -254,7 +254,8 @@ public class LoanRepaymentScheduleService {
                     totalPaidInAdvanceForPeriod, totalPaidLateForPeriod, totalWaivedForPeriod, totalWrittenOffForPeriod, credits,
                     isDownPayment, accrualInterest);
 
-            periodData = periodData.toBuilder().interestForecast(installment.getMigrationInterestForecast()).build();
+            periodData = periodData.toBuilder().interestForecast(installment.getMigrationInterestForecast())
+                    .balloonOperationId(installment.getBalloonOperationId()).balloonRestructured(installment.isBalloonRestructured()).build();
             periods.add(periodData);
         }
 

@@ -64,6 +64,8 @@ class DataScopeServiceTest {
         assertEquals(DataScope.ALL, service.effectiveScope(all));
         assertTrue(service.forClient(all, "c").isEmpty());
         assertTrue(service.forLoan(all, "l", "c", "g").isEmpty());
+        when(all.hasNotPermissionForAnyOf("ALL_FUNCTIONS", "READ_RESTRICTED_LOAN")).thenReturn(true);
+        assertTrue(service.forLoan(all, "l", "c", "g").sql().contains("l.is_restricted = false"));
 
         final AppUser emptyRole = user(null, Set.of(role(null)), Set.of(office(1L)), 10L);
         assertEquals(DataScope.ALL, service.effectiveScope(emptyRole));

@@ -63,9 +63,9 @@ public final class FinalLoanMetrics {
     }
 
     public static void ensureChargePeriod(Loan loan, LocalDate day) {
-        if (loan.getRepaymentScheduleInstallments().stream().anyMatch(r -> !r.getDueDate().isBefore(day))) return;
+        if (loan.getRepaymentScheduleInstallments().stream().anyMatch(r -> r.getBalloonOperationId() == null && !r.getDueDate().isBefore(day))) return;
         var rows = loan.getRepaymentScheduleInstallments();
-        LocalDate from = rows.stream().map(LoanRepaymentScheduleInstallment::getDueDate).max(LocalDate::compareTo).orElseThrow();
+        LocalDate from = rows.stream().filter(r -> r.getBalloonOperationId() == null).map(LoanRepaymentScheduleInstallment::getDueDate).max(LocalDate::compareTo).orElseThrow();
         int number = rows.stream().mapToInt(LoanRepaymentScheduleInstallment::getInstallmentNumber).max().orElse(0) + 1;
         var row = new LoanRepaymentScheduleInstallment(loan, number, from, day, ZERO, ZERO, ZERO, ZERO, false, null, null);
         row.setAdditional(true);
@@ -114,7 +114,7 @@ public final class FinalLoanMetrics {
             if (!row.getDueDate().isAfter(sourceDay)) {
                 due = due.add(row.getPrincipalOutstanding(c).getAmount());
             }
-            if (!row.getDueDate().isAfter(firstDay)) {
+            if (row.getBalloonOperationId() != null || !row.getDueDate().isAfter(firstDay)) {
                 interest = interest.add(row.getInterestOutstanding(c).getAmount());
             } else if (row.getFromDate() != null && !row.getFromDate().isAfter(firstDay)) {
                 long days = ChronoUnit.DAYS.between(row.getFromDate(), row.getDueDate());
@@ -341,6 +341,7 @@ public final class FinalLoanMetrics {
 
     private static void projectCharges(Loan loan, LoanRepaymentScheduleInstallment anchor) {
         List<LoanRepaymentScheduleInstallment> rows = loan.getRepaymentScheduleInstallments().stream()
+                .filter(r -> r.getBalloonOperationId() == null)
                 .sorted(Comparator.comparing(LoanRepaymentScheduleInstallment::getDueDate)).toList();
         for (var row : rows) {
             row.setFeeChargesCharged(ZERO);
@@ -358,17 +359,29 @@ public final class FinalLoanMetrics {
             }
             if (charge.isInstalmentFee()) {
                 for (var item : charge.getLoanInstallmentCharge()) {
-                    project(item.getInstallment(), charge.isPenaltyCharge(), item.getAmount(), item.getAmountPaid(), item.getAmountWaived(),
-                            item.getAmountWrittenOff());
+                    var moved = carriedCharge(loan, charge.getId(), item.getInstallment().getInstallmentNumber());
+                    var paidInBalloon = moved.subtract(item.getBalloonDeferredAmount());
+                    project(item.getInstallment(), charge.isPenaltyCharge(), money(item.getAmount()).subtract(moved),
+                            money(item.getAmountPaid()).subtract(paidInBalloon), item.getAmountWaived(), item.getAmountWrittenOff());
                 }
             } else {
                 var row = charge.getExternalId() != null && charge.getExternalId().getValue().startsWith("ARISSTO:CRD-METRICS:") ? anchor
                         : rows.stream().filter(r -> charge.getDueLocalDate() != null && !r.getDueDate().isBefore(charge.getDueLocalDate()))
                                 .findFirst().orElse(rows.getLast());
-                project(row, charge.isPenaltyCharge(), charge.getAmount(), charge.getAmountPaid(), charge.getAmountWaived(),
-                        charge.getAmountWrittenOff());
+                var moved = carriedCharge(loan, charge.getId(), null);
+                var paidInBalloon = moved.subtract(charge.getBalloonDeferredAmount());
+                project(row, charge.isPenaltyCharge(), money(charge.getAmount()).subtract(moved),
+                        money(charge.getAmountPaid()).subtract(paidInBalloon), charge.getAmountWaived(), charge.getAmountWrittenOff());
             }
         }
+    }
+
+    private static BigDecimal carriedCharge(Loan loan, Long chargeId, Integer installment) {
+        return org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonAccrualPolicy.executed(loan).stream()
+                .flatMap(e -> e.chargePortions().stream()).filter(p -> p.chargeId().equals(chargeId)
+                        && java.util.Objects.equals(p.installmentNumber(), installment))
+                .map(org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonChargeHandling.Portion::amount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private static void project(LoanRepaymentScheduleInstallment row, boolean penalty, BigDecimal amount, BigDecimal paid,

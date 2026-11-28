@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Licensed to the Apache Software Foundation (ASF) under one or more
+    contributor license agreements. See the NOTICE file distributed with
+    this work for additional information regarding copyright ownership.
+    The ASF licenses this file to you under the Apache License, Version 2.0
+    (the "License"); you may not use this file except in compliance with
+    the License. You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+-->
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.3.xsd">
+
+    <changeSet id="0444-1-add-loan-account-control-columns" author="credesal">
+        <addColumn tableName="m_loan">
+            <column name="is_blocked" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="blocked_on" type="DATE"/>
+            <column name="block_reason" type="VARCHAR(500)"/>
+            <column name="is_restricted" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="restricted_on" type="DATE"/>
+            <column name="restriction_reason" type="VARCHAR(500)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="0444-2-one-account-control-postgresql" author="credesal" dbms="postgresql">
+        <sql>
+            ALTER TABLE m_loan ADD CONSTRAINT ck_m_loan_one_account_control CHECK (
+                (CASE WHEN is_frozen THEN 1 ELSE 0 END)
+                + (CASE WHEN is_blocked THEN 1 ELSE 0 END)
+                + (CASE WHEN is_restricted THEN 1 ELSE 0 END) &lt;= 1
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="0444-2-one-account-control-mysql" author="credesal" dbms="mysql">
+        <sql>
+            ALTER TABLE m_loan ADD CONSTRAINT ck_m_loan_one_account_control CHECK (
+                (CASE WHEN is_frozen = 1 THEN 1 ELSE 0 END)
+                + (CASE WHEN is_blocked = 1 THEN 1 ELSE 0 END)
+                + (CASE WHEN is_restricted = 1 THEN 1 ELSE 0 END) &lt;= 1
+            );
+        </sql>
+    </changeSet>
+
+    <changeSet id="0444-3-add-loan-account-status-history" author="credesal">
+        <createTable tableName="m_loan_account_status_history">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="loan_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status_enum" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="action_enum" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="effective_date" type="DATE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="reason" type="VARCHAR(500)"/>
+            <column name="created_by" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_modified_by" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="m_loan_account_status_history" baseColumnNames="loan_id"
+                                 referencedTableName="m_loan" referencedColumnNames="id"
+                                 constraintName="fk_loan_account_status_history_loan" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="m_loan_account_status_history" baseColumnNames="created_by"
+                                 referencedTableName="m_appuser" referencedColumnNames="id"
+                                 constraintName="fk_loan_account_status_history_created_by" onDelete="RESTRICT"/>
+        <addForeignKeyConstraint baseTableName="m_loan_account_status_history" baseColumnNames="last_modified_by"
+                                 referencedTableName="m_appuser" referencedColumnNames="id"
+                                 constraintName="fk_loan_account_status_history_modified_by" onDelete="RESTRICT"/>
+        <createIndex tableName="m_loan_account_status_history" indexName="idx_loan_account_status_history_loan_date">
+            <column name="loan_id"/>
+            <column name="effective_date"/>
+            <column name="id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="0444-4-add-loan-account-status-history-audit-dates" author="credesal" context="mysql">
+        <addColumn tableName="m_loan_account_status_history">
+            <column name="created_on_utc" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_modified_on_utc" type="DATETIME(6)">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="0444-4-add-loan-account-status-history-audit-dates" author="credesal" context="postgresql">
+        <addColumn tableName="m_loan_account_status_history">
+            <column name="created_on_utc" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_modified_on_utc" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="0444-5-copy-freeze-history-into-account-status-history" author="credesal">
+        <sql>
+            INSERT INTO m_loan_account_status_history (
+                loan_id, status_enum, action_enum, effective_date, reason,
+                created_by, last_modified_by, created_on_utc, last_modified_on_utc
+            )
+            SELECT loan_id, 'FROZEN',
+                   CASE action_enum WHEN 'FREEZE' THEN 'SET' WHEN 'UNFREEZE' THEN 'CLEAR' ELSE action_enum END,
+                   effective_date, reason, created_by, last_modified_by, created_on_utc, last_modified_on_utc
+            FROM m_loan_freeze_history;
+        </sql>
+    </changeSet>
+
+    <changeSet id="0444-6-add-block-loan-permission" author="credesal">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(1) FROM m_permission WHERE code = 'BLOCK_LOAN'</sqlCheck>
+        </preConditions>
+        <insert tableName="m_permission">
+            <column name="grouping" value="transaction_loan"/>
+            <column name="code" value="BLOCK_LOAN"/>
+            <column name="entity_name" value="LOAN"/>
+            <column name="action_name" value="BLOCK"/>
+            <column name="can_maker_checker" valueBoolean="false"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="0444-7-add-unblock-loan-permission" author="credesal">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(1) FROM m_permission WHERE code = 'UNBLOCK_LOAN'</sqlCheck>
+        </preConditions>
+        <insert tableName="m_permission">
+            <column name="grouping" value="transaction_loan"/>
+            <column name="code" value="UNBLOCK_LOAN"/>
+            <column name="entity_name" value="LOAN"/>
+            <column name="action_name" value="UNBLOCK"/>
+            <column name="can_maker_checker" valueBoolean="false"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="0444-8-add-restrict-loan-permission" author="credesal">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(1) FROM m_permission WHERE code = 'RESTRICT_LOAN'</sqlCheck>
+        </preConditions>
+        <insert tableName="m_permission">
+            <column name="grouping" value="transaction_loan"/>
+            <column name="code" value="RESTRICT_LOAN"/>
+            <column name="entity_name" value="LOAN"/>
+            <column name="action_name" value="RESTRICT"/>
+            <column name="can_maker_checker" valueBoolean="false"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="0444-9-add-unrestrict-loan-permission" author="credesal">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(1) FROM m_permission WHERE code = 'UNRESTRICT_LOAN'</sqlCheck>
+        </preConditions>
+        <insert tableName="m_permission">
+            <column name="grouping" value="transaction_loan"/>
+            <column name="code" value="UNRESTRICT_LOAN"/>
+            <column name="entity_name" value="LOAN"/>
+            <column name="action_name" value="UNRESTRICT"/>
+            <column name="can_maker_checker" valueBoolean="false"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="0444-10-add-read-restricted-loan-permission" author="credesal">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(1) FROM m_permission WHERE code = 'READ_RESTRICTED_LOAN'</sqlCheck>
+        </preConditions>
+        <insert tableName="m_permission">
+            <column name="grouping" value="portfolio"/>
+            <column name="code" value="READ_RESTRICTED_LOAN"/>
+            <column name="entity_name" value="LOAN"/>
+            <column name="action_name" value="READ_RESTRICTED"/>
+            <column name="can_maker_checker" valueBoolean="false"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>

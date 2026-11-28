@@ -126,6 +126,7 @@ public class JournalEntryWritePlatformServiceJpaRepositoryImpl implements Journa
     private final AccountingProcessorForSavingsFactory accountingProcessorForSavingsFactory;
     private final AccountingProcessorForSharesFactory accountingProcessorForSharesFactory;
     private final AccountingProcessorHelper helper;
+    private final org.apache.fineract.portfolio.loanaccount.balloon.BalloonJournalRouting balloonJournalRouting;
     private final JournalEntryCommandFromApiJsonDeserializer fromApiJsonDeserializer;
     private final AccountingRuleRepository accountingRuleRepository;
     private final GLAccountReadPlatformService glAccountReadPlatformService;
@@ -597,7 +598,10 @@ public class JournalEntryWritePlatformServiceJpaRepositoryImpl implements Journa
             final LoanDTO loanDTO = this.helper.populateLoanDtoFromDTO(accountingBridgeData);
             final AccountingProcessorForLoan accountingProcessorForLoan = this.accountingProcessorForLoanFactory
                     .determineProcessor(loanDTO);
-            accountingProcessorForLoan.createJournalEntriesForLoan(loanDTO);
+            try (var balloonRouting = balloonJournalRouting.open(accountingBridgeData)) {
+                accountingProcessorForLoan.createJournalEntriesForLoan(loanDTO);
+                balloonRouting.complete();
+            }
             this.treasuryProductLinkService.recordLoan(loanDTO);
         }
     }

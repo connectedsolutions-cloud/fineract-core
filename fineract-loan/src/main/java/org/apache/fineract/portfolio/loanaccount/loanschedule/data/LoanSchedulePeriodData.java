@@ -36,6 +36,8 @@ import org.apache.fineract.organisation.monetary.domain.MoneyHelper;
 public final class LoanSchedulePeriodData {
 
     private final Integer period;
+    private final Long balloonOperationId;
+    private final Boolean balloonRestructured;
     private final LocalDate fromDate;
     private final LocalDate dueDate;
     private final LocalDate obligationsMetOnDate;
@@ -220,6 +222,8 @@ public final class LoanSchedulePeriodData {
                 feeChargesPaid, penaltyChargesPaid);
 
         return builder().period(loanSchedulePeriodData.period) //
+                .balloonOperationId(loanSchedulePeriodData.balloonOperationId)
+                .balloonRestructured(loanSchedulePeriodData.balloonRestructured)
                 .fromDate(loanSchedulePeriodData.fromDate) //
                 .dueDate(loanSchedulePeriodData.dueDate) //
                 .obligationsMetOnDate(loanSchedulePeriodData.obligationsMetOnDate) //

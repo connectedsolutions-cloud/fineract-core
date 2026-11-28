@@ -1026,10 +1026,13 @@ public class AccountingProcessorHelper {
             loanTransactionId = Long.parseLong(transactionId);
             modifiedTransactionId = LOAN_TRANSACTION_IDENTIFIER + transactionId;
         }
-        final JournalEntry journalEntry = JournalEntry.createNew(office, null, account, currencyCode, modifiedTransactionId, manualEntry,
-                transactionDate, JournalEntryType.CREDIT, amount, null, PortfolioProductType.LOAN.getValue(), loanId, null,
-                loanTransactionId, null, null, null, dimensions);
-        persistJournalEntry(journalEntry);
+        for (var split : org.apache.fineract.portfolio.loanaccount.balloon.BalloonJournalRouting.split(
+                loanTransactionId, account, JournalEntryType.CREDIT, amount)) {
+            final JournalEntry journalEntry = JournalEntry.createNew(office, null, split.account(), currencyCode, modifiedTransactionId, manualEntry,
+                    transactionDate, JournalEntryType.CREDIT, split.amount(), null, PortfolioProductType.LOAN.getValue(), loanId, null,
+                    loanTransactionId, null, null, null, dimensions);
+            persistJournalEntry(journalEntry);
+        }
     }
 
     public void createProvisioningDebitJournalEntry(LocalDate transactionDate, Long provisioningEntryId, Office office, String currencyCode,
@@ -1061,10 +1064,13 @@ public class AccountingProcessorHelper {
             loanTransactionId = Long.parseLong(transactionId);
             modifiedTransactionId = LOAN_TRANSACTION_IDENTIFIER + transactionId;
         }
-        final JournalEntry journalEntry = JournalEntry.createNew(office, null, account, currencyCode, modifiedTransactionId, manualEntry,
-                transactionDate, JournalEntryType.DEBIT, amount, null, PortfolioProductType.LOAN.getValue(), loanId, null,
-                loanTransactionId, null, null, null, dimensions);
-        persistJournalEntry(journalEntry);
+        for (var split : org.apache.fineract.portfolio.loanaccount.balloon.BalloonJournalRouting.split(
+                loanTransactionId, account, JournalEntryType.DEBIT, amount)) {
+            final JournalEntry journalEntry = JournalEntry.createNew(office, null, split.account(), currencyCode, modifiedTransactionId, manualEntry,
+                    transactionDate, JournalEntryType.DEBIT, split.amount(), null, PortfolioProductType.LOAN.getValue(), loanId, null,
+                    loanTransactionId, null, null, null, dimensions);
+            persistJournalEntry(journalEntry);
+        }
     }
 
     private void createDebitJournalEntryForSavings(final Office office, final String currencyCode, final GLAccount account,

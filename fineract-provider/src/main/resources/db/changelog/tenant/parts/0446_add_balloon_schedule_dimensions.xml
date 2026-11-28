@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.5.xsd">
+    <changeSet id="0446-1-balloon-native-schedule-dimensions" author="credesal">
+        <addColumn tableName="m_loan_repayment_schedule">
+            <column name="balloon_operation_id" type="BIGINT"/>
+            <column name="balloon_effective_date" type="DATE"/>
+            <column name="balloon_restructured" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+        </addColumn>
+        <createIndex tableName="m_loan_repayment_schedule" indexName="idx_loan_schedule_balloon_operation">
+            <column name="balloon_operation_id"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

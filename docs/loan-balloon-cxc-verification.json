@@ -1,0 +1,3335 @@
+{
+  "verifiedAtUtc": "2026-11-25T15:30:43.025846+00:00",
+  "environment": "Fresh private PostgreSQL and loopback-only Fineract; synthetic records only",
+  "cases": [
+    "native migration/startup",
+    "separate validation and idempotent execution",
+    "same-maturity loan version invalidation",
+    "principal collection, undo and controlled reversal",
+    "four recognized components",
+    "post-creation COB",
+    "component collection and CxC journals",
+    "stale cash preview rejection",
+    "early regular-arrears guard",
+    "maturity/default COB with zero balloon interest/mora",
+    "matured targeted collection",
+    "native post-COB replay/undo",
+    "loan journal visibility",
+    "generic regeneration guard",
+    "client CxC summary"
+  ],
+  "lifecycle-version-check": {
+    "beforeExecution": 11,
+    "afterExecution": 12,
+    "beforeReversal": 14,
+    "afterReversal": 15
+  },
+  "lifecycle-quote": {
+    "loanId": 1,
+    "loanVersion": 11,
+    "accountNo": "000000001",
+    "clientId": 1,
+    "clientName": "Synthetic Balloon",
+    "currency": "USD",
+    "productId": 1,
+    "maturity": "2027-02-01",
+    "officeId": 1,
+    "currentUserId": 1,
+    "plan": {
+      "effectiveDate": "2026-11-24",
+      "dueDate": "2027-02-01",
+      "components": {
+        "principal": 250.0,
+        "interest": 0.0,
+        "fee": 0.0,
+        "penalty": 0.0
+      },
+      "allocations": [
+        {
+          "installment": 1,
+          "originalDueDate": "2026-11-01",
+          "moved": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "before": {
+            "installment": 1,
+            "charged": {
+              "principal": 250.0,
+              "interest": 0,
+              "fee": 0,
+              "penalty": 0
+            },
+            "obligationsMet": false
+          }
+        }
+      ]
+    },
+    "chargePortions": [],
+    "before": {
+      "availableDisbursementAmount": 0,
+      "availableDisbursementAmountWithOverApplied": 0,
+      "pastDueDays": 23,
+      "nextPaymentAmount": 0,
+      "delinquentDays": 23,
+      "delinquentDate": "2026-11-01",
+      "delinquentAmount": 250.0,
+      "lastPaymentAmount": 0,
+      "lastRepaymentAmount": 0,
+      "delinquentPrincipal": 250.0,
+      "delinquentInterest": 0.0,
+      "delinquentFee": 0.0,
+      "delinquentPenalty": 0.0
+    },
+    "after": {
+      "availableDisbursementAmount": 0,
+      "availableDisbursementAmountWithOverApplied": 0,
+      "pastDueDays": 0,
+      "nextPaymentAmount": 0,
+      "delinquentDays": 0,
+      "delinquentAmount": 0,
+      "lastPaymentAmount": 0,
+      "lastRepaymentAmount": 0,
+      "delinquentPrincipal": 0,
+      "delinquentInterest": 0,
+      "delinquentFee": 0,
+      "delinquentPenalty": 0
+    },
+    "daysReduced": 23,
+    "categoryBefore": "Synthetic overdue",
+    "categoryAfter": "UNCLASSIFIED",
+    "installmentsFullyCleared": 1,
+    "remainingOverdue": 0,
+    "schedule": [
+      {
+        "installment": 1,
+        "dueDate": "2026-11-01",
+        "charged": {
+          "principal": 0,
+          "interest": 0,
+          "fee": 0,
+          "penalty": 0
+        },
+        "outstanding": {
+          "principal": 0.0,
+          "interest": 0.0,
+          "fee": 0.0,
+          "penalty": 0.0
+        },
+        "restructured": true
+      },
+      {
+        "installment": 2,
+        "dueDate": "2026-12-01",
+        "charged": {
+          "principal": 250.0,
+          "interest": 0,
+          "fee": 0,
+          "penalty": 0
+        },
+        "outstanding": {
+          "principal": 250.0,
+          "interest": 0.0,
+          "fee": 0.0,
+          "penalty": 0.0
+        },
+        "restructured": false
+      },
+      {
+        "installment": 3,
+        "dueDate": "2027-01-01",
+        "charged": {
+          "principal": 250.0,
+          "interest": 0,
+          "fee": 0,
+          "penalty": 0
+        },
+        "outstanding": {
+          "principal": 250.0,
+          "interest": 0.0,
+          "fee": 0.0,
+          "penalty": 0.0
+        },
+        "restructured": false
+      },
+      {
+        "installment": 4,
+        "dueDate": "2027-02-01",
+        "charged": {
+          "principal": 250.0,
+          "interest": 0,
+          "fee": 0,
+          "penalty": 0
+        },
+        "outstanding": {
+          "principal": 250.0,
+          "interest": 0.0,
+          "fee": 0.0,
+          "penalty": 0.0
+        },
+        "restructured": false
+      },
+      {
+        "installment": 5,
+        "dueDate": "2027-02-01",
+        "charged": {
+          "principal": 250.0,
+          "interest": 0,
+          "fee": 0,
+          "penalty": 0
+        },
+        "outstanding": {
+          "principal": 250.0,
+          "interest": 0.0,
+          "fee": 0.0,
+          "penalty": 0.0
+        },
+        "balloonId": -1,
+        "restructured": false
+      }
+    ],
+    "oldMaturity": "2027-02-01",
+    "newMaturity": "2027-02-01",
+    "interestRate": 0,
+    "moraRate": 0,
+    "cashReceived": 0,
+    "recognizedDebtBefore": 1000.0,
+    "recognizedDebtAfter": 1000.0,
+    "journal": [
+      {
+        "accountId": 16,
+        "accountCode": "1110010199",
+        "amount": 250.0,
+        "accountName": "CAJA",
+        "type": "DEBIT"
+      },
+      {
+        "accountId": 560,
+        "accountCode": "1110010101",
+        "amount": 250.0,
+        "accountName": "CAJA SANTIAGO DE MARIA",
+        "type": "CREDIT"
+      }
+    ],
+    "configuration": {
+      "enabled": true,
+      "version": 1,
+      "maximumExtensionDays": 90,
+      "receivableAccountId": 16,
+      "accountName": "CAJA",
+      "accountCode": "1110010199"
+    },
+    "quoteHash": "01a3d2a674133a6b7757c8e45cdba15ac9c5f71c5c3151f38aab393a5381370b"
+  },
+  "lifecycle-after-payment": {
+    "loanId": 1,
+    "accountNo": "000000001",
+    "currency": "USD",
+    "review": {
+      "loanId": 1.0,
+      "loanVersion": 11.0,
+      "accountNo": "000000001",
+      "clientId": 1.0,
+      "clientName": "Synthetic Balloon",
+      "currency": "USD",
+      "productId": 1.0,
+      "maturity": "2027-02-01",
+      "officeId": 1.0,
+      "currentUserId": 1.0,
+      "plan": {
+        "effectiveDate": "2026-11-24",
+        "dueDate": "2027-02-01",
+        "components": {
+          "principal": 250.0,
+          "interest": 0.0,
+          "fee": 0.0,
+          "penalty": 0.0
+        },
+        "allocations": [
+          {
+            "installment": 1.0,
+            "originalDueDate": "2026-11-01",
+            "moved": {
+              "principal": 250.0,
+              "interest": 0.0,
+              "fee": 0.0,
+              "penalty": 0.0
+            },
+            "before": {
+              "installment": 1.0,
+              "charged": {
+                "principal": 250.0,
+                "interest": 0.0,
+                "fee": 0.0,
+                "penalty": 0.0
+              },
+              "obligationsMet": false
+            }
+          }
+        ]
+      },
+      "chargePortions": [],
+      "before": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 23.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 23.0,
+        "delinquentDate": "2026-11-01",
+        "delinquentAmount": 250.0,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 250.0,
+        "delinquentInterest": 0.0,
+        "delinquentFee": 0.0,
+        "delinquentPenalty": 0.0
+      },
+      "after": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 0.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 0.0,
+        "delinquentAmount": 0.0,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 0.0,
+        "delinquentInterest": 0.0,
+        "delinquentFee": 0.0,
+        "delinquentPenalty": 0.0
+      },
+      "daysReduced": 23.0,
+      "categoryBefore": "Synthetic overdue",
+      "categoryAfter": "UNCLASSIFIED",
+      "installmentsFullyCleared": 1.0,
+      "remainingOverdue": 0.0,
+      "schedule": [
+        {
+          "installment": 1.0,
+          "dueDate": "2026-11-01",
+          "charged": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": true
+        },
+        {
+          "installment": 2.0,
+          "dueDate": "2026-12-01",
+          "charged": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 3.0,
+          "dueDate": "2027-01-01",
+          "charged": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 4.0,
+          "dueDate": "2027-02-01",
+          "charged": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 5.0,
+          "dueDate": "2027-02-01",
+          "charged": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "balloonId": -1.0,
+          "restructured": false
+        }
+      ],
+      "oldMaturity": "2027-02-01",
+      "newMaturity": "2027-02-01",
+      "interestRate": 0.0,
+      "moraRate": 0.0,
+      "cashReceived": 0.0,
+      "recognizedDebtBefore": 1000.0,
+      "recognizedDebtAfter": 1000.0,
+      "journal": [
+        {
+          "accountId": 16.0,
+          "accountCode": "1110010199",
+          "amount": 250.0,
+          "accountName": "CAJA",
+          "type": "DEBIT"
+        },
+        {
+          "accountId": 560.0,
+          "accountCode": "1110010101",
+          "amount": 250.0,
+          "accountName": "CAJA SANTIAGO DE MARIA",
+          "type": "CREDIT"
+        }
+      ],
+      "configuration": {
+        "enabled": true,
+        "version": 1.0,
+        "maximumExtensionDays": 90.0,
+        "receivableAccountId": 16.0,
+        "accountName": "CAJA",
+        "accountCode": "1110010199"
+      },
+      "quoteHash": "01a3d2a674133a6b7757c8e45cdba15ac9c5f71c5c3151f38aab393a5381370b"
+    },
+    "canReverse": true,
+    "reversalBlockers": [
+      "Resolve later payments, accruals or restructuring events before reversing this balloon"
+    ],
+    "id": 1,
+    "version": 3,
+    "status": "EXECUTED",
+    "name": "Synthetic arrears relief",
+    "reason": "Synthetic integration test",
+    "repaymentSource": "Synthetic seasonal proceeds",
+    "preparedBy": 1,
+    "validatedBy": 4,
+    "effectiveDate": "2026-11-24",
+    "dueDate": "2027-02-01",
+    "components": {
+      "principal": 250.0,
+      "interest": 0.0,
+      "fee": 0.0,
+      "penalty": 0.0
+    },
+    "allocations": [
+      {
+        "installment": 1,
+        "originalDueDate": "2026-11-01",
+        "moved": {
+          "principal": 250.0,
+          "interest": 0.0,
+          "fee": 0.0,
+          "penalty": 0.0
+        },
+        "before": {
+          "installment": 1,
+          "charged": {
+            "principal": 250.0,
+            "interest": 0,
+            "fee": 0,
+            "penalty": 0
+          },
+          "obligationsMet": false
+        }
+      }
+    ],
+    "quoteHash": "01a3d2a674133a6b7757c8e45cdba15ac9c5f71c5c3151f38aab393a5381370b",
+    "journalTransactionId": "BLN1",
+    "repayments": [
+      {
+        "components": {
+          "principal": 100.0,
+          "interest": 0,
+          "fee": 0,
+          "penalty": 0
+        },
+        "transactionId": 2,
+        "date": "2026-11-24"
+      }
+    ],
+    "outstanding": {
+      "principal": 150.0,
+      "interest": 0.0,
+      "fee": 0.0,
+      "penalty": 0.0
+    }
+  },
+  "lifecycle-after-undo": {
+    "loanId": 1,
+    "accountNo": "000000001",
+    "currency": "USD",
+    "review": {
+      "loanId": 1.0,
+      "loanVersion": 11.0,
+      "accountNo": "000000001",
+      "clientId": 1.0,
+      "clientName": "Synthetic Balloon",
+      "currency": "USD",
+      "productId": 1.0,
+      "maturity": "2027-02-01",
+      "officeId": 1.0,
+      "currentUserId": 1.0,
+      "plan": {
+        "effectiveDate": "2026-11-24",
+        "dueDate": "2027-02-01",
+        "components": {
+          "principal": 250.0,
+          "interest": 0.0,
+          "fee": 0.0,
+          "penalty": 0.0
+        },
+        "allocations": [
+          {
+            "installment": 1.0,
+            "originalDueDate": "2026-11-01",
+            "moved": {
+              "principal": 250.0,
+              "interest": 0.0,
+              "fee": 0.0,
+              "penalty": 0.0
+            },
+            "before": {
+              "installment": 1.0,
+              "charged": {
+                "principal": 250.0,
+                "interest": 0.0,
+                "fee": 0.0,
+                "penalty": 0.0
+              },
+              "obligationsMet": false
+            }
+          }
+        ]
+      },
+      "chargePortions": [],
+      "before": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 23.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 23.0,
+        "delinquentDate": "2026-11-01",
+        "delinquentAmount": 250.0,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 250.0,
+        "delinquentInterest": 0.0,
+        "delinquentFee": 0.0,
+        "delinquentPenalty": 0.0
+      },
+      "after": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 0.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 0.0,
+        "delinquentAmount": 0.0,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 0.0,
+        "delinquentInterest": 0.0,
+        "delinquentFee": 0.0,
+        "delinquentPenalty": 0.0
+      },
+      "daysReduced": 23.0,
+      "categoryBefore": "Synthetic overdue",
+      "categoryAfter": "UNCLASSIFIED",
+      "installmentsFullyCleared": 1.0,
+      "remainingOverdue": 0.0,
+      "schedule": [
+        {
+          "installment": 1.0,
+          "dueDate": "2026-11-01",
+          "charged": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": true
+        },
+        {
+          "installment": 2.0,
+          "dueDate": "2026-12-01",
+          "charged": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 3.0,
+          "dueDate": "2027-01-01",
+          "charged": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 4.0,
+          "dueDate": "2027-02-01",
+          "charged": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 5.0,
+          "dueDate": "2027-02-01",
+          "charged": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "balloonId": -1.0,
+          "restructured": false
+        }
+      ],
+      "oldMaturity": "2027-02-01",
+      "newMaturity": "2027-02-01",
+      "interestRate": 0.0,
+      "moraRate": 0.0,
+      "cashReceived": 0.0,
+      "recognizedDebtBefore": 1000.0,
+      "recognizedDebtAfter": 1000.0,
+      "journal": [
+        {
+          "accountId": 16.0,
+          "accountCode": "1110010199",
+          "amount": 250.0,
+          "accountName": "CAJA",
+          "type": "DEBIT"
+        },
+        {
+          "accountId": 560.0,
+          "accountCode": "1110010101",
+          "amount": 250.0,
+          "accountName": "CAJA SANTIAGO DE MARIA",
+          "type": "CREDIT"
+        }
+      ],
+      "configuration": {
+        "enabled": true,
+        "version": 1.0,
+        "maximumExtensionDays": 90.0,
+        "receivableAccountId": 16.0,
+        "accountName": "CAJA",
+        "accountCode": "1110010199"
+      },
+      "quoteHash": "01a3d2a674133a6b7757c8e45cdba15ac9c5f71c5c3151f38aab393a5381370b"
+    },
+    "canReverse": true,
+    "reversalBlockers": [],
+    "id": 1,
+    "version": 3,
+    "status": "EXECUTED",
+    "name": "Synthetic arrears relief",
+    "reason": "Synthetic integration test",
+    "repaymentSource": "Synthetic seasonal proceeds",
+    "preparedBy": 1,
+    "validatedBy": 4,
+    "effectiveDate": "2026-11-24",
+    "dueDate": "2027-02-01",
+    "components": {
+      "principal": 250.0,
+      "interest": 0.0,
+      "fee": 0.0,
+      "penalty": 0.0
+    },
+    "allocations": [
+      {
+        "installment": 1,
+        "originalDueDate": "2026-11-01",
+        "moved": {
+          "principal": 250.0,
+          "interest": 0.0,
+          "fee": 0.0,
+          "penalty": 0.0
+        },
+        "before": {
+          "installment": 1,
+          "charged": {
+            "principal": 250.0,
+            "interest": 0,
+            "fee": 0,
+            "penalty": 0
+          },
+          "obligationsMet": false
+        }
+      }
+    ],
+    "quoteHash": "01a3d2a674133a6b7757c8e45cdba15ac9c5f71c5c3151f38aab393a5381370b",
+    "journalTransactionId": "BLN1",
+    "repayments": [],
+    "outstanding": {
+      "principal": 250.0,
+      "interest": 0.0,
+      "fee": 0.0,
+      "penalty": 0.0
+    }
+  },
+  "lifecycle-reversed": {
+    "loanId": 1,
+    "accountNo": "000000001",
+    "currency": "USD",
+    "review": {
+      "loanId": 1.0,
+      "loanVersion": 11.0,
+      "accountNo": "000000001",
+      "clientId": 1.0,
+      "clientName": "Synthetic Balloon",
+      "currency": "USD",
+      "productId": 1.0,
+      "maturity": "2027-02-01",
+      "officeId": 1.0,
+      "currentUserId": 1.0,
+      "plan": {
+        "effectiveDate": "2026-11-24",
+        "dueDate": "2027-02-01",
+        "components": {
+          "principal": 250.0,
+          "interest": 0.0,
+          "fee": 0.0,
+          "penalty": 0.0
+        },
+        "allocations": [
+          {
+            "installment": 1.0,
+            "originalDueDate": "2026-11-01",
+            "moved": {
+              "principal": 250.0,
+              "interest": 0.0,
+              "fee": 0.0,
+              "penalty": 0.0
+            },
+            "before": {
+              "installment": 1.0,
+              "charged": {
+                "principal": 250.0,
+                "interest": 0.0,
+                "fee": 0.0,
+                "penalty": 0.0
+              },
+              "obligationsMet": false
+            }
+          }
+        ]
+      },
+      "chargePortions": [],
+      "before": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 23.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 23.0,
+        "delinquentDate": "2026-11-01",
+        "delinquentAmount": 250.0,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 250.0,
+        "delinquentInterest": 0.0,
+        "delinquentFee": 0.0,
+        "delinquentPenalty": 0.0
+      },
+      "after": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 0.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 0.0,
+        "delinquentAmount": 0.0,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 0.0,
+        "delinquentInterest": 0.0,
+        "delinquentFee": 0.0,
+        "delinquentPenalty": 0.0
+      },
+      "daysReduced": 23.0,
+      "categoryBefore": "Synthetic overdue",
+      "categoryAfter": "UNCLASSIFIED",
+      "installmentsFullyCleared": 1.0,
+      "remainingOverdue": 0.0,
+      "schedule": [
+        {
+          "installment": 1.0,
+          "dueDate": "2026-11-01",
+          "charged": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": true
+        },
+        {
+          "installment": 2.0,
+          "dueDate": "2026-12-01",
+          "charged": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 3.0,
+          "dueDate": "2027-01-01",
+          "charged": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 4.0,
+          "dueDate": "2027-02-01",
+          "charged": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 5.0,
+          "dueDate": "2027-02-01",
+          "charged": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 250.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "balloonId": -1.0,
+          "restructured": false
+        }
+      ],
+      "oldMaturity": "2027-02-01",
+      "newMaturity": "2027-02-01",
+      "interestRate": 0.0,
+      "moraRate": 0.0,
+      "cashReceived": 0.0,
+      "recognizedDebtBefore": 1000.0,
+      "recognizedDebtAfter": 1000.0,
+      "journal": [
+        {
+          "accountId": 16.0,
+          "accountCode": "1110010199",
+          "amount": 250.0,
+          "accountName": "CAJA",
+          "type": "DEBIT"
+        },
+        {
+          "accountId": 560.0,
+          "accountCode": "1110010101",
+          "amount": 250.0,
+          "accountName": "CAJA SANTIAGO DE MARIA",
+          "type": "CREDIT"
+        }
+      ],
+      "configuration": {
+        "enabled": true,
+        "version": 1.0,
+        "maximumExtensionDays": 90.0,
+        "receivableAccountId": 16.0,
+        "accountName": "CAJA",
+        "accountCode": "1110010199"
+      },
+      "quoteHash": "01a3d2a674133a6b7757c8e45cdba15ac9c5f71c5c3151f38aab393a5381370b"
+    },
+    "canReverse": false,
+    "reversalBlockers": [
+      "Only an executed balloon can be reversed"
+    ],
+    "reversalReason": "Synthetic controlled reversal check",
+    "id": 1,
+    "version": 4,
+    "status": "REVERSED",
+    "name": "Synthetic arrears relief",
+    "reason": "Synthetic integration test",
+    "repaymentSource": "Synthetic seasonal proceeds",
+    "preparedBy": 1,
+    "validatedBy": 4,
+    "effectiveDate": "2026-11-24",
+    "dueDate": "2027-02-01",
+    "components": {
+      "principal": 250.0,
+      "interest": 0.0,
+      "fee": 0.0,
+      "penalty": 0.0
+    },
+    "allocations": [
+      {
+        "installment": 1,
+        "originalDueDate": "2026-11-01",
+        "moved": {
+          "principal": 250.0,
+          "interest": 0.0,
+          "fee": 0.0,
+          "penalty": 0.0
+        },
+        "before": {
+          "installment": 1,
+          "charged": {
+            "principal": 250.0,
+            "interest": 0,
+            "fee": 0,
+            "penalty": 0
+          },
+          "obligationsMet": false
+        }
+      }
+    ],
+    "quoteHash": "01a3d2a674133a6b7757c8e45cdba15ac9c5f71c5c3151f38aab393a5381370b",
+    "journalTransactionId": "BLN1",
+    "repayments": [],
+    "outstanding": {
+      "principal": 0,
+      "interest": 0,
+      "fee": 0,
+      "penalty": 0
+    }
+  },
+  "lifecycle-creation-journals": {
+    "totalFilteredRecords": 2,
+    "pageItems": [
+      {
+        "id": 3,
+        "officeId": 1,
+        "officeName": "Head Office",
+        "glAccountName": "CAJA",
+        "glAccountId": 16,
+        "glAccountCode": "1110010199",
+        "glAccountType": {
+          "id": 1,
+          "code": "accountType.asset",
+          "value": "ASSET"
+        },
+        "transactionDate": [
+          2026,
+          11,
+          24
+        ],
+        "entryType": {
+          "id": 2,
+          "code": "journalEntrytType.debit",
+          "value": "DEBIT"
+        },
+        "amount": 250.0,
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "decimalPlaces": 2,
+          "displaySymbol": "$",
+          "nameCode": "currency.USD",
+          "displayLabel": "US Dollar ($)"
+        },
+        "transactionId": "BLN1",
+        "manualEntry": false,
+        "entityType": {
+          "id": 1,
+          "code": "productType.loan",
+          "value": "LOAN"
+        },
+        "entityId": 1,
+        "createdByUserId": 4,
+        "createdDate": [
+          2026,
+          11,
+          24
+        ],
+        "createdByUserName": "balloon_checker",
+        "comments": "Noncash balloon restructuring",
+        "reversed": false,
+        "referenceNumber": "2026110001",
+        "submittedOnDate": [
+          2026,
+          11,
+          24
+        ],
+        "voucherId": 1,
+        "auxiliarCode": "4",
+        "headerConcept": "Balloon CxC restructuring: Synthetic arrears relief",
+        "voucherOrigin": "NATIVE_OPERATION",
+        "voucherOperationType": "BALLOON_RESTRUCTURE"
+      },
+      {
+        "id": 4,
+        "officeId": 1,
+        "officeName": "Head Office",
+        "glAccountName": "CAJA SANTIAGO DE MARIA",
+        "glAccountId": 560,
+        "glAccountCode": "1110010101",
+        "glAccountType": {
+          "id": 1,
+          "code": "accountType.asset",
+          "value": "ASSET"
+        },
+        "transactionDate": [
+          2026,
+          11,
+          24
+        ],
+        "entryType": {
+          "id": 1,
+          "code": "journalEntryType.credit",
+          "value": "CREDIT"
+        },
+        "amount": 250.0,
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "decimalPlaces": 2,
+          "displaySymbol": "$",
+          "nameCode": "currency.USD",
+          "displayLabel": "US Dollar ($)"
+        },
+        "transactionId": "BLN1",
+        "manualEntry": false,
+        "entityType": {
+          "id": 1,
+          "code": "productType.loan",
+          "value": "LOAN"
+        },
+        "entityId": 1,
+        "createdByUserId": 4,
+        "createdDate": [
+          2026,
+          11,
+          24
+        ],
+        "createdByUserName": "balloon_checker",
+        "comments": "Noncash balloon restructuring",
+        "reversed": false,
+        "referenceNumber": "2026110001",
+        "submittedOnDate": [
+          2026,
+          11,
+          24
+        ],
+        "voucherId": 1,
+        "auxiliarCode": "4",
+        "headerConcept": "Balloon CxC restructuring: Synthetic arrears relief",
+        "voucherOrigin": "NATIVE_OPERATION",
+        "voucherOperationType": "BALLOON_RESTRUCTURE"
+      }
+    ]
+  },
+  "lifecycle-all-journals": {
+    "totalFilteredRecords": 6,
+    "pageItems": [
+      {
+        "id": 1,
+        "officeId": 1,
+        "officeName": "Head Office",
+        "glAccountName": "CAJA SANTIAGO DE MARIA",
+        "glAccountId": 560,
+        "glAccountCode": "1110010101",
+        "glAccountType": {
+          "id": 1,
+          "code": "accountType.asset",
+          "value": "ASSET"
+        },
+        "transactionDate": [
+          2026,
+          10,
+          1
+        ],
+        "entryType": {
+          "id": 2,
+          "code": "journalEntrytType.debit",
+          "value": "DEBIT"
+        },
+        "amount": 1000.0,
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "decimalPlaces": 2,
+          "displaySymbol": "$",
+          "nameCode": "currency.USD",
+          "displayLabel": "US Dollar ($)"
+        },
+        "transactionId": "L1",
+        "manualEntry": false,
+        "entityType": {
+          "id": 1,
+          "code": "productType.loan",
+          "value": "LOAN"
+        },
+        "entityId": 1,
+        "createdByUserId": 1,
+        "createdDate": [
+          2026,
+          10,
+          1
+        ],
+        "createdByUserName": "mifos",
+        "reversed": false,
+        "referenceNumber": "2026100001",
+        "submittedOnDate": [
+          2026,
+          10,
+          1
+        ]
+      },
+      {
+        "id": 2,
+        "officeId": 1,
+        "officeName": "Head Office",
+        "glAccountName": "CAJA SUCURSAL USULUTAN",
+        "glAccountId": 561,
+        "glAccountCode": "1110010102",
+        "glAccountType": {
+          "id": 1,
+          "code": "accountType.asset",
+          "value": "ASSET"
+        },
+        "transactionDate": [
+          2026,
+          10,
+          1
+        ],
+        "entryType": {
+          "id": 1,
+          "code": "journalEntryType.credit",
+          "value": "CREDIT"
+        },
+        "amount": 1000.0,
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "decimalPlaces": 2,
+          "displaySymbol": "$",
+          "nameCode": "currency.USD",
+          "displayLabel": "US Dollar ($)"
+        },
+        "transactionId": "L1",
+        "manualEntry": false,
+        "entityType": {
+          "id": 1,
+          "code": "productType.loan",
+          "value": "LOAN"
+        },
+        "entityId": 1,
+        "createdByUserId": 1,
+        "createdDate": [
+          2026,
+          10,
+          1
+        ],
+        "createdByUserName": "mifos",
+        "reversed": false,
+        "referenceNumber": "2026100001",
+        "submittedOnDate": [
+          2026,
+          10,
+          1
+        ]
+      },
+      {
+        "id": 3,
+        "officeId": 1,
+        "officeName": "Head Office",
+        "glAccountName": "CAJA",
+        "glAccountId": 16,
+        "glAccountCode": "1110010199",
+        "glAccountType": {
+          "id": 1,
+          "code": "accountType.asset",
+          "value": "ASSET"
+        },
+        "transactionDate": [
+          2026,
+          11,
+          24
+        ],
+        "entryType": {
+          "id": 2,
+          "code": "journalEntrytType.debit",
+          "value": "DEBIT"
+        },
+        "amount": 250.0,
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "decimalPlaces": 2,
+          "displaySymbol": "$",
+          "nameCode": "currency.USD",
+          "displayLabel": "US Dollar ($)"
+        },
+        "transactionId": "BLN1",
+        "manualEntry": false,
+        "entityType": {
+          "id": 1,
+          "code": "productType.loan",
+          "value": "LOAN"
+        },
+        "entityId": 1,
+        "createdByUserId": 4,
+        "createdDate": [
+          2026,
+          11,
+          24
+        ],
+        "createdByUserName": "balloon_checker",
+        "comments": "Noncash balloon restructuring",
+        "reversed": false,
+        "referenceNumber": "2026110001",
+        "submittedOnDate": [
+          2026,
+          11,
+          24
+        ],
+        "voucherId": 1,
+        "auxiliarCode": "4",
+        "headerConcept": "Balloon CxC restructuring: Synthetic arrears relief",
+        "voucherOrigin": "NATIVE_OPERATION",
+        "voucherOperationType": "BALLOON_RESTRUCTURE"
+      },
+      {
+        "id": 4,
+        "officeId": 1,
+        "officeName": "Head Office",
+        "glAccountName": "CAJA SANTIAGO DE MARIA",
+        "glAccountId": 560,
+        "glAccountCode": "1110010101",
+        "glAccountType": {
+          "id": 1,
+          "code": "accountType.asset",
+          "value": "ASSET"
+        },
+        "transactionDate": [
+          2026,
+          11,
+          24
+        ],
+        "entryType": {
+          "id": 1,
+          "code": "journalEntryType.credit",
+          "value": "CREDIT"
+        },
+        "amount": 250.0,
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "decimalPlaces": 2,
+          "displaySymbol": "$",
+          "nameCode": "currency.USD",
+          "displayLabel": "US Dollar ($)"
+        },
+        "transactionId": "BLN1",
+        "manualEntry": false,
+        "entityType": {
+          "id": 1,
+          "code": "productType.loan",
+          "value": "LOAN"
+        },
+        "entityId": 1,
+        "createdByUserId": 4,
+        "createdDate": [
+          2026,
+          11,
+          24
+        ],
+        "createdByUserName": "balloon_checker",
+        "comments": "Noncash balloon restructuring",
+        "reversed": false,
+        "referenceNumber": "2026110001",
+        "submittedOnDate": [
+          2026,
+          11,
+          24
+        ],
+        "voucherId": 1,
+        "auxiliarCode": "4",
+        "headerConcept": "Balloon CxC restructuring: Synthetic arrears relief",
+        "voucherOrigin": "NATIVE_OPERATION",
+        "voucherOperationType": "BALLOON_RESTRUCTURE"
+      },
+      {
+        "id": 5,
+        "officeId": 1,
+        "officeName": "Head Office",
+        "glAccountName": "CAJA",
+        "glAccountId": 16,
+        "glAccountCode": "1110010199",
+        "glAccountType": {
+          "id": 1,
+          "code": "accountType.asset",
+          "value": "ASSET"
+        },
+        "transactionDate": [
+          2026,
+          11,
+          24
+        ],
+        "entryType": {
+          "id": 1,
+          "code": "journalEntryType.credit",
+          "value": "CREDIT"
+        },
+        "amount": 100.0,
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "decimalPlaces": 2,
+          "displaySymbol": "$",
+          "nameCode": "currency.USD",
+          "displayLabel": "US Dollar ($)"
+        },
+        "transactionId": "L2",
+        "manualEntry": false,
+        "entityType": {
+          "id": 1,
+          "code": "productType.loan",
+          "value": "LOAN"
+        },
+        "entityId": 1,
+        "createdByUserId": 1,
+        "createdDate": [
+          2026,
+          11,
+          24
+        ],
+        "createdByUserName": "mifos",
+        "reversed": false,
+        "referenceNumber": "2026110002",
+        "submittedOnDate": [
+          2026,
+          11,
+          24
+        ]
+      },
+      {
+        "id": 6,
+        "officeId": 1,
+        "officeName": "Head Office",
+        "glAccountName": "CAJA SUCURSAL USULUTAN",
+        "glAccountId": 561,
+        "glAccountCode": "1110010102",
+        "glAccountType": {
+          "id": 1,
+          "code": "accountType.asset",
+          "value": "ASSET"
+        },
+        "transactionDate": [
+          2026,
+          11,
+          24
+        ],
+        "entryType": {
+          "id": 2,
+          "code": "journalEntrytType.debit",
+          "value": "DEBIT"
+        },
+        "amount": 100.0,
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "decimalPlaces": 2,
+          "displaySymbol": "$",
+          "nameCode": "currency.USD",
+          "displayLabel": "US Dollar ($)"
+        },
+        "transactionId": "L2",
+        "manualEntry": false,
+        "entityType": {
+          "id": 1,
+          "code": "productType.loan",
+          "value": "LOAN"
+        },
+        "entityId": 1,
+        "createdByUserId": 1,
+        "createdDate": [
+          2026,
+          11,
+          24
+        ],
+        "createdByUserName": "mifos",
+        "reversed": false,
+        "referenceNumber": "2026110002",
+        "submittedOnDate": [
+          2026,
+          11,
+          24
+        ]
+      }
+    ]
+  },
+  "cob-quote": {
+    "loanId": 2,
+    "loanVersion": 13,
+    "accountNo": "000000002",
+    "clientId": 1,
+    "clientName": "Synthetic Balloon",
+    "currency": "USD",
+    "productId": 2,
+    "maturity": "2027-02-01",
+    "officeId": 1,
+    "currentUserId": 1,
+    "plan": {
+      "effectiveDate": "2026-11-24",
+      "dueDate": "2027-03-01",
+      "components": {
+        "principal": 246.0,
+        "interest": 10.19,
+        "fee": 5.0,
+        "penalty": 10.0
+      },
+      "allocations": [
+        {
+          "installment": 1,
+          "originalDueDate": "2026-11-01",
+          "moved": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "before": {
+            "installment": 1,
+            "charged": {
+              "principal": 246.0,
+              "interest": 10.19,
+              "fee": 5.0,
+              "penalty": 10.0
+            },
+            "interestAccrued": 10.19,
+            "feeAccrued": 5.0,
+            "penaltyAccrued": 10.0,
+            "obligationsMet": false
+          }
+        }
+      ]
+    },
+    "chargePortions": [
+      {
+        "chargeId": 1,
+        "amount": 5.0,
+        "penalty": false
+      },
+      {
+        "chargeId": 2,
+        "amount": 10.0,
+        "penalty": true
+      }
+    ],
+    "before": {
+      "availableDisbursementAmount": 0,
+      "availableDisbursementAmountWithOverApplied": 0,
+      "pastDueDays": 23,
+      "nextPaymentAmount": 0,
+      "delinquentDays": 23,
+      "delinquentDate": "2026-11-01",
+      "delinquentAmount": 271.19,
+      "lastPaymentAmount": 0,
+      "lastRepaymentAmount": 0,
+      "delinquentPrincipal": 246.0,
+      "delinquentInterest": 10.19,
+      "delinquentFee": 5.0,
+      "delinquentPenalty": 10.0
+    },
+    "after": {
+      "availableDisbursementAmount": 0,
+      "availableDisbursementAmountWithOverApplied": 0,
+      "pastDueDays": 0,
+      "nextPaymentAmount": 0,
+      "delinquentDays": 0,
+      "delinquentAmount": 0,
+      "lastPaymentAmount": 0,
+      "lastRepaymentAmount": 0,
+      "delinquentPrincipal": 0,
+      "delinquentInterest": 0,
+      "delinquentFee": 0,
+      "delinquentPenalty": 0
+    },
+    "daysReduced": 23,
+    "categoryBefore": "Synthetic overdue",
+    "categoryAfter": "UNCLASSIFIED",
+    "installmentsFullyCleared": 1,
+    "remainingOverdue": 0,
+    "schedule": [
+      {
+        "installment": 1,
+        "dueDate": "2026-11-01",
+        "charged": {
+          "principal": 0,
+          "interest": 0,
+          "fee": 0,
+          "penalty": 0
+        },
+        "outstanding": {
+          "principal": 0.0,
+          "interest": 0.0,
+          "fee": 0.0,
+          "penalty": 0.0
+        },
+        "restructured": true
+      },
+      {
+        "installment": 2,
+        "dueDate": "2026-12-01",
+        "charged": {
+          "principal": 248.75,
+          "interest": 7.44,
+          "fee": 0,
+          "penalty": 0
+        },
+        "outstanding": {
+          "principal": 248.75,
+          "interest": 7.44,
+          "fee": 0.0,
+          "penalty": 0.0
+        },
+        "restructured": false
+      },
+      {
+        "installment": 3,
+        "dueDate": "2027-01-01",
+        "charged": {
+          "principal": 251.04,
+          "interest": 5.15,
+          "fee": 0,
+          "penalty": 0
+        },
+        "outstanding": {
+          "principal": 251.04,
+          "interest": 5.15,
+          "fee": 0.0,
+          "penalty": 0.0
+        },
+        "restructured": false
+      },
+      {
+        "installment": 4,
+        "dueDate": "2027-02-01",
+        "charged": {
+          "principal": 254.21,
+          "interest": 2.59,
+          "fee": 0,
+          "penalty": 0
+        },
+        "outstanding": {
+          "principal": 254.21,
+          "interest": 2.59,
+          "fee": 0.0,
+          "penalty": 0.0
+        },
+        "restructured": false
+      },
+      {
+        "installment": 5,
+        "dueDate": "2027-03-01",
+        "charged": {
+          "principal": 246.0,
+          "interest": 10.19,
+          "fee": 5.0,
+          "penalty": 10.0
+        },
+        "outstanding": {
+          "principal": 246.0,
+          "interest": 10.19,
+          "fee": 5.0,
+          "penalty": 10.0
+        },
+        "balloonId": -1,
+        "restructured": false
+      }
+    ],
+    "oldMaturity": "2027-02-01",
+    "newMaturity": "2027-03-01",
+    "interestRate": 0,
+    "moraRate": 0,
+    "cashReceived": 0,
+    "recognizedDebtBefore": 1032.42,
+    "recognizedDebtAfter": 1032.42,
+    "journal": [
+      {
+        "accountId": 16,
+        "accountCode": "1110010199",
+        "amount": 271.19,
+        "accountName": "CAJA",
+        "type": "DEBIT"
+      },
+      {
+        "accountId": 560,
+        "accountCode": "1110010101",
+        "amount": 271.19,
+        "accountName": "CAJA SANTIAGO DE MARIA",
+        "type": "CREDIT"
+      }
+    ],
+    "configuration": {
+      "enabled": true,
+      "version": 1,
+      "maximumExtensionDays": 90,
+      "receivableAccountId": 16,
+      "accountName": "CAJA",
+      "accountCode": "1110010199"
+    },
+    "quoteHash": "0371335ed9b4d45c2d3f333c998c1ffa87327d8f5aa77b277097c675735bd7b0"
+  },
+  "cob-executed": {
+    "loanId": 2,
+    "accountNo": "000000002",
+    "currency": "USD",
+    "review": {
+      "loanId": 2.0,
+      "loanVersion": 13.0,
+      "accountNo": "000000002",
+      "clientId": 1.0,
+      "clientName": "Synthetic Balloon",
+      "currency": "USD",
+      "productId": 2.0,
+      "maturity": "2027-02-01",
+      "officeId": 1.0,
+      "currentUserId": 1.0,
+      "plan": {
+        "effectiveDate": "2026-11-24",
+        "dueDate": "2027-03-01",
+        "components": {
+          "principal": 246.0,
+          "interest": 10.19,
+          "fee": 5.0,
+          "penalty": 10.0
+        },
+        "allocations": [
+          {
+            "installment": 1.0,
+            "originalDueDate": "2026-11-01",
+            "moved": {
+              "principal": 246.0,
+              "interest": 10.19,
+              "fee": 5.0,
+              "penalty": 10.0
+            },
+            "before": {
+              "installment": 1.0,
+              "charged": {
+                "principal": 246.0,
+                "interest": 10.19,
+                "fee": 5.0,
+                "penalty": 10.0
+              },
+              "interestAccrued": 10.19,
+              "feeAccrued": 5.0,
+              "penaltyAccrued": 10.0,
+              "obligationsMet": false
+            }
+          }
+        ]
+      },
+      "chargePortions": [
+        {
+          "chargeId": 1.0,
+          "amount": 5.0,
+          "penalty": false
+        },
+        {
+          "chargeId": 2.0,
+          "amount": 10.0,
+          "penalty": true
+        }
+      ],
+      "before": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 23.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 23.0,
+        "delinquentDate": "2026-11-01",
+        "delinquentAmount": 271.19,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 246.0,
+        "delinquentInterest": 10.19,
+        "delinquentFee": 5.0,
+        "delinquentPenalty": 10.0
+      },
+      "after": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 0.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 0.0,
+        "delinquentAmount": 0.0,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 0.0,
+        "delinquentInterest": 0.0,
+        "delinquentFee": 0.0,
+        "delinquentPenalty": 0.0
+      },
+      "daysReduced": 23.0,
+      "categoryBefore": "Synthetic overdue",
+      "categoryAfter": "UNCLASSIFIED",
+      "installmentsFullyCleared": 1.0,
+      "remainingOverdue": 0.0,
+      "schedule": [
+        {
+          "installment": 1.0,
+          "dueDate": "2026-11-01",
+          "charged": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": true
+        },
+        {
+          "installment": 2.0,
+          "dueDate": "2026-12-01",
+          "charged": {
+            "principal": 248.75,
+            "interest": 7.44,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 248.75,
+            "interest": 7.44,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 3.0,
+          "dueDate": "2027-01-01",
+          "charged": {
+            "principal": 251.04,
+            "interest": 5.15,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 251.04,
+            "interest": 5.15,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 4.0,
+          "dueDate": "2027-02-01",
+          "charged": {
+            "principal": 254.21,
+            "interest": 2.59,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 254.21,
+            "interest": 2.59,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 5.0,
+          "dueDate": "2027-03-01",
+          "charged": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "outstanding": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "balloonId": -1.0,
+          "restructured": false
+        }
+      ],
+      "oldMaturity": "2027-02-01",
+      "newMaturity": "2027-03-01",
+      "interestRate": 0.0,
+      "moraRate": 0.0,
+      "cashReceived": 0.0,
+      "recognizedDebtBefore": 1032.42,
+      "recognizedDebtAfter": 1032.42,
+      "journal": [
+        {
+          "accountId": 16.0,
+          "accountCode": "1110010199",
+          "amount": 271.19,
+          "accountName": "CAJA",
+          "type": "DEBIT"
+        },
+        {
+          "accountId": 560.0,
+          "accountCode": "1110010101",
+          "amount": 271.19,
+          "accountName": "CAJA SANTIAGO DE MARIA",
+          "type": "CREDIT"
+        }
+      ],
+      "configuration": {
+        "enabled": true,
+        "version": 1.0,
+        "maximumExtensionDays": 90.0,
+        "receivableAccountId": 16.0,
+        "accountName": "CAJA",
+        "accountCode": "1110010199"
+      },
+      "quoteHash": "0371335ed9b4d45c2d3f333c998c1ffa87327d8f5aa77b277097c675735bd7b0"
+    },
+    "canReverse": true,
+    "reversalBlockers": [],
+    "id": 2,
+    "version": 3,
+    "status": "EXECUTED",
+    "name": "Synthetic four-component relief",
+    "reason": "Synthetic COB integration test",
+    "repaymentSource": "Synthetic seasonal proceeds",
+    "preparedBy": 1,
+    "validatedBy": 4,
+    "effectiveDate": "2026-11-24",
+    "dueDate": "2027-03-01",
+    "components": {
+      "principal": 246.0,
+      "interest": 10.19,
+      "fee": 5.0,
+      "penalty": 10.0
+    },
+    "allocations": [
+      {
+        "installment": 1,
+        "originalDueDate": "2026-11-01",
+        "moved": {
+          "principal": 246.0,
+          "interest": 10.19,
+          "fee": 5.0,
+          "penalty": 10.0
+        },
+        "before": {
+          "installment": 1,
+          "charged": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "interestAccrued": 10.19,
+          "feeAccrued": 5.0,
+          "penaltyAccrued": 10.0,
+          "obligationsMet": false
+        }
+      }
+    ],
+    "quoteHash": "0371335ed9b4d45c2d3f333c998c1ffa87327d8f5aa77b277097c675735bd7b0",
+    "journalTransactionId": "BLN2",
+    "repayments": [],
+    "outstanding": {
+      "principal": 246.0,
+      "interest": 10.19,
+      "fee": 5.0,
+      "penalty": 10.0
+    }
+  },
+  "cob-after-first-cob": {
+    "loanId": 2,
+    "accountNo": "000000002",
+    "currency": "USD",
+    "review": {
+      "loanId": 2.0,
+      "loanVersion": 13.0,
+      "accountNo": "000000002",
+      "clientId": 1.0,
+      "clientName": "Synthetic Balloon",
+      "currency": "USD",
+      "productId": 2.0,
+      "maturity": "2027-02-01",
+      "officeId": 1.0,
+      "currentUserId": 1.0,
+      "plan": {
+        "effectiveDate": "2026-11-24",
+        "dueDate": "2027-03-01",
+        "components": {
+          "principal": 246.0,
+          "interest": 10.19,
+          "fee": 5.0,
+          "penalty": 10.0
+        },
+        "allocations": [
+          {
+            "installment": 1.0,
+            "originalDueDate": "2026-11-01",
+            "moved": {
+              "principal": 246.0,
+              "interest": 10.19,
+              "fee": 5.0,
+              "penalty": 10.0
+            },
+            "before": {
+              "installment": 1.0,
+              "charged": {
+                "principal": 246.0,
+                "interest": 10.19,
+                "fee": 5.0,
+                "penalty": 10.0
+              },
+              "interestAccrued": 10.19,
+              "feeAccrued": 5.0,
+              "penaltyAccrued": 10.0,
+              "obligationsMet": false
+            }
+          }
+        ]
+      },
+      "chargePortions": [
+        {
+          "chargeId": 1.0,
+          "amount": 5.0,
+          "penalty": false
+        },
+        {
+          "chargeId": 2.0,
+          "amount": 10.0,
+          "penalty": true
+        }
+      ],
+      "before": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 23.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 23.0,
+        "delinquentDate": "2026-11-01",
+        "delinquentAmount": 271.19,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 246.0,
+        "delinquentInterest": 10.19,
+        "delinquentFee": 5.0,
+        "delinquentPenalty": 10.0
+      },
+      "after": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 0.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 0.0,
+        "delinquentAmount": 0.0,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 0.0,
+        "delinquentInterest": 0.0,
+        "delinquentFee": 0.0,
+        "delinquentPenalty": 0.0
+      },
+      "daysReduced": 23.0,
+      "categoryBefore": "Synthetic overdue",
+      "categoryAfter": "UNCLASSIFIED",
+      "installmentsFullyCleared": 1.0,
+      "remainingOverdue": 0.0,
+      "schedule": [
+        {
+          "installment": 1.0,
+          "dueDate": "2026-11-01",
+          "charged": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": true
+        },
+        {
+          "installment": 2.0,
+          "dueDate": "2026-12-01",
+          "charged": {
+            "principal": 248.75,
+            "interest": 7.44,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 248.75,
+            "interest": 7.44,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 3.0,
+          "dueDate": "2027-01-01",
+          "charged": {
+            "principal": 251.04,
+            "interest": 5.15,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 251.04,
+            "interest": 5.15,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 4.0,
+          "dueDate": "2027-02-01",
+          "charged": {
+            "principal": 254.21,
+            "interest": 2.59,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 254.21,
+            "interest": 2.59,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 5.0,
+          "dueDate": "2027-03-01",
+          "charged": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "outstanding": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "balloonId": -1.0,
+          "restructured": false
+        }
+      ],
+      "oldMaturity": "2027-02-01",
+      "newMaturity": "2027-03-01",
+      "interestRate": 0.0,
+      "moraRate": 0.0,
+      "cashReceived": 0.0,
+      "recognizedDebtBefore": 1032.42,
+      "recognizedDebtAfter": 1032.42,
+      "journal": [
+        {
+          "accountId": 16.0,
+          "accountCode": "1110010199",
+          "amount": 271.19,
+          "accountName": "CAJA",
+          "type": "DEBIT"
+        },
+        {
+          "accountId": 560.0,
+          "accountCode": "1110010101",
+          "amount": 271.19,
+          "accountName": "CAJA SANTIAGO DE MARIA",
+          "type": "CREDIT"
+        }
+      ],
+      "configuration": {
+        "enabled": true,
+        "version": 1.0,
+        "maximumExtensionDays": 90.0,
+        "receivableAccountId": 16.0,
+        "accountName": "CAJA",
+        "accountCode": "1110010199"
+      },
+      "quoteHash": "0371335ed9b4d45c2d3f333c998c1ffa87327d8f5aa77b277097c675735bd7b0"
+    },
+    "canReverse": true,
+    "reversalBlockers": [
+      "Resolve later payments, accruals or restructuring events before reversing this balloon"
+    ],
+    "id": 2,
+    "version": 3,
+    "status": "EXECUTED",
+    "name": "Synthetic four-component relief",
+    "reason": "Synthetic COB integration test",
+    "repaymentSource": "Synthetic seasonal proceeds",
+    "preparedBy": 1,
+    "validatedBy": 4,
+    "effectiveDate": "2026-11-24",
+    "dueDate": "2027-03-01",
+    "components": {
+      "principal": 246.0,
+      "interest": 10.19,
+      "fee": 5.0,
+      "penalty": 10.0
+    },
+    "allocations": [
+      {
+        "installment": 1,
+        "originalDueDate": "2026-11-01",
+        "moved": {
+          "principal": 246.0,
+          "interest": 10.19,
+          "fee": 5.0,
+          "penalty": 10.0
+        },
+        "before": {
+          "installment": 1,
+          "charged": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "interestAccrued": 10.19,
+          "feeAccrued": 5.0,
+          "penaltyAccrued": 10.0,
+          "obligationsMet": false
+        }
+      }
+    ],
+    "quoteHash": "0371335ed9b4d45c2d3f333c998c1ffa87327d8f5aa77b277097c675735bd7b0",
+    "journalTransactionId": "BLN2",
+    "repayments": [],
+    "outstanding": {
+      "principal": 246.0,
+      "interest": 10.19,
+      "fee": 5.0,
+      "penalty": 10.0
+    }
+  },
+  "cob-after-four-component-payment": {
+    "loanId": 2,
+    "accountNo": "000000002",
+    "currency": "USD",
+    "review": {
+      "loanId": 2.0,
+      "loanVersion": 13.0,
+      "accountNo": "000000002",
+      "clientId": 1.0,
+      "clientName": "Synthetic Balloon",
+      "currency": "USD",
+      "productId": 2.0,
+      "maturity": "2027-02-01",
+      "officeId": 1.0,
+      "currentUserId": 1.0,
+      "plan": {
+        "effectiveDate": "2026-11-24",
+        "dueDate": "2027-03-01",
+        "components": {
+          "principal": 246.0,
+          "interest": 10.19,
+          "fee": 5.0,
+          "penalty": 10.0
+        },
+        "allocations": [
+          {
+            "installment": 1.0,
+            "originalDueDate": "2026-11-01",
+            "moved": {
+              "principal": 246.0,
+              "interest": 10.19,
+              "fee": 5.0,
+              "penalty": 10.0
+            },
+            "before": {
+              "installment": 1.0,
+              "charged": {
+                "principal": 246.0,
+                "interest": 10.19,
+                "fee": 5.0,
+                "penalty": 10.0
+              },
+              "interestAccrued": 10.19,
+              "feeAccrued": 5.0,
+              "penaltyAccrued": 10.0,
+              "obligationsMet": false
+            }
+          }
+        ]
+      },
+      "chargePortions": [
+        {
+          "chargeId": 1.0,
+          "amount": 5.0,
+          "penalty": false
+        },
+        {
+          "chargeId": 2.0,
+          "amount": 10.0,
+          "penalty": true
+        }
+      ],
+      "before": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 23.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 23.0,
+        "delinquentDate": "2026-11-01",
+        "delinquentAmount": 271.19,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 246.0,
+        "delinquentInterest": 10.19,
+        "delinquentFee": 5.0,
+        "delinquentPenalty": 10.0
+      },
+      "after": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 0.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 0.0,
+        "delinquentAmount": 0.0,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 0.0,
+        "delinquentInterest": 0.0,
+        "delinquentFee": 0.0,
+        "delinquentPenalty": 0.0
+      },
+      "daysReduced": 23.0,
+      "categoryBefore": "Synthetic overdue",
+      "categoryAfter": "UNCLASSIFIED",
+      "installmentsFullyCleared": 1.0,
+      "remainingOverdue": 0.0,
+      "schedule": [
+        {
+          "installment": 1.0,
+          "dueDate": "2026-11-01",
+          "charged": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": true
+        },
+        {
+          "installment": 2.0,
+          "dueDate": "2026-12-01",
+          "charged": {
+            "principal": 248.75,
+            "interest": 7.44,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 248.75,
+            "interest": 7.44,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 3.0,
+          "dueDate": "2027-01-01",
+          "charged": {
+            "principal": 251.04,
+            "interest": 5.15,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 251.04,
+            "interest": 5.15,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 4.0,
+          "dueDate": "2027-02-01",
+          "charged": {
+            "principal": 254.21,
+            "interest": 2.59,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 254.21,
+            "interest": 2.59,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 5.0,
+          "dueDate": "2027-03-01",
+          "charged": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "outstanding": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "balloonId": -1.0,
+          "restructured": false
+        }
+      ],
+      "oldMaturity": "2027-02-01",
+      "newMaturity": "2027-03-01",
+      "interestRate": 0.0,
+      "moraRate": 0.0,
+      "cashReceived": 0.0,
+      "recognizedDebtBefore": 1032.42,
+      "recognizedDebtAfter": 1032.42,
+      "journal": [
+        {
+          "accountId": 16.0,
+          "accountCode": "1110010199",
+          "amount": 271.19,
+          "accountName": "CAJA",
+          "type": "DEBIT"
+        },
+        {
+          "accountId": 560.0,
+          "accountCode": "1110010101",
+          "amount": 271.19,
+          "accountName": "CAJA SANTIAGO DE MARIA",
+          "type": "CREDIT"
+        }
+      ],
+      "configuration": {
+        "enabled": true,
+        "version": 1.0,
+        "maximumExtensionDays": 90.0,
+        "receivableAccountId": 16.0,
+        "accountName": "CAJA",
+        "accountCode": "1110010199"
+      },
+      "quoteHash": "0371335ed9b4d45c2d3f333c998c1ffa87327d8f5aa77b277097c675735bd7b0"
+    },
+    "canReverse": true,
+    "reversalBlockers": [
+      "Resolve later payments, accruals or restructuring events before reversing this balloon"
+    ],
+    "id": 2,
+    "version": 3,
+    "status": "EXECUTED",
+    "name": "Synthetic four-component relief",
+    "reason": "Synthetic COB integration test",
+    "repaymentSource": "Synthetic seasonal proceeds",
+    "preparedBy": 1,
+    "validatedBy": 4,
+    "effectiveDate": "2026-11-24",
+    "dueDate": "2027-03-01",
+    "components": {
+      "principal": 246.0,
+      "interest": 10.19,
+      "fee": 5.0,
+      "penalty": 10.0
+    },
+    "allocations": [
+      {
+        "installment": 1,
+        "originalDueDate": "2026-11-01",
+        "moved": {
+          "principal": 246.0,
+          "interest": 10.19,
+          "fee": 5.0,
+          "penalty": 10.0
+        },
+        "before": {
+          "installment": 1,
+          "charged": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "interestAccrued": 10.19,
+          "feeAccrued": 5.0,
+          "penaltyAccrued": 10.0,
+          "obligationsMet": false
+        }
+      }
+    ],
+    "quoteHash": "0371335ed9b4d45c2d3f333c998c1ffa87327d8f5aa77b277097c675735bd7b0",
+    "journalTransactionId": "BLN2",
+    "repayments": [
+      {
+        "components": {
+          "principal": 24.81,
+          "interest": 10.19,
+          "fee": 5.0,
+          "penalty": 10.0
+        },
+        "transactionId": 7,
+        "date": "2026-11-25"
+      }
+    ],
+    "outstanding": {
+      "principal": 221.19,
+      "interest": 0.0,
+      "fee": 0.0,
+      "penalty": 0.0
+    }
+  },
+  "cob-four-component-payment-journals": {
+    "totalFilteredRecords": 5,
+    "pageItems": [
+      {
+        "id": 25,
+        "officeId": 1,
+        "officeName": "Head Office",
+        "glAccountName": "CAJA",
+        "glAccountId": 16,
+        "glAccountCode": "1110010199",
+        "glAccountType": {
+          "id": 1,
+          "code": "accountType.asset",
+          "value": "ASSET"
+        },
+        "transactionDate": [
+          2026,
+          11,
+          25
+        ],
+        "entryType": {
+          "id": 1,
+          "code": "journalEntryType.credit",
+          "value": "CREDIT"
+        },
+        "amount": 24.81,
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "decimalPlaces": 2,
+          "displaySymbol": "$",
+          "nameCode": "currency.USD",
+          "displayLabel": "US Dollar ($)"
+        },
+        "transactionId": "L7",
+        "manualEntry": false,
+        "entityType": {
+          "id": 1,
+          "code": "productType.loan",
+          "value": "LOAN"
+        },
+        "entityId": 2,
+        "createdByUserId": 1,
+        "createdDate": [
+          2026,
+          11,
+          25
+        ],
+        "createdByUserName": "mifos",
+        "reversed": false,
+        "referenceNumber": "2026110009",
+        "submittedOnDate": [
+          2026,
+          11,
+          25
+        ]
+      },
+      {
+        "id": 26,
+        "officeId": 1,
+        "officeName": "Head Office",
+        "glAccountName": "CAJA",
+        "glAccountId": 16,
+        "glAccountCode": "1110010199",
+        "glAccountType": {
+          "id": 1,
+          "code": "accountType.asset",
+          "value": "ASSET"
+        },
+        "transactionDate": [
+          2026,
+          11,
+          25
+        ],
+        "entryType": {
+          "id": 1,
+          "code": "journalEntryType.credit",
+          "value": "CREDIT"
+        },
+        "amount": 10.19,
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "decimalPlaces": 2,
+          "displaySymbol": "$",
+          "nameCode": "currency.USD",
+          "displayLabel": "US Dollar ($)"
+        },
+        "transactionId": "L7",
+        "manualEntry": false,
+        "entityType": {
+          "id": 1,
+          "code": "productType.loan",
+          "value": "LOAN"
+        },
+        "entityId": 2,
+        "createdByUserId": 1,
+        "createdDate": [
+          2026,
+          11,
+          25
+        ],
+        "createdByUserName": "mifos",
+        "reversed": false,
+        "referenceNumber": "2026110009",
+        "submittedOnDate": [
+          2026,
+          11,
+          25
+        ]
+      },
+      {
+        "id": 27,
+        "officeId": 1,
+        "officeName": "Head Office",
+        "glAccountName": "CAJA",
+        "glAccountId": 16,
+        "glAccountCode": "1110010199",
+        "glAccountType": {
+          "id": 1,
+          "code": "accountType.asset",
+          "value": "ASSET"
+        },
+        "transactionDate": [
+          2026,
+          11,
+          25
+        ],
+        "entryType": {
+          "id": 1,
+          "code": "journalEntryType.credit",
+          "value": "CREDIT"
+        },
+        "amount": 5.0,
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "decimalPlaces": 2,
+          "displaySymbol": "$",
+          "nameCode": "currency.USD",
+          "displayLabel": "US Dollar ($)"
+        },
+        "transactionId": "L7",
+        "manualEntry": false,
+        "entityType": {
+          "id": 1,
+          "code": "productType.loan",
+          "value": "LOAN"
+        },
+        "entityId": 2,
+        "createdByUserId": 1,
+        "createdDate": [
+          2026,
+          11,
+          25
+        ],
+        "createdByUserName": "mifos",
+        "reversed": false,
+        "referenceNumber": "2026110009",
+        "submittedOnDate": [
+          2026,
+          11,
+          25
+        ]
+      },
+      {
+        "id": 28,
+        "officeId": 1,
+        "officeName": "Head Office",
+        "glAccountName": "CAJA",
+        "glAccountId": 16,
+        "glAccountCode": "1110010199",
+        "glAccountType": {
+          "id": 1,
+          "code": "accountType.asset",
+          "value": "ASSET"
+        },
+        "transactionDate": [
+          2026,
+          11,
+          25
+        ],
+        "entryType": {
+          "id": 1,
+          "code": "journalEntryType.credit",
+          "value": "CREDIT"
+        },
+        "amount": 10.0,
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "decimalPlaces": 2,
+          "displaySymbol": "$",
+          "nameCode": "currency.USD",
+          "displayLabel": "US Dollar ($)"
+        },
+        "transactionId": "L7",
+        "manualEntry": false,
+        "entityType": {
+          "id": 1,
+          "code": "productType.loan",
+          "value": "LOAN"
+        },
+        "entityId": 2,
+        "createdByUserId": 1,
+        "createdDate": [
+          2026,
+          11,
+          25
+        ],
+        "createdByUserName": "mifos",
+        "reversed": false,
+        "referenceNumber": "2026110009",
+        "submittedOnDate": [
+          2026,
+          11,
+          25
+        ]
+      },
+      {
+        "id": 29,
+        "officeId": 1,
+        "officeName": "Head Office",
+        "glAccountName": "CAJA SUCURSAL USULUTAN",
+        "glAccountId": 561,
+        "glAccountCode": "1110010102",
+        "glAccountType": {
+          "id": 1,
+          "code": "accountType.asset",
+          "value": "ASSET"
+        },
+        "transactionDate": [
+          2026,
+          11,
+          25
+        ],
+        "entryType": {
+          "id": 2,
+          "code": "journalEntrytType.debit",
+          "value": "DEBIT"
+        },
+        "amount": 50.0,
+        "currency": {
+          "code": "USD",
+          "name": "US Dollar",
+          "decimalPlaces": 2,
+          "displaySymbol": "$",
+          "nameCode": "currency.USD",
+          "displayLabel": "US Dollar ($)"
+        },
+        "transactionId": "L7",
+        "manualEntry": false,
+        "entityType": {
+          "id": 1,
+          "code": "productType.loan",
+          "value": "LOAN"
+        },
+        "entityId": 2,
+        "createdByUserId": 1,
+        "createdDate": [
+          2026,
+          11,
+          25
+        ],
+        "createdByUserName": "mifos",
+        "reversed": false,
+        "referenceNumber": "2026110009",
+        "submittedOnDate": [
+          2026,
+          11,
+          25
+        ]
+      }
+    ]
+  },
+  "cob-after-maturity-cob": {
+    "loanId": 2,
+    "accountNo": "000000002",
+    "currency": "USD",
+    "review": {
+      "loanId": 2.0,
+      "loanVersion": 13.0,
+      "accountNo": "000000002",
+      "clientId": 1.0,
+      "clientName": "Synthetic Balloon",
+      "currency": "USD",
+      "productId": 2.0,
+      "maturity": "2027-02-01",
+      "officeId": 1.0,
+      "currentUserId": 1.0,
+      "plan": {
+        "effectiveDate": "2026-11-24",
+        "dueDate": "2027-03-01",
+        "components": {
+          "principal": 246.0,
+          "interest": 10.19,
+          "fee": 5.0,
+          "penalty": 10.0
+        },
+        "allocations": [
+          {
+            "installment": 1.0,
+            "originalDueDate": "2026-11-01",
+            "moved": {
+              "principal": 246.0,
+              "interest": 10.19,
+              "fee": 5.0,
+              "penalty": 10.0
+            },
+            "before": {
+              "installment": 1.0,
+              "charged": {
+                "principal": 246.0,
+                "interest": 10.19,
+                "fee": 5.0,
+                "penalty": 10.0
+              },
+              "interestAccrued": 10.19,
+              "feeAccrued": 5.0,
+              "penaltyAccrued": 10.0,
+              "obligationsMet": false
+            }
+          }
+        ]
+      },
+      "chargePortions": [
+        {
+          "chargeId": 1.0,
+          "amount": 5.0,
+          "penalty": false
+        },
+        {
+          "chargeId": 2.0,
+          "amount": 10.0,
+          "penalty": true
+        }
+      ],
+      "before": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 23.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 23.0,
+        "delinquentDate": "2026-11-01",
+        "delinquentAmount": 271.19,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 246.0,
+        "delinquentInterest": 10.19,
+        "delinquentFee": 5.0,
+        "delinquentPenalty": 10.0
+      },
+      "after": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 0.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 0.0,
+        "delinquentAmount": 0.0,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 0.0,
+        "delinquentInterest": 0.0,
+        "delinquentFee": 0.0,
+        "delinquentPenalty": 0.0
+      },
+      "daysReduced": 23.0,
+      "categoryBefore": "Synthetic overdue",
+      "categoryAfter": "UNCLASSIFIED",
+      "installmentsFullyCleared": 1.0,
+      "remainingOverdue": 0.0,
+      "schedule": [
+        {
+          "installment": 1.0,
+          "dueDate": "2026-11-01",
+          "charged": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": true
+        },
+        {
+          "installment": 2.0,
+          "dueDate": "2026-12-01",
+          "charged": {
+            "principal": 248.75,
+            "interest": 7.44,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 248.75,
+            "interest": 7.44,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 3.0,
+          "dueDate": "2027-01-01",
+          "charged": {
+            "principal": 251.04,
+            "interest": 5.15,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 251.04,
+            "interest": 5.15,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 4.0,
+          "dueDate": "2027-02-01",
+          "charged": {
+            "principal": 254.21,
+            "interest": 2.59,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 254.21,
+            "interest": 2.59,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 5.0,
+          "dueDate": "2027-03-01",
+          "charged": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "outstanding": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "balloonId": -1.0,
+          "restructured": false
+        }
+      ],
+      "oldMaturity": "2027-02-01",
+      "newMaturity": "2027-03-01",
+      "interestRate": 0.0,
+      "moraRate": 0.0,
+      "cashReceived": 0.0,
+      "recognizedDebtBefore": 1032.42,
+      "recognizedDebtAfter": 1032.42,
+      "journal": [
+        {
+          "accountId": 16.0,
+          "accountCode": "1110010199",
+          "amount": 271.19,
+          "accountName": "CAJA",
+          "type": "DEBIT"
+        },
+        {
+          "accountId": 560.0,
+          "accountCode": "1110010101",
+          "amount": 271.19,
+          "accountName": "CAJA SANTIAGO DE MARIA",
+          "type": "CREDIT"
+        }
+      ],
+      "configuration": {
+        "enabled": true,
+        "version": 1.0,
+        "maximumExtensionDays": 90.0,
+        "receivableAccountId": 16.0,
+        "accountName": "CAJA",
+        "accountCode": "1110010199"
+      },
+      "quoteHash": "0371335ed9b4d45c2d3f333c998c1ffa87327d8f5aa77b277097c675735bd7b0"
+    },
+    "canReverse": true,
+    "reversalBlockers": [
+      "Resolve later payments, accruals or restructuring events before reversing this balloon"
+    ],
+    "id": 2,
+    "version": 3,
+    "status": "EXECUTED",
+    "name": "Synthetic four-component relief",
+    "reason": "Synthetic COB integration test",
+    "repaymentSource": "Synthetic seasonal proceeds",
+    "preparedBy": 1,
+    "validatedBy": 4,
+    "effectiveDate": "2026-11-24",
+    "dueDate": "2027-03-01",
+    "components": {
+      "principal": 246.0,
+      "interest": 10.19,
+      "fee": 5.0,
+      "penalty": 10.0
+    },
+    "allocations": [
+      {
+        "installment": 1,
+        "originalDueDate": "2026-11-01",
+        "moved": {
+          "principal": 246.0,
+          "interest": 10.19,
+          "fee": 5.0,
+          "penalty": 10.0
+        },
+        "before": {
+          "installment": 1,
+          "charged": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "interestAccrued": 10.19,
+          "feeAccrued": 5.0,
+          "penaltyAccrued": 10.0,
+          "obligationsMet": false
+        }
+      }
+    ],
+    "quoteHash": "0371335ed9b4d45c2d3f333c998c1ffa87327d8f5aa77b277097c675735bd7b0",
+    "journalTransactionId": "BLN2",
+    "repayments": [
+      {
+        "components": {
+          "principal": 24.81,
+          "interest": 10.19,
+          "fee": 5.0,
+          "penalty": 10.0
+        },
+        "transactionId": 7,
+        "date": "2026-11-25"
+      }
+    ],
+    "outstanding": {
+      "principal": 221.19,
+      "interest": 0.0,
+      "fee": 0.0,
+      "penalty": 0.0
+    }
+  },
+  "cob-after-undo": {
+    "loanId": 2,
+    "accountNo": "000000002",
+    "currency": "USD",
+    "review": {
+      "loanId": 2.0,
+      "loanVersion": 13.0,
+      "accountNo": "000000002",
+      "clientId": 1.0,
+      "clientName": "Synthetic Balloon",
+      "currency": "USD",
+      "productId": 2.0,
+      "maturity": "2027-02-01",
+      "officeId": 1.0,
+      "currentUserId": 1.0,
+      "plan": {
+        "effectiveDate": "2026-11-24",
+        "dueDate": "2027-03-01",
+        "components": {
+          "principal": 246.0,
+          "interest": 10.19,
+          "fee": 5.0,
+          "penalty": 10.0
+        },
+        "allocations": [
+          {
+            "installment": 1.0,
+            "originalDueDate": "2026-11-01",
+            "moved": {
+              "principal": 246.0,
+              "interest": 10.19,
+              "fee": 5.0,
+              "penalty": 10.0
+            },
+            "before": {
+              "installment": 1.0,
+              "charged": {
+                "principal": 246.0,
+                "interest": 10.19,
+                "fee": 5.0,
+                "penalty": 10.0
+              },
+              "interestAccrued": 10.19,
+              "feeAccrued": 5.0,
+              "penaltyAccrued": 10.0,
+              "obligationsMet": false
+            }
+          }
+        ]
+      },
+      "chargePortions": [
+        {
+          "chargeId": 1.0,
+          "amount": 5.0,
+          "penalty": false
+        },
+        {
+          "chargeId": 2.0,
+          "amount": 10.0,
+          "penalty": true
+        }
+      ],
+      "before": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 23.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 23.0,
+        "delinquentDate": "2026-11-01",
+        "delinquentAmount": 271.19,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 246.0,
+        "delinquentInterest": 10.19,
+        "delinquentFee": 5.0,
+        "delinquentPenalty": 10.0
+      },
+      "after": {
+        "availableDisbursementAmount": 0.0,
+        "availableDisbursementAmountWithOverApplied": 0.0,
+        "pastDueDays": 0.0,
+        "nextPaymentAmount": 0.0,
+        "delinquentDays": 0.0,
+        "delinquentAmount": 0.0,
+        "lastPaymentAmount": 0.0,
+        "lastRepaymentAmount": 0.0,
+        "delinquentPrincipal": 0.0,
+        "delinquentInterest": 0.0,
+        "delinquentFee": 0.0,
+        "delinquentPenalty": 0.0
+      },
+      "daysReduced": 23.0,
+      "categoryBefore": "Synthetic overdue",
+      "categoryAfter": "UNCLASSIFIED",
+      "installmentsFullyCleared": 1.0,
+      "remainingOverdue": 0.0,
+      "schedule": [
+        {
+          "installment": 1.0,
+          "dueDate": "2026-11-01",
+          "charged": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 0.0,
+            "interest": 0.0,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": true
+        },
+        {
+          "installment": 2.0,
+          "dueDate": "2026-12-01",
+          "charged": {
+            "principal": 248.75,
+            "interest": 7.44,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 248.75,
+            "interest": 7.44,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 3.0,
+          "dueDate": "2027-01-01",
+          "charged": {
+            "principal": 251.04,
+            "interest": 5.15,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 251.04,
+            "interest": 5.15,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 4.0,
+          "dueDate": "2027-02-01",
+          "charged": {
+            "principal": 254.21,
+            "interest": 2.59,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "outstanding": {
+            "principal": 254.21,
+            "interest": 2.59,
+            "fee": 0.0,
+            "penalty": 0.0
+          },
+          "restructured": false
+        },
+        {
+          "installment": 5.0,
+          "dueDate": "2027-03-01",
+          "charged": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "outstanding": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "balloonId": -1.0,
+          "restructured": false
+        }
+      ],
+      "oldMaturity": "2027-02-01",
+      "newMaturity": "2027-03-01",
+      "interestRate": 0.0,
+      "moraRate": 0.0,
+      "cashReceived": 0.0,
+      "recognizedDebtBefore": 1032.42,
+      "recognizedDebtAfter": 1032.42,
+      "journal": [
+        {
+          "accountId": 16.0,
+          "accountCode": "1110010199",
+          "amount": 271.19,
+          "accountName": "CAJA",
+          "type": "DEBIT"
+        },
+        {
+          "accountId": 560.0,
+          "accountCode": "1110010101",
+          "amount": 271.19,
+          "accountName": "CAJA SANTIAGO DE MARIA",
+          "type": "CREDIT"
+        }
+      ],
+      "configuration": {
+        "enabled": true,
+        "version": 1.0,
+        "maximumExtensionDays": 90.0,
+        "receivableAccountId": 16.0,
+        "accountName": "CAJA",
+        "accountCode": "1110010199"
+      },
+      "quoteHash": "0371335ed9b4d45c2d3f333c998c1ffa87327d8f5aa77b277097c675735bd7b0"
+    },
+    "canReverse": true,
+    "reversalBlockers": [
+      "Resolve later payments, accruals or restructuring events before reversing this balloon"
+    ],
+    "id": 2,
+    "version": 3,
+    "status": "EXECUTED",
+    "name": "Synthetic four-component relief",
+    "reason": "Synthetic COB integration test",
+    "repaymentSource": "Synthetic seasonal proceeds",
+    "preparedBy": 1,
+    "validatedBy": 4,
+    "effectiveDate": "2026-11-24",
+    "dueDate": "2027-03-01",
+    "components": {
+      "principal": 246.0,
+      "interest": 10.19,
+      "fee": 5.0,
+      "penalty": 10.0
+    },
+    "allocations": [
+      {
+        "installment": 1,
+        "originalDueDate": "2026-11-01",
+        "moved": {
+          "principal": 246.0,
+          "interest": 10.19,
+          "fee": 5.0,
+          "penalty": 10.0
+        },
+        "before": {
+          "installment": 1,
+          "charged": {
+            "principal": 246.0,
+            "interest": 10.19,
+            "fee": 5.0,
+            "penalty": 10.0
+          },
+          "interestAccrued": 10.19,
+          "feeAccrued": 5.0,
+          "penaltyAccrued": 10.0,
+          "obligationsMet": false
+        }
+      }
+    ],
+    "quoteHash": "0371335ed9b4d45c2d3f333c998c1ffa87327d8f5aa77b277097c675735bd7b0",
+    "journalTransactionId": "BLN2",
+    "repayments": [],
+    "outstanding": {
+      "principal": 246.0,
+      "interest": 10.19,
+      "fee": 5.0,
+      "penalty": 10.0
+    }
+  }
+}

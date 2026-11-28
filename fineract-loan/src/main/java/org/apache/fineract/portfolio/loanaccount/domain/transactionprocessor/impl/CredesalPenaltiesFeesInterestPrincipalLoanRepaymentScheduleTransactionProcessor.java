@@ -81,6 +81,9 @@ public class CredesalPenaltiesFeesInterestPrincipalLoanRepaymentScheduleTransact
     @Override
     protected Money processTransaction(final LoanTransaction loanTransaction, final MonetaryCurrency currency,
             final List<LoanRepaymentScheduleInstallment> installments, final Set<LoanCharge> charges, final Money amountToProcess) {
+        if (loanTransaction.getBalloonPaymentOperationId() != null) {
+            return org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonPaymentAllocation.allocate(loanTransaction, currency, installments);
+        }
         Money transactionAmountUnprocessed = loanTransaction.getAmount(currency);
         if (amountToProcess != null) {
             transactionAmountUnprocessed = amountToProcess;
@@ -215,6 +218,9 @@ public class CredesalPenaltiesFeesInterestPrincipalLoanRepaymentScheduleTransact
 
     private boolean matchesPeriodBucket(final LoanRepaymentScheduleInstallment installment, final LocalDate transactionDate,
             final boolean dueOrOverdueOnly) {
+        if (installment.getBalloonOperationId() != null && installment.getDueDate().isAfter(transactionDate)) {
+            return false;
+        }
         final boolean dueOnOrBefore = !DateUtils.isAfter(installment.getDueDate(), transactionDate);
         return dueOrOverdueOnly ? dueOnOrBefore : !dueOnOrBefore;
     }
@@ -223,7 +229,7 @@ public class CredesalPenaltiesFeesInterestPrincipalLoanRepaymentScheduleTransact
             final LoanTransaction loanTransaction, final LoanRepaymentScheduleInstallment installment, final Money principalPortion,
             final Money interestPortion, final Money feePortion, final Money penaltyPortion) {
         for (final LoanTransactionToRepaymentScheduleMapping mapping : transactionMappings) {
-            if (mapping.getLoanRepaymentScheduleInstallment().getDueDate().equals(installment.getDueDate())) {
+            if (mapping.getLoanRepaymentScheduleInstallment() == installment) {
                 mapping.updateComponents(principalPortion, interestPortion, feePortion, penaltyPortion);
                 return;
             }

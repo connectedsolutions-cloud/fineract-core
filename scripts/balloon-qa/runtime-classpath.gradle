@@ -1,0 +1,9 @@
+gradle.projectsEvaluated {
+    def p = gradle.rootProject.findProject(':fineract-provider')
+    if (p == null) return
+    p.tasks.register('balloonTestRuntimeClasspath') {
+        doLast {
+            new File(p.findProperty('balloonQaDir').toString(), 'runtime-classpath.txt').text = p.sourceSets.main.runtimeClasspath.asPath
+        }
+    }
+}

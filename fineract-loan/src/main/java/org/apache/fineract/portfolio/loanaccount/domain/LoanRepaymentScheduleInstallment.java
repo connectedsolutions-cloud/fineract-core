@@ -143,6 +143,15 @@ public class LoanRepaymentScheduleInstallment extends AbstractAuditableWithUTCDa
     @Column(name = "is_additional", nullable = false)
     private boolean additional;
 
+    @Column(name = "balloon_operation_id")
+    private Long balloonOperationId;
+
+    @Column(name = "balloon_effective_date")
+    private LocalDate balloonEffectiveDate;
+
+    @Column(name = "balloon_restructured", nullable = false)
+    private boolean balloonRestructured;
+
     @Column(name = "migration_metric_baseline", nullable = false)
     private boolean migrationMetricBaseline;
 
