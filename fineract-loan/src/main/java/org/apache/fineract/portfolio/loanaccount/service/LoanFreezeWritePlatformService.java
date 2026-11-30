@@ -22,4 +22,6 @@ import org.apache.fineract.infrastructure.core.data.CommandProcessingResult;
 public interface LoanFreezeWritePlatformService {
 
     CommandProcessingResult freeze(Long loanId, JsonCommand command);
+
+    CommandProcessingResult unfreeze(Long loanId, JsonCommand command);
 }

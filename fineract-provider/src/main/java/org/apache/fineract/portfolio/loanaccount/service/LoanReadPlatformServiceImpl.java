@@ -1056,7 +1056,10 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
                     + " la.overdue_since_date_derived as overdueSinceDate, "
                     + " l.sync_disbursement_with_meeting as syncDisbursementWithMeeting,"
                     + " l.loan_counter as loanCounter, l.loan_product_counter as loanProductCounter,"
-                    + " l.is_npa as isNPA, l.is_frozen as isFrozen, l.frozen_on as frozenOn, l.freeze_reason as freezeReason, l.days_in_month_enum as daysInMonth, l.days_in_year_enum as daysInYear, "
+                    + " l.is_npa as isNPA, l.is_frozen as isFrozen, l.frozen_on as frozenOn, l.freeze_reason as freezeReason, "
+                    + " l.is_blocked as isBlocked, l.blocked_on as blockedOn, l.block_reason as blockReason, "
+                    + " l.is_restricted as isRestricted, l.restricted_on as restrictedOn, l.restriction_reason as restrictionReason, "
+                    + " l.days_in_month_enum as daysInMonth, l.days_in_year_enum as daysInYear, "
                     + " l.interest_recalculation_enabled as isInterestRecalculationEnabled, "
                     + " lir.id as lirId, lir.loan_id as loanId, lir.compound_type_enum as compoundType, lir.reschedule_strategy_enum as rescheduleStrategy, "
                     + " lir.rest_frequency_type_enum as restFrequencyEnum, lir.rest_frequency_interval as restFrequencyInterval, "
@@ -1522,7 +1525,12 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
                     .setPortfolioAccountExpectedDisbursementDate(JdbcSupport.getLocalDate(rs, "portfolioAccountExpectedDisbursementDate"))
                     .setPortfolioAccountExpectedMaturityDate(JdbcSupport.getLocalDate(rs, "portfolioAccountExpectedMaturityDate"))
                     .setPortfolioAccountTermDays(JdbcSupport.getInteger(rs, "portfolioAccountTermDays"))
-                    .setPortfolioAccountSelectionReason(rs.getString("portfolioAccountSelectionReason"));
+                    .setPortfolioAccountSelectionReason(rs.getString("portfolioAccountSelectionReason"))
+                    .setBlocked(rs.getBoolean("isBlocked")).setBlockedOn(JdbcSupport.getLocalDate(rs, "blockedOn"))
+                    .setBlockReason(rs.getString("blockReason")).setRestricted(rs.getBoolean("isRestricted"))
+                    .setRestrictedOn(JdbcSupport.getLocalDate(rs, "restrictedOn")).setRestrictionReason(rs.getString("restrictionReason"))
+                    .setAccountControlStatus(rs.getBoolean("isBlocked") ? "BLOCKED"
+                            : rs.getBoolean("isRestricted") ? "RESTRICTED" : rs.getBoolean("isFrozen") ? "FROZEN" : "NONE");
         }
     }
 
@@ -1820,7 +1828,7 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
                 .append(" where " + sqlGenerator.subDate(sqlGenerator.currentBusinessDate(), "?", "day") + " > ls.duedate ")
                 .append(" and ls.completed_derived <> true and mc.charge_applies_to_enum =1 ")
                 .append(" and ls.recalculated_interest_component <> true ")
-                .append(" and mc.charge_time_enum = 9 and ml.loan_status_id = 300 and ml.is_frozen = false ");
+                .append(" and mc.charge_time_enum = 9 and ml.loan_status_id = 300 and ml.is_frozen = false and ml.is_blocked = false ");
 
         if (backdatePenalties) {
             return this.jdbcTemplate.query(sqlBuilder.toString(), rm, penaltyWaitPeriod);
@@ -1836,7 +1844,7 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
     public Collection<OverdueLoanScheduleData> retrieveAllOverdueInstallmentsForLoan(final Loan loan) {
         Collection<OverdueLoanScheduleData> list = new ArrayList<>();
 
-        if (!loan.isOpen() || loan.isFrozenOn(DateUtils.getBusinessLocalDate())) {
+        if (!loan.isOpen() || loan.isAccrualSuppressedOn(DateUtils.getBusinessLocalDate())) {
             return list;
         }
 

@@ -205,7 +205,8 @@ public class SearchReadPlatformServiceImpl implements SearchReadPlatformService 
         final AdHocQuerySearchMapper rm = new AdHocQuerySearchMapper();
         final MapSqlParameterSource params = new MapSqlParameterSource();
 
-        return namedParameterJdbcTemplate.query(rm.schema(searchConditions, params), params, rm);
+        return namedParameterJdbcTemplate.query(rm.schema(searchConditions, params, this.dataScopeService.canReadRestrictedLoans()),
+                params, rm);
     }
 
     private static final class AdHocQuerySearchMapper implements RowMapper<AdHocSearchQueryData> {
@@ -214,7 +215,8 @@ public class SearchReadPlatformServiceImpl implements SearchReadPlatformService 
 
         // TODO- build the query dynamically based on selected entity types, for
         // now adding query for only loan entity.
-        public String schema(final AdHocQuerySearchConditions searchConditions, final MapSqlParameterSource params) {
+        public String schema(final AdHocQuerySearchConditions searchConditions, final MapSqlParameterSource params,
+                final boolean includeRestrictedLoans) {
             final StringBuilder sql = new StringBuilder();
             sql.append(
                     "Select a.name as officeName, a.Product as productName, a.cnt as 'count', a.outstandingAmt as outstanding, a.percentOut as percentOut  ")
@@ -263,6 +265,11 @@ public class SearchReadPlatformServiceImpl implements SearchReadPlatformService 
                     params.addValue("loanToDate", searchConditions.getLoanToDate());
                     sql.append(" ( ml.disbursedon_date between :loanFromDate and :loanToDate ) ");
                 }
+            }
+
+            if (!includeRestrictedLoans) {
+                checkAndUpdateWhereClause(sql);
+                sql.append(" ml.is_restricted = false ");
             }
 
             sql.append(" group by mo.id, mp.name) a ");

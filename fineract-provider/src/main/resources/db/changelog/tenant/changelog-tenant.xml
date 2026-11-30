@@ -464,6 +464,7 @@
     <include file="parts/0442_add_savings_withdrawal_party.xml" relativeToChangelogFile="true" />
     <include file="parts/0443_add_savings_passbooks.xml" relativeToChangelogFile="true" />
     <include file="parts/0444_add_loan_account_control_status.xml" relativeToChangelogFile="true" />
+    <include file="parts/0445_add_loan_provision_hold.xml" relativeToChangelogFile="true" />
     <include file="parts/0446_add_balloon_schedule_dimensions.xml" relativeToChangelogFile="true" />
     <include file="parts/0447_add_balloon_operations.xml" relativeToChangelogFile="true" />
     <include file="parts/0448_add_balloon_charge_and_product_configuration.xml" relativeToChangelogFile="true" />

@@ -147,6 +147,8 @@ import org.apache.fineract.portfolio.loanaccount.domain.LoanBuyDownFeeStrategy;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanCapitalizedIncomeCalculationType;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanCapitalizedIncomeStrategy;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanCapitalizedIncomeType;
+import org.apache.fineract.portfolio.loanaccount.data.LoanAccountStatusHistoryData;
+import org.apache.fineract.portfolio.loanaccount.domain.LoanAccountStatusHistoryRepository;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanFreezeHistoryRepository;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanRepositoryWrapper;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanStatus;
@@ -269,7 +271,8 @@ public class LoansApiResource {
             LoanProductConstants.RATES_PARAM_NAME, LoanApiConstants.MULTIDISBURSE_DETAILS_PARAMNAME,
             LoanApiConstants.EMI_AMOUNT_VARIATIONS_PARAMNAME, LoanApiConstants.COLLECTION_PARAMNAME,
             LoanApiConstants.INTEREST_RECOGNITION_ON_DISBURSEMENT_DATE, LoanApiConstants.daysInYearCustomStrategyParameterName,
-            "readyForComite", "isFrozen", "frozenOn", "freezeReason"));
+            "readyForComite", "isFrozen", "frozenOn", "freezeReason", "isBlocked", "blockedOn", "blockReason", "isRestricted",
+            "restrictedOn", "restrictionReason", "accountControlStatus"));
 
     private static final Set<String> REPAYMENT_SCHEDULED_DATA_PARAMETERS = new HashSet<>(
             Arrays.asList("id", "clientId", "clientName", "amountToBeRepaid", "status"));
@@ -324,6 +327,7 @@ public class LoansApiResource {
     private final LoanApprovedAmountHistoryRepository loanApprovedAmountHistoryRepository;
     private final LoanMoraFreezeWritePlatformService loanMoraFreezeService;
     private final LoanFreezeHistoryRepository loanFreezeHistoryRepository;
+    private final LoanAccountStatusHistoryRepository loanAccountStatusHistoryRepository;
     private final LoanRepositoryWrapper loanRepositoryWrapper;
     private final JournalEntryWritePlatformService journalEntryWritePlatformService;
 
@@ -843,6 +847,22 @@ public class LoansApiResource {
         context.authenticatedUser().validateHasReadPermission(RESOURCE_NAME_FOR_PERMISSIONS);
         loanRepositoryWrapper.findOneWithNotFoundDetection(loanId);
         final List<LoanFreezeHistoryData> history = loanFreezeHistoryRepository.findDataByLoanIdOrderByEffectiveDateAscIdAsc(loanId);
+        return toApiJsonSerializer.serialize(history);
+    }
+
+    @GET
+    @Path("{loanId}/accountstatushistory")
+    @Consumes({ MediaType.APPLICATION_JSON })
+    @Produces({ MediaType.APPLICATION_JSON })
+    @Operation(summary = "Retrieve ordered loan account status history")
+    public String getLoanAccountStatusHistory(@PathParam("loanId") @Parameter(description = "loanId", required = true) final Long loanId) {
+        context.authenticatedUser().validateHasReadPermission(RESOURCE_NAME_FOR_PERMISSIONS);
+        final var loan = loanRepositoryWrapper.findOneWithNotFoundDetection(loanId);
+        if (loan.isRestricted()
+                && context.authenticatedUser().hasNotPermissionForAnyOf("ALL_FUNCTIONS", "READ_RESTRICTED_LOAN")) {
+            throw new org.apache.fineract.portfolio.loanaccount.exception.LoanNotFoundException(loanId);
+        }
+        final List<LoanAccountStatusHistoryData> history = loanAccountStatusHistoryRepository.findDataByLoanId(loanId);
         return toApiJsonSerializer.serialize(history);
     }
 
@@ -1469,6 +1489,16 @@ public class LoansApiResource {
             commandRequest = builder.unfreezeMora(resolvedLoanId).build();
         } else if (CommandParameterUtil.is(commandParam, "freeze")) {
             commandRequest = builder.freezeLoan(resolvedLoanId).build();
+        } else if (CommandParameterUtil.is(commandParam, "unfreeze")) {
+            commandRequest = builder.unfreezeLoan(resolvedLoanId).build();
+        } else if (CommandParameterUtil.is(commandParam, "block")) {
+            commandRequest = builder.blockLoan(resolvedLoanId).build();
+        } else if (CommandParameterUtil.is(commandParam, "unblock")) {
+            commandRequest = builder.unblockLoan(resolvedLoanId).build();
+        } else if (CommandParameterUtil.is(commandParam, "restrict")) {
+            commandRequest = builder.restrictLoan(resolvedLoanId).build();
+        } else if (CommandParameterUtil.is(commandParam, "unrestrict")) {
+            commandRequest = builder.unrestrictLoan(resolvedLoanId).build();
         } else if (CommandParameterUtil.is(commandParam, "disburseToSavings")) {
             commandRequest = builder.disburseLoanToSavingsApplication(resolvedLoanId).build();
         } else if (CommandParameterUtil.is(commandParam, "disburseWithoutAutoDownPayment")) {

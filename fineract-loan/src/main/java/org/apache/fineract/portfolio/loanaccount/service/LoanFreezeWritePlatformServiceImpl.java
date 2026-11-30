@@ -65,6 +65,10 @@ public class LoanFreezeWritePlatformServiceImpl implements LoanFreezeWritePlatfo
         if (loan.isFrozen()) {
             throw new GeneralPlatformDomainRuleException("error.msg.loan.freeze.loan.is.already.frozen", "The loan is already frozen.");
         }
+        if (loan.isBlocked() || loan.isRestricted()) {
+            throw new GeneralPlatformDomainRuleException("error.msg.loan.freeze.another.account.control.is.active",
+                    "Clear the current account status before freezing the loan.");
+        }
         if (loan.getLastClosedBusinessDate() != null && !effectiveDate.isAfter(loan.getLastClosedBusinessDate())) {
             throw new GeneralPlatformDomainRuleException("error.msg.loan.freeze.effective.date.before.closed.boundary",
                     "The freeze effective date must be after the loan's last closed business date.");
@@ -76,6 +80,48 @@ public class LoanFreezeWritePlatformServiceImpl implements LoanFreezeWritePlatfo
         final Map<String, Object> changes = new LinkedHashMap<>();
         changes.put("isFrozen", true);
         changes.put("frozenOn", effectiveDate);
+        changes.put("freezeReason", reason);
+        return new CommandProcessingResultBuilder().withCommandId(command.commandId()).withEntityId(loan.getId())
+                .withEntityExternalId(loan.getExternalId()).withOfficeId(loan.getOfficeId()).withClientId(loan.getClientId())
+                .withGroupId(loan.getGroupId()).withLoanId(loanId).with(changes).build();
+    }
+
+    @Override
+    @Transactional
+    public CommandProcessingResult unfreeze(final Long loanId, final JsonCommand command) {
+        command.checkForUnsupportedParameters(REQUEST_TYPE, command.parsedJson().toString(), SUPPORTED_PARAMETERS);
+
+        final LocalDate effectiveDate = command.localDateValueOfParameterNamed(EFFECTIVE_DATE);
+        final String reason = command.stringValueOfParameterNamedAllowingNull(REASON);
+        final DataValidatorBuilder validator = new DataValidatorBuilder().resource("loan.unfreeze");
+        validator.reset().parameter(EFFECTIVE_DATE).value(effectiveDate).notNull()
+                .validateDateBeforeOrEqual(DateUtils.getBusinessLocalDate());
+        validator.reset().parameter(REASON).value(reason).ignoreIfNull().notExceedingLengthOf(500);
+        validator.throwValidationErrors();
+
+        final Loan loan = loanRepository.findOneWithNotFoundDetection(loanId, true);
+        if (!loan.getStatus().isActive()) {
+            throw new GeneralPlatformDomainRuleException("error.msg.loan.unfreeze.loan.is.not.active",
+                    "Only an active loan can be unfrozen.");
+        }
+        if (!loan.isFrozen()) {
+            throw new GeneralPlatformDomainRuleException("error.msg.loan.unfreeze.loan.is.not.frozen", "The loan is not frozen.");
+        }
+        if (loan.getLastClosedBusinessDate() != null && !effectiveDate.isAfter(loan.getLastClosedBusinessDate())) {
+            throw new GeneralPlatformDomainRuleException("error.msg.loan.unfreeze.effective.date.before.closed.boundary",
+                    "The unfreeze effective date must be after the loan's last closed business date.");
+        }
+        if (loan.getFrozenOn() != null && effectiveDate.isBefore(loan.getFrozenOn())) {
+            throw new GeneralPlatformDomainRuleException("error.msg.loan.unfreeze.effective.date.before.freeze",
+                    "The unfreeze effective date cannot be before the freeze date.");
+        }
+
+        loan.unfreeze(effectiveDate, reason, null);
+        loanRepository.saveAndFlush(loan);
+
+        final Map<String, Object> changes = new LinkedHashMap<>();
+        changes.put("isFrozen", false);
+        changes.put("unfrozenOn", effectiveDate);
         changes.put("freezeReason", reason);
         return new CommandProcessingResultBuilder().withCommandId(command.commandId()).withEntityId(loan.getId())
                 .withEntityExternalId(loan.getExternalId()).withOfficeId(loan.getOfficeId()).withClientId(loan.getClientId())

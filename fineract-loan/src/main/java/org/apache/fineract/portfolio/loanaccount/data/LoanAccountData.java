@@ -239,6 +239,13 @@ public class LoanAccountData {
     private boolean isFrozen;
     private LocalDate frozenOn;
     private String freezeReason;
+    private boolean isBlocked;
+    private LocalDate blockedOn;
+    private String blockReason;
+    private boolean isRestricted;
+    private LocalDate restrictedOn;
+    private String restrictionReason;
+    private String accountControlStatus;
     private Collection<ChargeData> overdueCharges;
 
     private EnumOptionData daysInMonthType;

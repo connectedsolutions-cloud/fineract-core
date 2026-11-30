@@ -988,6 +988,51 @@ public class CommandWrapperBuilder {
         return this;
     }
 
+    public CommandWrapperBuilder unfreezeLoan(final Long loanId) {
+        this.actionName = "UNFREEZE";
+        this.entityName = "LOAN";
+        this.entityId = loanId;
+        this.loanId = loanId;
+        this.href = "/loans/" + loanId + "?command=unfreeze";
+        return this;
+    }
+
+    public CommandWrapperBuilder blockLoan(final Long loanId) {
+        this.actionName = "BLOCK";
+        this.entityName = "LOAN";
+        this.entityId = loanId;
+        this.loanId = loanId;
+        this.href = "/loans/" + loanId + "?command=block";
+        return this;
+    }
+
+    public CommandWrapperBuilder unblockLoan(final Long loanId) {
+        this.actionName = "UNBLOCK";
+        this.entityName = "LOAN";
+        this.entityId = loanId;
+        this.loanId = loanId;
+        this.href = "/loans/" + loanId + "?command=unblock";
+        return this;
+    }
+
+    public CommandWrapperBuilder restrictLoan(final Long loanId) {
+        this.actionName = "RESTRICT";
+        this.entityName = "LOAN";
+        this.entityId = loanId;
+        this.loanId = loanId;
+        this.href = "/loans/" + loanId + "?command=restrict";
+        return this;
+    }
+
+    public CommandWrapperBuilder unrestrictLoan(final Long loanId) {
+        this.actionName = "UNRESTRICT";
+        this.entityName = "LOAN";
+        this.entityId = loanId;
+        this.loanId = loanId;
+        this.href = "/loans/" + loanId + "?command=unrestrict";
+        return this;
+    }
+
     public CommandWrapperBuilder sourceExactLoanGoodwillCreditTransaction(final Long loanId) {
         this.actionName = "SOURCEEXACTGOODWILLCREDIT";
         this.entityName = "LOAN";

@@ -57,24 +57,39 @@ public class ProvisioningEntriesReadPlatformServiceImpl implements ProvisioningE
         return this.jdbcTemplate.query(sql, mapper, formattedDate, formattedDate, formattedDate);
     }
 
+    @Override
+    public Collection<LoanProductProvisioningEntryData> retrieveBlockedLoanProvisionHolds() {
+        final String sql = "select office_id, product_id, currency_code, overdue_in_days as numberofdaysoverdue, category_id, "
+                + "provision_percentage, outstanding_balance as outstandingbalance, liability_account, expense_account, criteria_id as criteriaid "
+                + "from m_loan_provision_hold";
+        return this.jdbcTemplate.query(sql, (rs, rowNum) -> new LoanProductProvisioningEntryData().setHistoryId(null)
+                .setOfficeId(rs.getLong("office_id")).setCurrencyCode(rs.getString("currency_code")).setProductId(rs.getLong("product_id"))
+                .setCategoryId(rs.getLong("category_id")).setOverdueInDays(rs.getLong("numberofdaysoverdue"))
+                .setPercentage(rs.getBigDecimal("provision_percentage")).setBalance(rs.getBigDecimal("outstandingbalance"))
+                .setLiablityAccount(rs.getLong("liability_account")).setExpenseAccount(rs.getLong("expense_account"))
+                .setCriteriaId(rs.getLong("criteriaid")));
+    }
+
     private static final class LoanProductProvisioningEntryMapper implements RowMapper<LoanProductProvisioningEntryData> {
 
         private final StringBuilder sqlQuery;
 
         private LoanProductProvisioningEntryMapper(DatabaseSpecificSQLGenerator sqlGenerator) {
+            final String asOfAge = "GREATEST(" + sqlGenerator.dateDiff("?", "sch.duedate") + ",0)";
+            final String frozenAge = "GREATEST(" + sqlGenerator.dateDiff("loan.frozen_on", "sch.duedate") + ",0)";
+            final String age = "(CASE WHEN loan.is_frozen = true AND loan.frozen_on IS NOT NULL THEN " + frozenAge + " ELSE " + asOfAge
+                    + " END)";
             sqlQuery = new StringBuilder().append(
                     "select (CASE WHEN loan.loan_type_enum=1 THEN mclient.office_id ELSE mgroup.office_id END) as office_id, loan.loan_type_enum, pcd.criteria_id as criteriaid, loan.product_id,loan.currency_code,")
-                    .append("GREATEST(" + sqlGenerator.dateDiff("?", "sch.duedate")
-                            + ", 0) as numberofdaysoverdue,sch.duedate, pcd.category_id, pcd.provision_percentage,")
+                    .append(age + " as numberofdaysoverdue,sch.duedate, pcd.category_id, pcd.provision_percentage,")
                     .append("loan.total_outstanding_derived as outstandingbalance, pcd.liability_account, pcd.expense_account from m_loan_repayment_schedule sch")
                     .append(" LEFT JOIN m_loan loan on sch.loan_id = loan.id")
                     .append(" JOIN m_loanproduct_provisioning_mapping lpm on lpm.product_id = loan.product_id")
                     .append(" JOIN m_provisioning_criteria_definition pcd on pcd.criteria_id = lpm.criteria_id and ")
-                    .append("(pcd.min_age <= GREATEST(" + sqlGenerator.dateDiff("?", "sch.duedate") + ",0) and GREATEST("
-                            + sqlGenerator.dateDiff("?", "sch.duedate") + ",0) <= pcd.max_age) and pcd.criteria_id is not null ")
+                    .append("(pcd.min_age <= " + age + " and " + age + " <= pcd.max_age) and pcd.criteria_id is not null ")
                     .append("LEFT JOIN m_client mclient ON mclient.id = loan.client_id ")
                     .append("LEFT JOIN m_group mgroup ON mgroup.id = loan.group_id ")
-                    .append("where loan.loan_status_id=300 and sch.duedate = ")
+                    .append("where loan.loan_status_id=300 and loan.is_blocked = false and sch.duedate = ")
                     .append("(select MIN(sch1.duedate) from m_loan_repayment_schedule sch1 where sch1.loan_id=loan.id and sch1.completed_derived=false)");
         }
 

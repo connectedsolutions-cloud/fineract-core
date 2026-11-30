@@ -27,6 +27,7 @@ import java.util.List;
 import lombok.AllArgsConstructor;
 import org.apache.fineract.infrastructure.core.data.EnumOptionData;
 import org.apache.fineract.infrastructure.core.domain.JdbcSupport;
+import org.apache.fineract.infrastructure.security.datascope.DataScopeService;
 import org.apache.fineract.infrastructure.security.utils.ColumnValidator;
 import org.apache.fineract.organisation.monetary.data.CurrencyData;
 import org.apache.fineract.portfolio.accountdetails.data.AccountSummaryCollectionData;
@@ -58,6 +59,7 @@ public class AccountDetailsReadPlatformServiceJpaRepositoryImpl implements Accou
     private final ClientReadPlatformService clientReadPlatformService;
     private final GroupReadPlatformService groupReadPlatformService;
     private final ColumnValidator columnValidator;
+    private final DataScopeService dataScopeService;
 
     @Override
     public AccountSummaryCollectionData retrieveClientAccountDetails(final Long clientId) {
@@ -166,7 +168,8 @@ public class AccountDetailsReadPlatformServiceJpaRepositoryImpl implements Accou
             final String glimAccount) {
         final LoanAccountSummaryDataMapper rm = new LoanAccountSummaryDataMapper();
         final String loanWhereClauseForGroupAndLoanType = " where l.group_id =? and glim.account_number=? and l.loan_type_enum=4";
-        final String sql = "select " + rm.loanAccountSummarySchema() + loanWhereClauseForGroupAndLoanType;
+        final String sql = "select " + rm.loanAccountSummarySchema() + loanWhereClauseForGroupAndLoanType
+                + this.dataScopeService.excludingRestrictedLoans("l");
         return this.jdbcTemplate.query(sql, rm, new Object[] { groupId, glimAccount }); // NOSONAR
     }
 
@@ -178,7 +181,8 @@ public class AccountDetailsReadPlatformServiceJpaRepositoryImpl implements Accou
 
     private List<LoanAccountSummaryData> retrieveLoanAccountDetails(final String loanwhereClause, final Object[] inputs) {
         final LoanAccountSummaryDataMapper rm = new LoanAccountSummaryDataMapper();
-        final String sql = "select " + rm.loanAccountSummarySchema() + loanwhereClause;
+        final String sql = "select " + rm.loanAccountSummarySchema() + loanwhereClause
+                + this.dataScopeService.excludingRestrictedLoans("l");
         this.columnValidator.validateSqlInjection(rm.loanAccountSummarySchema(), loanwhereClause);
         return this.jdbcTemplate.query(sql, rm, inputs); // NOSONAR
     }
@@ -444,6 +448,7 @@ public class AccountDetailsReadPlatformServiceJpaRepositoryImpl implements Accou
             final StringBuilder accountsSummary = new StringBuilder("l.id as id, l.account_no as accountNo, l.external_id as externalId,");
             accountsSummary.append(" l.product_id as productId, lp.name as productName, lp.short_name as shortProductName,")
                     .append(" l.loan_status_id as statusId, l.loan_type_enum as loanType,")
+                    .append(" l.is_blocked as isBlocked, l.is_restricted as isRestricted, l.is_frozen as isFrozen,")
 
                     .append(" glim.account_number as parentAccountNumber,")
 
@@ -575,9 +580,12 @@ public class AccountDetailsReadPlatformServiceJpaRepositoryImpl implements Accou
                     actualMaturityDate, expectedMaturityDate, writtenOffOnDate, closedByUsername, closedByFirstname, closedByLastname,
                     chargedOffOnDate, chargedOffByUsername, chargedOffByFirstname, chargedOffByLastname);
 
+            final String accountControlStatus = rs.getBoolean("isBlocked") ? "BLOCKED"
+                    : rs.getBoolean("isRestricted") ? "RESTRICTED" : rs.getBoolean("isFrozen") ? "FROZEN" : "NONE";
+
             return new LoanAccountSummaryData(id, accountNo, parentAccountNumber, externalId, productId, loanProductName,
                     shortLoanProductName, loanStatus, currency, loanType, loanCycle, timeline, inArrears, originalLoan, loanBalance,
-                    amountPaid);
+                    amountPaid, accountControlStatus);
         }
 
     }
