@@ -6,6 +6,8 @@ import org.apache.fineract.portfolio.invoice.domain.InvoiceLine;
 public class InvoiceLineData {
 
     private Integer numItem;
+    private Integer uniMedida;
+    private BigDecimal montoDescu;
     private String descripcion;
     private BigDecimal cantidad;
     private BigDecimal precioUni;
@@ -17,6 +19,8 @@ public class InvoiceLineData {
     public static InvoiceLineData from(InvoiceLine line) {
         InvoiceLineData data = new InvoiceLineData();
         data.numItem = line.getNumItem();
+        data.uniMedida = line.getUniMedida();
+        data.montoDescu = line.getMontoDescu();
         data.descripcion = line.getDescripcion();
         data.cantidad = line.getCantidad();
         data.precioUni = line.getPrecioUni();
@@ -26,6 +30,9 @@ public class InvoiceLineData {
         data.noGravado = line.getNoGravado();
         return data;
     }
+
+    public Integer getUniMedida() { return uniMedida; }
+    public BigDecimal getMontoDescu() { return montoDescu; }
 
     public Integer getNumItem() {
         return numItem;

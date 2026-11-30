@@ -64,4 +64,23 @@ class InvoiceDataTest {
         assertEquals("Cuota capital", data.getLines().get(0).getDescripcion());
         assertEquals(0, BigDecimal.valueOf(100).compareTo(data.getTotalPagar()));
     }
+
+    @Test
+    void exposesPersistedType14PayloadAndWithholdingsWithoutRecalculating() {
+        Invoice invoice = Invoice.draft(10L, null, null, 1, "00", "14", "DTE-14-DEMO", UUID.randomUUID().toString(), 1, 1,
+                LocalDate.of(2026, 11, 19), LocalTime.NOON, "USD");
+        invoice.setMhDtePayloadJson("{\"identificacion\":{\"tipoDte\":\"14\"}}");
+        InvoiceSummary summary = InvoiceSummary.basic(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("1011.11"), new BigDecimal("1011.11"),
+                new BigDecimal("910.00"));
+        org.springframework.test.util.ReflectionTestUtils.setField(summary, "reteRenta", new BigDecimal("101.11"));
+        org.springframework.test.util.ReflectionTestUtils.setField(summary, "ivaRetenido", BigDecimal.ZERO);
+        org.springframework.test.util.ReflectionTestUtils.setField(summary, "condicionOperacion", 1);
+        invoice.setSummary(summary);
+        InvoiceData data = InvoiceData.from(invoice);
+        assertEquals(new BigDecimal("101.11"), data.getReteRenta());
+        assertEquals(new BigDecimal("910.00"), data.getTotalPagar());
+        assertEquals(invoice.getMhDtePayloadJson(), data.getExcludedSubjectDteJson());
+        assertEquals(1, data.getCondicionOperacion());
+    }
 }

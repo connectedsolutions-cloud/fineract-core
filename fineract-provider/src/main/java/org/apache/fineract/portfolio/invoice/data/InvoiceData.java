@@ -71,6 +71,14 @@ public class InvoiceData {
     private BigDecimal montoTotalOperacion;
     private BigDecimal totalPagar;
     private String totalLetras;
+    private Integer version;
+    private Integer tipoModelo;
+    private Integer tipoOperacion;
+    private String emisorTipoEstablecimiento;
+    private BigDecimal ivaRetenido;
+    private BigDecimal reteRenta;
+    private Integer condicionOperacion;
+    private String excludedSubjectDteJson;
 
     public static InvoiceData from(Invoice invoice) {
         InvoiceData data = new InvoiceData();
@@ -87,6 +95,12 @@ public class InvoiceData {
         data.codigoGeneracion = invoice.getCodigoGeneracion();
         data.fecEmi = invoice.getFecEmi();
         data.tipoDte = invoice.getTipoDte();
+        data.version = invoice.getVersion();
+        data.tipoModelo = invoice.getTipoModelo();
+        data.tipoOperacion = invoice.getTipoOperacion();
+        if ("14".equals(invoice.getTipoDte())) {
+            data.excludedSubjectDteJson = invoice.getMhDtePayloadJson();
+        }
         data.ambiente = invoice.getAmbiente();
         data.horEmi = invoice.getHorEmi();
         data.tipoMoneda = invoice.getTipoMoneda();
@@ -101,6 +115,7 @@ public class InvoiceData {
             data.emisorNit = issuer.getNit();
             data.emisorNrc = issuer.getNrc();
             data.emisorNombre = issuer.getNombre();
+            data.emisorTipoEstablecimiento = issuer.getTipoEstablecimiento();
             data.emisorCodActividad = issuer.getCodActividad();
             data.emisorDescActividad = issuer.getDescActividad();
             data.emisorDireccionDepartamento = issuer.getDireccionDepartamento();
@@ -139,9 +154,21 @@ public class InvoiceData {
             data.montoTotalOperacion = summary.getMontoTotalOperacion();
             data.totalPagar = summary.getTotalPagar();
             data.totalLetras = summary.getTotalLetras();
+            data.ivaRetenido = summary.getIvaRetenido();
+            data.reteRenta = summary.getReteRenta();
+            data.condicionOperacion = summary.getCondicionOperacion();
         }
         return data;
     }
+
+    public Integer getVersion() { return version; }
+    public Integer getTipoModelo() { return tipoModelo; }
+    public Integer getTipoOperacion() { return tipoOperacion; }
+    public String getEmisorTipoEstablecimiento() { return emisorTipoEstablecimiento; }
+    public BigDecimal getIvaRetenido() { return ivaRetenido; }
+    public BigDecimal getReteRenta() { return reteRenta; }
+    public Integer getCondicionOperacion() { return condicionOperacion; }
+    public String getExcludedSubjectDteJson() { return excludedSubjectDteJson; }
 
     public Long getId() {
         return id;
