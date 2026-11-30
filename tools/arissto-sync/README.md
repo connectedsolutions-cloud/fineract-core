@@ -355,9 +355,15 @@ the shared pre-cycle state database are
 also removed once no legacy run is marked active; production rows are isolated by
 their recorded target fingerprint and remain untouched.
 
-Loan-sync implementation history is stored separately in
+Project-wide work and loan-sync implementation history are stored separately in
 `.arissto-sync/change-tracker.sqlite3`. It contains changes/commits, impacted loan
-IDs, and implementation decisions and is never a retention target. Before cycle
+IDs, implementation decisions, work items, PRs, commits, verification
+requirements/attempts, and general events, and is never a retention target.
+All 16 application tables have an indexed row-level `domain` (`sync` for legacy
+rows, `code_updates` by default for new project records). Read
+[project tracking](../../../docs/PROJECT_CHANGE_TRACKING.md) for the schema,
+CLI, backup/export, and checks spanning multiple days. Start with
+`.venv/bin/python -m arissto_sync.project_tracker list pending_verifications`. Before cycle
 replacement, legacy tracker rows found in surviving cycle or shared state
 databases are copied there idempotently.
 

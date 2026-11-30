@@ -3,7 +3,13 @@
 Loan-sync fixes are recorded in the durable local SQLite database at
 `.arissto-sync/change-tracker.sqlite3`. This database is deliberately separate
 from per-cycle workflow state and survives fresh/clean runs and local retention.
-The tracker is an index of commits or PRs, decisions, and affected loan IDs; it
+The tracker now also holds project-wide work and dated verification history;
+see [project tracking](../../../../../docs/PROJECT_CHANGE_TRACKING.md) for those
+tables and the CLI. Every application table has a row-level `domain`; existing
+loan rows default to `sync`. The optional `loan_sync_changes.work_item_id` links
+a legacy change to project-wide work without altering its history.
+
+The loan-specific tables remain an index of commits or PRs, decisions, and affected loan IDs; this
 does not replace plans, runs, reconciliation output, Git, or the PR itself.
 
 Per-cycle databases under `.arissto-sync/cycles/<cycle-id>/state.sqlite3` contain

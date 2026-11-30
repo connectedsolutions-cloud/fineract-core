@@ -61,11 +61,12 @@ class ChangeTracker:
         self.conn.execute("PRAGMA busy_timeout=30000")
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.execute("PRAGMA foreign_keys=ON")
-        self.conn.executescript(CHANGE_TRACKER_SCHEMA)
-        columns = {str(row[1]) for row in self.conn.execute("PRAGMA table_info(loan_sync_changes)")}
-        if "notes" not in columns:
-            self.conn.execute("ALTER TABLE loan_sync_changes ADD COLUMN notes TEXT")
-            self.conn.commit()
+        from .project_tracker import initialize_tracking
+        try:
+            self.migration_backup = initialize_tracking(self.conn, CHANGE_TRACKER_SCHEMA, self.path)
+        except BaseException:
+            self.conn.close()
+            raise
 
     def close(self) -> None:
         self.conn.close()

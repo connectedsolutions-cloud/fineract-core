@@ -33,3 +33,19 @@ derived as `T = S + 1 calendar day` in `America/El_Salvador`.
 Do not modify Arissto. Select exactly one explicit Fineract target, distinguish
 fresh/clean, resumed, and full re-sync modes, and surface the immutable plan for
 review before a state-changing workflow action.
+
+## Durable work and verification history
+
+Project-wide work, PRs, tests, event dependencies, and verification attempts use
+`.arissto-sync/change-tracker.sqlite3`, separate from workflow state. Read
+`../../../docs/PROJECT_CHANGE_TRACKING.md`; consult relevant pending checks at
+task start and record work/evidence/future checks before finishing. Every tracker
+application table has a row-level `domain`; do not add tracker tables or domain
+columns to disposable workflow state. Tracking records do not authorize sync or
+COB operations.
+
+Use the `credesal-change-tracking` skill when recording PRs, the events and
+validations built for them, verified evidence, completion, or a cross-day
+handoff. Its entrypoint is
+`../../../.cursor/skills/credesal-change-tracking/SKILL.md`; the project
+tracking document remains the schema and operating contract.
