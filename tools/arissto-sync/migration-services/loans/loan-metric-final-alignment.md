@@ -168,7 +168,7 @@ an exact `S` snapshot; a terminal historical loan may use its latest
 prior snapshot. COB closure status is observation evidence, never an eligibility gate; saved
 snapshots reflect source commits visible at the recorded observation time.
 Missing required counters are quarantined as
-`missing_final_metric_source_snapshot`, never converted to zero. Outstanding
+`missing_final_metric_source_snapshot`, never converted to zero. If an operator selects a source-through day whose active-loan snapshots are not yet available, wait for those dated snapshots or explicitly choose an earlier source-through date for a new fresh/clean cycle. Do not relabel a previous snapshot as the selected day or edit an already activated boundary. A failed workflow with an active cutoff cannot be resumed under revised dates. Outstanding
 principal uses dated disbursement less dated paid principal. Ordinary interest
 uses `SALDO_INTERES` without adding pending interest again. Existing approved
 mora/recargo and closed-insurance classification policies remain applicable.
