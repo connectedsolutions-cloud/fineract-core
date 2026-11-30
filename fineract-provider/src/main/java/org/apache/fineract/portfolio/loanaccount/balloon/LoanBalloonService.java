@@ -67,6 +67,7 @@ public class LoanBalloonService {
     private final PlatformSecurityContext security;
     private final DataScopeService scope;
     private final LoanBalanceService balances;
+    private final org.apache.fineract.portfolio.loanaccount.service.LoanArrearsAgingService arrears;
     private final LoanDelinquencyDomainService delinquency;
     private final DelinquencyReadPlatformService delinquencyRead;
     private final DelinquencyEffectivePauseHelper pauses;
@@ -208,9 +209,6 @@ public class LoanBalloonService {
         if (!"SUBMITTED".equals(event.getStatus())) {
             throw rule("not.submitted", "Only a submitted proposal can be validated");
         }
-        if (Objects.equals(event.getPreparedBy(), security.authenticatedUser().getId())) {
-            throw rule("maker.checker", "A different staff member must validate this proposal");
-        }
         if (operations.findByIdempotencyKey(command.idempotencyKey()).isPresent()) {
             throw rule("idempotency.conflict", "This execution key has already been used");
         }
@@ -236,6 +234,7 @@ public class LoanBalloonService {
         event.setStatus("EXECUTED");
         loan.updateBalloonMaturity(event.getDueDate());
         balances.updateLoanSummaryDerivedFields(loan);
+        arrears.updateLoanArrearsAgeingDetails(loan);
         var metrics = metrics(loan);
         classification.applyDelinquencyForLoan(loan, loan.getLoanProduct().getDelinquencyBucket(), metrics.getDelinquentDays());
         accounting.create(event);
@@ -360,6 +359,7 @@ public class LoanBalloonService {
         event.setStatus("REVERSED");
         event.setReversalReason(reason.trim());
         balances.updateLoanSummaryDerivedFields(loan);
+        arrears.updateLoanArrearsAgeingDetails(loan);
         classification.applyDelinquencyForLoan(loan, loan.getLoanProduct().getDelinquencyBucket(), metrics(loan).getDelinquentDays());
         accounting.reverse(event);
         entityManager.lock(loan, jakarta.persistence.LockModeType.OPTIMISTIC_FORCE_INCREMENT);

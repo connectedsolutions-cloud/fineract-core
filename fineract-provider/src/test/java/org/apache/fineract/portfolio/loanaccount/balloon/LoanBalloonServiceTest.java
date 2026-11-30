@@ -10,6 +10,8 @@
 package org.apache.fineract.portfolio.loanaccount.balloon;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
@@ -65,6 +67,8 @@ class LoanBalloonServiceTest {
     @Mock
     LoanBalanceService balances;
     @Mock
+    org.apache.fineract.portfolio.loanaccount.service.LoanArrearsAgingService arrears;
+    @Mock
     LoanDelinquencyDomainService delinquency;
     @Mock
     DelinquencyReadPlatformService delinquencyRead;
@@ -104,9 +108,24 @@ class LoanBalloonServiceTest {
     }
 
     @Test
-    void makerCannotValidateOwnProposalEvenWithValidationPermission() {
-        assertThrows(RuntimeException.class, () -> service.validate(42L, 9L, new LoanBalloonService.Validation("quote", "key")));
-        verifyNoInteractions(accounting, balances, classification);
+    void permittedPreparerReachesExecutionGuardsForOwnProposal() {
+        when(operations.findByIdempotencyKey("key")).thenReturn(Optional.of(event));
+        var error = assertThrows(org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException.class,
+                () -> service.validate(42L, 9L, new LoanBalloonService.Validation("quote", "key")));
+        assertEquals("This execution key has already been used", error.getMessage());
+        verify(security.authenticatedUser()).validateHasPermissionTo("VALIDATE_LOAN_BALLOON");
+        verify(operations).findByIdempotencyKey("key");
+        verifyNoInteractions(accounting, balances, classification, arrears);
+    }
+
+    @Test
+    void validationPermissionIsRequiredBeforeReadingOrChangingFinancialState() {
+        var user = security.authenticatedUser();
+        doThrow(new SecurityException("Validation denied")).when(user)
+                .validateHasPermissionTo("VALIDATE_LOAN_BALLOON");
+        assertThrows(SecurityException.class,
+                () -> service.validate(42L, 9L, new LoanBalloonService.Validation("quote", "key")));
+        verifyNoInteractions(loans, operations, accounting, balances, classification, arrears);
     }
 
     @Test void inaccessibleKnownLoanIdIsHiddenBeforeAnyProposalRead() {

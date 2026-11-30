@@ -1331,14 +1331,16 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
             changes.put(LoanApiConstants.externalIdParameterName, txnExternalId);
         }
         Loan loan = this.loanAssembler.assembleFrom(loanId);
-        if (command.parameterExists("balloonId")) {
+        if (command.parameterExists("balloonId") && command.parameterExists("balloonQuoteHash")
+                && StringUtils.isNotBlank(command.stringValueOfParameterNamed("balloonQuoteHash"))) {
             final Long target = command.longValueOfParameterNamed("balloonId");
             final String expected = org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonPaymentQuote.fingerprint(
                     loan, target, transactionDate, transactionAmount);
             if (!DateUtils.getBusinessLocalDate().equals(transactionDate)
-                    || !expected.equals(command.stringValueOfParameterNamed("balloonQuoteHash")))
+                    || !expected.equals(command.stringValueOfParameterNamed("balloonQuoteHash"))) {
                 throw org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonComponents.rule(
                         "payment.stale.quote", "Refresh the balloon payment preview before posting");
+            }
         }
 
         final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);

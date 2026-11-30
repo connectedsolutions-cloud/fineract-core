@@ -103,6 +103,24 @@ class BalloonScheduleTransformationTest {
     }
 
     @Test
+    void nativeArrearsProjectionExcludesDeferredPrincipalButPreservesResidualComponents() {
+        var schedule = schedule();
+        when(loan.getCurrency()).thenReturn(USD);
+        when(loan.getRepaymentScheduleInstallments()).thenReturn(schedule);
+        var arrears = new org.apache.fineract.portfolio.loanaccount.service.LoanArrearsAgingServiceImpl(
+                mock(org.springframework.jdbc.core.JdbcTemplate.class),
+                mock(org.apache.fineract.infrastructure.event.business.service.BusinessEventNotifierService.class),
+                mock(org.apache.fineract.infrastructure.core.service.database.DatabaseSpecificSQLGenerator.class));
+        assertEquals(0, new BigDecimal("245").compareTo(arrears.calculateArrearsForLoan(loan).getTotalOverdue()));
+        BalloonScheduleTransformation.apply(loan, schedule, USD, 7L, quote(schedule, components("200", "0", "0", "0")));
+        var remaining = arrears.calculateArrearsForLoan(loan);
+        assertEquals(0, new BigDecimal("45").compareTo(remaining.getTotalOverdue()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(remaining.getPrincipalOverdue()));
+        assertEquals(LocalDate.of(2026, 10, 1), remaining.getOverDueSince());
+        assertNull(schedule.getFirst().getObligationsMetOnDate());
+    }
+
+    @Test
     void componentEntryConsumesOldestRowsAndQuoteDoesNotMutateThem() {
         var schedule = schedule();
         var before = total(schedule);

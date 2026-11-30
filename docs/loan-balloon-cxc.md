@@ -71,9 +71,11 @@ are aggregated when one receipt settles regular and carried portions of a charge
 3. Submission freezes that review. Another staff member with
    `VALIDATE_LOAN_BALLOON` validates it; this final validation executes the change.
    Having both permissions does not permit self-validation.
-4. Repayment uses the existing native repayment screen. A selected balloon
-   requires a fresh allocation/DPD preview. The native repayment command carries
-   `balloonId` and `balloonQuoteHash`; the server rechecks the current state.
+4. Repayment uses the existing native repayment screen. The allocation preview
+   is optional. When the collector does preview, the native repayment command
+   carries `balloonId` and `balloonQuoteHash`, and the server rejects a quote
+   that no longer matches the loan. A payment without a preview carries only
+   `balloonId`.
 
 No borrower-consent gate is added. Routine staff cannot choose a client, currency
 or GL inside the transformation; all are resolved from the scoped loan and
@@ -185,3 +187,22 @@ exit. Native domain/service/routing tests and rendered Angular interaction tests
 are versioned beside their implementation. The project-global delivery note
 links the recorded results. No deployment or live tenant activation is performed
 by this implementation work.
+
+### Validation authority (updated user decision)
+
+`VALIDATE_LOAN_BALLOON`, including existing `ALL_FUNCTIONS` authority, permits final
+validation of an in-scope submitted proposal even when the validator prepared it.
+A second staff identity is not required. Creation permission alone cannot execute
+the restructuring. Submission and final review remain separate actions; the exact
+quote, scope, idempotency and financial-state checks still apply. Both preparer and
+validator identities remain recorded and may be equal.
+
+### Arrears projection after apply/reversal
+
+Balloon apply and reversal refresh native `m_loan_arrears_aging` through
+`LoanArrearsAgingService` in the same transaction as the schedule change. Updating
+loan totals or classification alone does not refresh this projection. Previously
+executed operations from before this correction may retain stale summary values
+until the native arrears ageing refresh runs; do not replay the restructuring or
+journal to refresh a derived summary. A future balloon is excluded from current
+arrears, while residual overdue components remain included.
