@@ -121,7 +121,7 @@ public final class BalloonScheduleTransformation {
                 throw rule("stale.schedule", "The source schedule changed; refresh the proposal");
             }
             BalloonComponents.recognizedOutstanding(period, currency).subtract(allocation.moved());
-            subtractAccrued(period.getInterestAccrued(), allocation.moved().interest());
+            subtractAccrued(period.getInterestAccrued(), BalloonComponents.nativeInterestMoved(period, allocation.moved().interest()));
             subtractAccrued(period.getFeeAccrued(), allocation.moved().fee());
             subtractAccrued(period.getPenaltyAccrued(), allocation.moved().penalty());
         }
@@ -143,16 +143,18 @@ public final class BalloonScheduleTransformation {
     }
 
     private static void relocate(LoanRepaymentScheduleInstallment source, BalloonComponents moved, MonetaryCurrency currency) {
+        var nativeInterestMoved = BalloonComponents.nativeInterestMoved(source, moved.interest());
         var remainder = BalloonComponents.charged(source).subtract(moved);
         source.setPrincipal(remainder.principal());
         source.setInterestCharged(remainder.interest());
         source.setFeeChargesCharged(remainder.fee());
         source.setPenaltyCharges(remainder.penalty());
-        source.setInterestAccrued(subtractAccrued(source.getInterestAccrued(), moved.interest()));
+        source.setInterestAccrued(subtractAccrued(source.getInterestAccrued(), nativeInterestMoved));
         source.setFeeAccrued(subtractAccrued(source.getFeeAccrued(), moved.fee()));
         source.setPenaltyAccrued(subtractAccrued(source.getPenaltyAccrued(), moved.penalty()));
         // Paid post-due amounts must remain distinguishable from carried, already recognized interest.
-        source.setPostDueInterestCharged(nonNegative(source.getPostDueInterestCharged()).subtract(moved.interest()).max(BigDecimal.ZERO));
+        source.setPostDueInterestCharged(
+                nonNegative(source.getPostDueInterestCharged()).subtract(nativeInterestMoved).max(BigDecimal.ZERO));
         source.setBalloonRestructured(true);
         source.setObligationsMet(source.getTotalOutstanding(currency).isZero());
         if (source.isObligationsMet()) {

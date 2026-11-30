@@ -206,3 +206,25 @@ executed operations from before this correction may retain stale summary values
 until the native arrears ageing refresh runs; do not replay the restructuring or
 journal to refresh a derived summary. A future balloon is excluded from current
 arrears, while residual overdue components remain included.
+
+## Reconciled opening-interest eligibility
+
+For a migration baseline with an established forecast boundary, `interestCharged
+- postDueInterestCharged` is the source-owned opening gross interest. Its native
+`interestAccrued` counter records only recognition after handoff. Balloon
+eligibility combines that opening with recognized post-handoff interest, capped
+by materialized post-due interest, then deducts paid/waived/written-off portions
+once. Ordinary installments retain the native recognition gate.
+
+Relocation consumes recognized native interest first, then opening interest.
+Only the native portion reduces the source accrual/post-due counters. The
+balloon carries the entire selected recognized amount; snapshots preserve the
+original counters for reversal. Subsequent baseline accrual excludes carried
+native interest from both cumulative target and previously recognized amount,
+so COB neither reverses it nor recognizes it again. No accrual journal is
+created to recognize the source opening a second time.
+
+Regression: opening gross 59.92 + native accrual 189.38 - paid 108.62 = unpaid
+eligible interest 140.68. With principal 273.86, moving 414.54 clears the original
+overdue obligations. Their dates and historical cash payments remain intact.
+This does not change delinquency dates based on accrual posting dates.

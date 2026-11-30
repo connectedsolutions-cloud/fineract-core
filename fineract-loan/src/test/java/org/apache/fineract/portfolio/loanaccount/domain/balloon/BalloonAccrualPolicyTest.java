@@ -114,6 +114,20 @@ class BalloonAccrualPolicyTest {
     }
 
     @Test
+    void carryingOpeningInterestDoesNotPretendItWasNativeMaterializedInterest() {
+        var source = schedule.getFirst();
+        source.setMigrationMetricBaseline(true);
+        source.setMigrationInterestForecast(BigDecimal.ZERO);
+        source.setInterestCharged(new BigDecimal("100"));
+        source.setPostDueInterestCharged(new BigDecimal("40"));
+        source.setInterestAccrued(new BigDecimal("10"));
+        var plan = BalloonScheduleTransformation.quote(List.of(source), usd, effective, effective.plusMonths(1), 90,
+                new BalloonComponents(null, new BigDecimal("70"), null, null));
+        event.setPlan(plan);
+        assertEquals(0, new BigDecimal("10").compareTo(BalloonAccrualPolicy.carriedMaterializedInterest(loan, usd).getAmount()));
+    }
+
+    @Test
     void balloonOnlyPrincipalNeverGeneratesNewInterestEvenAfterMaturity() {
         var regular = schedule.getFirst();
         regular.setPrincipalCompleted(new BigDecimal("800"));

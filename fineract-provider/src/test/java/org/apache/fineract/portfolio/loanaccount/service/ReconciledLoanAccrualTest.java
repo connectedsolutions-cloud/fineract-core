@@ -44,7 +44,21 @@ class ReconciledLoanAccrualTest {
         check("0.86", "0.43", "0.43");
     }
 
+    @Test
+    void balloonNativeInterestIsRemovedFromBothTargetAndRecognitionWithoutRepostingOpening() {
+        check("189.38", "189.38", "0.00", "140.68", "48.70");
+    }
+
+    @Test
+    void nextNativeAccrualPostsOnlyNewEarningsAfterBalloonTransfer() {
+        check("191.25", "189.38", "1.87", "140.68", "50.57");
+    }
+
     private void check(String cumulative, String alreadyPosted, String newAmount) {
+        check(cumulative, alreadyPosted, newAmount, "0.00", cumulative);
+    }
+
+    private void check(String cumulative, String alreadyPosted, String newAmount, String moved, String remainingTarget) {
         try (var money = mockStatic(MoneyHelper.class)) {
             money.when(MoneyHelper::getMathContext).thenReturn(new MathContext(19, RoundingMode.HALF_EVEN));
             money.when(MoneyHelper::getRoundingMode).thenReturn(RoundingMode.HALF_EVEN);
@@ -75,11 +89,18 @@ class ReconciledLoanAccrualTest {
             when(calc.calculateAccruableThrough(loan, currency, List.of(anchor), till)).thenReturn(amount);
             var service = mock(LoanAccrualsProcessingServiceImpl.class, CALLS_REAL_METHODS);
             ReflectionTestUtils.setField(service, "postDueAccruedInterestCalculator", calc);
-            var periods = AccrualPeriodsData.create(List.of(anchor), 1, currency);
-            ReflectionTestUtils.invokeMethod(service, "addInterestAccrual", loan, till, mock(LoanScheduleGenerator.class), anchor, periods);
-            var period = periods.getPeriodByInstallmentNumber(1);
-            assertEquals(new BigDecimal(newAmount), period.getInterestAccruable().minus(period.getInterestAccrued()).getAmount());
-            verify(source, never()).getInterestPortion(currency);
+            var carried = Money.of(currency, new BigDecimal(moved));
+            try (var policy = mockStatic(org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonAccrualPolicy.class)) {
+                policy.when(() -> org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonAccrualPolicy
+                        .carriedMaterializedInterest(loan, currency)).thenReturn(carried);
+                var periods = AccrualPeriodsData.create(List.of(anchor), 1, currency);
+                ReflectionTestUtils.invokeMethod(service, "addInterestAccrual", loan, till, mock(LoanScheduleGenerator.class), anchor,
+                        periods);
+                var period = periods.getPeriodByInstallmentNumber(1);
+                assertEquals(new BigDecimal(newAmount), period.getInterestAccruable().minus(period.getInterestAccrued()).getAmount());
+                assertEquals(new BigDecimal(remainingTarget), period.getInterestAccruable().getAmount());
+                verify(source, never()).getInterestPortion(currency);
+            }
         }
     }
 }

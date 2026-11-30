@@ -76,13 +76,32 @@ public record BalloonComponents(BigDecimal principal, BigDecimal interest, BigDe
         var outstanding = outstanding(period, currency);
         return new BalloonComponents(outstanding.principal(),
                 outstanding.interest()
-                        .min(remainingRecognized(period.getInterestAccrued(), period.getInterestPaid(), period.getInterestWaived(),
+                        .min(remainingRecognized(recognizedInterest(period), period.getInterestPaid(), period.getInterestWaived(),
                                 period.getInterestWrittenOff())),
                 outstanding.fee()
                         .min(remainingRecognized(period.getFeeAccrued(), period.getFeeChargesPaid(), period.getFeeChargesWaived(),
                                 period.getFeeChargesWrittenOff())),
                 outstanding.penalty().min(remainingRecognized(period.getPenaltyAccrued(), period.getPenaltyChargesPaid(),
                         period.getPenaltyChargesWaived(), period.getPenaltyChargesWrittenOff())));
+    }
+
+    /** The reconciled opening is source-owned; the accrual counter contains only post-handoff recognition. */
+    static boolean hasSourceOpening(LoanRepaymentScheduleInstallment period) {
+        return period.isMigrationMetricBaseline() && period.getMigrationInterestForecast() != null;
+    }
+
+    private static BigDecimal recognizedInterest(LoanRepaymentScheduleInstallment period) {
+        if (!hasSourceOpening(period)) {
+            return zero(period.getInterestAccrued());
+        }
+        BigDecimal nativeInterest = zero(period.getPostDueInterestCharged());
+        BigDecimal opening = zero(period.getInterestCharged()).subtract(nativeInterest).max(BigDecimal.ZERO);
+        return opening.add(zero(period.getInterestAccrued()).min(nativeInterest));
+    }
+
+    static BigDecimal nativeInterestMoved(LoanRepaymentScheduleInstallment period, BigDecimal moved) {
+        return hasSourceOpening(period) ? moved.min(zero(period.getInterestAccrued())).min(zero(period.getPostDueInterestCharged()))
+                : moved;
     }
 
     private static BigDecimal remainingRecognized(BigDecimal accrued, BigDecimal paid, BigDecimal waived, BigDecimal writtenOff) {

@@ -241,6 +241,61 @@ class BalloonScheduleTransformationTest {
     }
 
     @Test
+    void sourceOpeningAndEarlierNativeAccrualBelongToTheirOwningInstallment() {
+        var source = period(1, LocalDate.of(2026, 9, 2), components("273.86", "249.30", "0", "0"));
+        source.setMigrationMetricBaseline(true);
+        source.setMigrationInterestForecast(BigDecimal.ZERO);
+        source.setInterestPaid(new BigDecimal("108.62"));
+        source.setPostDueInterestCharged(new BigDecimal("189.38"));
+        source.setInterestAccrued(new BigDecimal("189.38"));
+        var rows = new ArrayList<>(List.of(source));
+        var before = BalloonScheduleTransformation.Snapshot.capture(source);
+        assertEquals(0, new BigDecimal("140.68").compareTo(BalloonComponents.recognizedOutstanding(source, USD).interest()));
+        var plan = quote(rows, components("273.86", "140.68", "0", "0"));
+        var balloon = BalloonScheduleTransformation.apply(loan, rows, USD, 7L, plan);
+        assertTrue(source.isObligationsMet());
+        assertEquals(0, source.getTotalOutstanding(USD).getAmount().signum());
+        assertEquals(0, new BigDecimal("414.54").compareTo(balloon.getTotalOutstanding(USD).getAmount()));
+        assertEquals(0, new BigDecimal("108.62").compareTo(source.getInterestPaid()));
+        assertEquals(0, BalloonComponents.recognizedOutstanding(source, USD).interest().signum());
+        assertEquals(LocalDate.of(2026, 9, 2), source.getDueDate());
+        assertNull(source.getObligationsMetOnDate());
+        before.restore(source);
+        assertEquals(before, BalloonScheduleTransformation.Snapshot.capture(source));
+        assertEquals(0, new BigDecimal("140.68").compareTo(BalloonComponents.recognizedOutstanding(source, USD).interest()));
+    }
+
+    @Test
+    void sourceOpeningCanBeCarriedWithoutCreatingANativeAccrualCounter() {
+        var source = period(1, LocalDate.of(2026, 9, 2), components("0", "100", "0", "0"));
+        source.setMigrationMetricBaseline(true);
+        source.setMigrationInterestForecast(BigDecimal.ZERO);
+        source.setInterestPaid(new BigDecimal("20"));
+        source.setInterestAccrued(BigDecimal.ZERO);
+        var rows = new ArrayList<>(List.of(source));
+        BalloonScheduleTransformation.apply(loan, rows, USD, 7L, quote(rows, components("0", "80", "0", "0")));
+        assertTrue(source.isObligationsMet());
+        assertNull(source.getInterestAccrued());
+        assertEquals(0, BalloonComponents.recognizedOutstanding(source, USD).interest().signum());
+    }
+
+    @Test
+    void sourceOpeningDoesNotMakeUnrecognizedNativeInterestEligible() {
+        var source = period(1, LocalDate.of(2026, 9, 2), components("0", "100", "0", "0"));
+        source.setMigrationMetricBaseline(true);
+        source.setMigrationInterestForecast(BigDecimal.ZERO);
+        source.setPostDueInterestCharged(new BigDecimal("40"));
+        source.setInterestAccrued(new BigDecimal("10"));
+        var rows = new ArrayList<>(List.of(source));
+        assertEquals(0, new BigDecimal("70").compareTo(BalloonComponents.recognizedOutstanding(source, USD).interest()));
+        assertThrows(RuntimeException.class, () -> quote(rows, components("0", "100", "0", "0")));
+        BalloonScheduleTransformation.apply(loan, rows, USD, 7L, quote(rows, components("0", "70", "0", "0")));
+        assertEquals(0, new BigDecimal("30").compareTo(source.getInterestOutstanding(USD).getAmount()));
+        assertEquals(0, new BigDecimal("30").compareTo(source.getPostDueInterestCharged()));
+        assertEquals(0, BalloonComponents.recognizedOutstanding(source, USD).interest().signum());
+    }
+
+    @Test
     void maturityIncludesTheAdditionalBalloonDuringNativeBalanceRefresh() {
         var rows = schedule();
         BalloonScheduleTransformation.apply(loan, rows, USD, 7L, quote(rows, components("200", "0", "0", "0")));

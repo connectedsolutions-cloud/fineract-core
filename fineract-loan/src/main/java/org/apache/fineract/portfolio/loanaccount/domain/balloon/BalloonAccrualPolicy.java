@@ -49,7 +49,8 @@ public final class BalloonAccrualPolicy {
 
     public static Money carriedMaterializedInterest(Loan loan, MonetaryCurrency currency) {
         BigDecimal amount = executed(loan).stream().flatMap(e -> e.plan().allocations().stream())
-                .map(a -> a.moved().interest().min(a.before().postDueInterest() == null ? BigDecimal.ZERO : a.before().postDueInterest()))
+                .map(a -> a.moved().interest().min(a.before().postDueInterest() == null ? BigDecimal.ZERO : a.before().postDueInterest())
+                        .min(a.before().interestAccrued() == null ? BigDecimal.ZERO : a.before().interestAccrued()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return Money.of(currency, amount);
     }

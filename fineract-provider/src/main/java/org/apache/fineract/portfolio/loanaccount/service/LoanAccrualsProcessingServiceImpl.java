@@ -523,15 +523,19 @@ public class LoanAccrualsProcessingServiceImpl implements LoanAccrualsProcessing
         if (baseline != null && installment.isMigrationMetricBaseline() && usesReconciledAccrualBaseline(loan, tillDate)) {
             var period = accrualPeriods.getPeriodByInstallmentNumber(installment.getInstallmentNumber());
             var currency = accrualPeriods.getCurrency();
-            period.setInterestAmount(postDueAccruedInterestCalculator.calculateAccruableThrough(loan, currency,
-                    loan.getRepaymentScheduleInstallments(), tillDate));
+            // Carried native interest remains recognized on the balloon, not on the opening row.
+            var carried = org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonAccrualPolicy.carriedMaterializedInterest(loan,
+                    currency);
+            period.setInterestAmount(MathUtil.minusToZero(postDueAccruedInterestCalculator.calculateAccruableThrough(loan, currency,
+                    loan.getRepaymentScheduleInstallments(), tillDate), carried));
             period.setInterestAccruable(period.getInterestAmount());
             BigDecimal recognized = loan.getLoanTransactions().stream()
                     .filter(t -> t.isNotReversed() && t.isAccrual() && t.getTransactionDate().isAfter(baseline.getDueDate())
                             && !t.getTransactionDate().isAfter(tillDate))
                     .map(t -> t.getInterestPortion(currency).getAmount()).reduce(BigDecimal.ZERO, BigDecimal::add);
-            period.setInterestAccrued(Money.of(currency, recognized));
-            period.setTransactionAccrued(Money.of(currency, recognized));
+            var remainingRecognized = MathUtil.minusToZero(Money.of(currency, recognized), carried);
+            period.setInterestAccrued(remainingRecognized);
+            period.setTransactionAccrued(remainingRecognized);
             return;
         }
         if (installment.isAdditional() || installment.isReAged() || baseline != null && baseline.getMigrationInterestForecast() != null) {
@@ -716,8 +720,9 @@ public class LoanAccrualsProcessingServiceImpl implements LoanAccrualsProcessing
             waived = isFullPeriod ? loanCharge.getAmountWaived(currency)
                     : MathUtil.toMoney(calcChargeWaivedAmount(paidBys, tillDate), currency);
         }
-        final BigDecimal relocated = org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonAccrualPolicy.executed(loanCharge.getLoan())
-                .stream().flatMap(e -> e.chargePortions().stream()).filter(p -> p.chargeId().equals(loanCharge.getId())
+        final BigDecimal relocated = org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonAccrualPolicy
+                .executed(loanCharge.getLoan()).stream().flatMap(e -> e.chargePortions().stream())
+                .filter(p -> p.chargeId().equals(loanCharge.getId())
                         && (p.installmentNumber() == null || p.installmentNumber().equals(dueInstallment.getInstallmentNumber())))
                 .map(org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonChargeHandling.Portion::amount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
