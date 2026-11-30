@@ -7,8 +7,10 @@
     "employees",
     "membership-share-capital",
     "savings-deposits",
+    "savings-passbooks",
     "native-share-capital"
   ],
+  "opt_in_services": ["savings-passbooks"],
   "ordering": "registry-topological",
   "scope": {
     "mode": "full-block"
@@ -40,5 +42,5 @@
       ]
     }
   },
-  "unavailable_services": "reject"
+  "unavailable_services": "allow-executable"
 }

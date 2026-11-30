@@ -766,6 +766,9 @@ public class SavingsProduct extends AbstractPersistableCustom<Long> {
 
     public void setNumberingCode(final String numberingCode) {
         this.numberingCode = numberingCode;
+        // Keep post-bootstrap Credesal Vista products consistent with tenant migration 0443.
+        this.passbookEnabled = "4V1".equals(numberingCode);
+        this.passbookLayoutProfileKey = this.passbookEnabled ? "candidate15" : null;
     }
 
     public BigDecimal nominalAnnualInterestRateOverdraft() {

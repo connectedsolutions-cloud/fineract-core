@@ -54,6 +54,98 @@ public class SavingsPassbookWritePlatformService {
     private final SavingsPassbookLineRepository lineRepository;
     private final JdbcTemplate jdbcTemplate;
 
+    private static String nullableSourceString(final JsonCommand command, final String name) {
+        // The ordinary string accessor converts JSON null into an empty string.
+        // Import provenance must preserve that distinction exactly.
+        final JsonElement value = command.jsonElement(name);
+        return value == null || value.isJsonNull() ? null : StringUtils.trim(value.getAsString());
+    }
+
+    /** Import immutable Arissto instrument provenance without issuing numbers or printing financial history. */
+    @Transactional
+    public CommandProcessingResult importPassbook(final JsonCommand command) {
+        final AppUser user = this.context.authenticatedUser();
+        final String key = requiredKey(command);
+        final String sourceId = StringUtils.trimToNull(command.stringValueOfParameterNamed("sourceExternalId"));
+        if (sourceId == null || sourceId.length() > 100
+                || !sourceId.matches("AHO_LIBRETA\\|[A-Za-z0-9_-]+\\|[A-Za-z0-9_-]+\\|[A-Za-z0-9_-]+")) {
+            reject("passbook.source.invalid", "An exact composite Arissto passbook identity is required.");
+        }
+        assertVisible(command.getSavingsId(), user);
+        final String number = requiredNumber(command);
+        final String rawStatus = nullableSourceString(command, "sourceStatusRaw");
+        final String rawType = nullableSourceString(command, "sourceTypeRaw");
+        final String closeId = nullableSourceString(command, "sourceDailyCloseId");
+        final BigDecimal sourceLine = command.bigDecimalValueOfParameterNamed("sourcePrintLine");
+        final LocalDate assigned = command.localDateValueOfParameterNamed("assignedDate");
+        final SavingsPassbookStatus status;
+        if ("1".equals(rawStatus)) {
+            status = SavingsPassbookStatus.ACTIVE;
+        } else if ("0".equals(rawStatus)) {
+            status = SavingsPassbookStatus.INACTIVE;
+        } else if (StringUtils.isEmpty(rawStatus)) {
+            status = SavingsPassbookStatus.MIGRATED_UNKNOWN;
+        } else {
+            reject("passbook.source.status.invalid", "The source passbook status is unsupported.");
+            return null;
+        }
+        if (StringUtils.length(rawType) > 10 || StringUtils.length(closeId) > 12
+                || (sourceLine != null && (sourceLine.stripTrailingZeros().scale() > 0 || sourceLine.precision() > 18))) {
+            reject("passbook.source.invalid", "Source provenance exceeds its storage contract.");
+        }
+        final SavingsPassbook existing = this.passbookRepository.findBySourceExternalId(sourceId).orElse(null);
+        if (existing != null) {
+            // Native replacement, closure and printing after import remain untouched on recovery/re-sync.
+            final boolean sameLine = existing.getSourcePrintLine() == null ? sourceLine == null
+                    : sourceLine != null && existing.getSourcePrintLine().compareTo(sourceLine) == 0;
+            if (!Objects.equals(existing.getSavingsAccountId(), command.getSavingsId())
+                    || !Objects.equals(existing.getPassbookNumber(), number) || !Objects.equals(existing.getAssignedDate(), assigned)
+                    || !Objects.equals(existing.getSourceStatusRaw(), rawStatus) || !Objects.equals(existing.getSourceTypeRaw(), rawType)
+                    || !Objects.equals(existing.getSourceDailyCloseId(), closeId) || !sameLine) {
+                reject("passbook.import.conflict", "An imported passbook cannot be overwritten by changed source data.");
+            }
+            return CommandProcessingResult.resourceResult(existing.getId());
+        }
+        if (existingEvent(SavingsPassbookEventType.IMPORT, key) != null) {
+            reject("passbook.import.idempotency.conflict", "The import key is already bound to another passbook.");
+        }
+        final SavingsAccount account = this.savingsAccountRepository.findById(command.getSavingsId())
+                .orElseThrow(() -> new SavingsAccountNotFoundException(command.getSavingsId()));
+        if (account.getClient() == null || account.getAccountType() != AccountType.INDIVIDUAL
+                || !Integer.valueOf(DepositAccountType.SAVINGS_DEPOSIT.getValue()).equals(account.getDepositType())
+                || account.savingsProduct() == null || !account.savingsProduct().isPassbookEnabled()
+                || !"4V1".equals(account.savingsProduct().getNumberingCode())) {
+            reject("passbook.account.ineligible", "Import requires an individual, passbook-enabled Credesal Vista account.");
+        }
+        if (status == SavingsPassbookStatus.ACTIVE && (!account.isActive()
+                || this.passbookRepository.findBySavingsAccountIdAndStatusEnum(account.getId(), status.getValue()).isPresent())) {
+            reject("passbook.active.conflict", "An active import needs an active account without another active booklet.");
+        }
+        if (this.passbookRepository.findByPassbookNumber(number).isPresent()) {
+            reject("passbook.number.duplicate", "The passbook number is already in use.");
+        }
+        final SavingsPassbook book = new SavingsPassbook();
+        book.setSavingsAccountId(account.getId());
+        book.setPassbookNumber(number);
+        book.setStatusEnum(status.getValue());
+        book.setActiveSavingsAccountId(status == SavingsPassbookStatus.ACTIVE ? account.getId() : null);
+        book.setAssignedDate(assigned);
+        book.setSourceExternalId(sourceId);
+        book.setSourceStatusRaw(rawStatus);
+        book.setSourceTypeRaw(rawType);
+        book.setSourcePrintLine(sourceLine);
+        book.setSourceDailyCloseId(closeId);
+        // Unknown legacy issuer, native cursor/profile and replacement chronology deliberately remain NULL.
+        this.passbookRepository.saveAndFlush(book);
+        final SavingsPassbookEvent event = SavingsPassbookEvent.of(book, SavingsPassbookEventType.IMPORT,
+                assigned == null ? DateUtils.getBusinessLocalDate() : assigned, user.getId(), user.getOffice().getId(), key);
+        event.setPriorStatusEnum(null);
+        event.setNewStatusEnum(status.getValue());
+        event.setReasonCode("ARISSTO_IMPORT");
+        this.eventRepository.saveAndFlush(event);
+        return CommandProcessingResult.resourceResult(book.getId());
+    }
+
     @Transactional
     public CommandProcessingResult issue(final JsonCommand command) {
         final AppUser user = this.context.authenticatedUser();
@@ -108,8 +200,8 @@ public class SavingsPassbookWritePlatformService {
         }
         final SavingsPassbook book = lockedActive(command, user);
         requireReason(command);
-        final SavingsPassbookEvent event = SavingsPassbookEvent.of(book, SavingsPassbookEventType.MARK_FULL, DateUtils.getBusinessLocalDate(),
-                user.getId(), user.getOffice().getId(), key);
+        final SavingsPassbookEvent event = SavingsPassbookEvent.of(book, SavingsPassbookEventType.MARK_FULL,
+                DateUtils.getBusinessLocalDate(), user.getId(), user.getOffice().getId(), key);
         book.closeAs(SavingsPassbookStatus.FULL, event.getEffectiveDate(), user.getId());
         event.setNewStatusEnum(book.getStatusEnum());
         event.setReasonCode("FULL");
@@ -267,8 +359,8 @@ public class SavingsPassbookWritePlatformService {
         final String key = requiredKey(command);
         final SavingsPassbookEvent existing = existingEvent(type, key);
         if (existing != null) {
-            return CommandProcessingResult.resourceResult(
-                    existing.getRelatedPassbookId() == null ? existing.getPassbookId() : existing.getRelatedPassbookId());
+            return CommandProcessingResult
+                    .resourceResult(existing.getRelatedPassbookId() == null ? existing.getPassbookId() : existing.getRelatedPassbookId());
         }
         final SavingsPassbook book = lockedActive(command, user);
         requireReason(command);
@@ -332,7 +424,8 @@ public class SavingsPassbookWritePlatformService {
         final LocalDate lastPrinted = this.lineRepository.findLastPrintedDate(book.getId());
         final List<SavingsAccountTransaction> selected = new ArrayList<>();
         final int capacity = Candidate15PassbookLayout.LINES_PER_PAGE - line + 1;
-        for (final SavingsAccountTransaction transaction : this.transactionRepository.findOrderedBySavingsAccountId(book.getSavingsAccountId())) {
+        for (final SavingsAccountTransaction transaction : this.transactionRepository
+                .findOrderedBySavingsAccountId(book.getSavingsAccountId())) {
             if (!printable(transaction) || printed.contains(transaction.getId())) {
                 continue;
             }
@@ -347,8 +440,8 @@ public class SavingsPassbookWritePlatformService {
         return selected;
     }
 
-    private SavingsPassbookLine lineFor(final SavingsPassbook book, final SavingsPassbookEvent event, final SavingsAccountTransaction transaction,
-            final int page, final int line, final Long userId, final LocalDateTime now) {
+    private SavingsPassbookLine lineFor(final SavingsPassbook book, final SavingsPassbookEvent event,
+            final SavingsAccountTransaction transaction, final int page, final int line, final Long userId, final LocalDateTime now) {
         final boolean reversal = transaction.isReversalTransaction();
         final int type = transaction.getTransactionType().getValue();
         final boolean withdrawal = Candidate15PassbookLayout.isWithdrawalFormat(type, reversal);
@@ -394,8 +487,8 @@ public class SavingsPassbookWritePlatformService {
 
     private SavingsPassbook lockedActive(final JsonCommand command, final AppUser user) {
         assertVisible(command.getSavingsId(), user);
-        final SavingsPassbook book = this.passbookRepository.findByIdForUpdate(command.entityId())
-                .orElseThrow(() -> new GeneralPlatformDomainRuleException("error.msg.savings.passbook.not.found", "Passbook was not found."));
+        final SavingsPassbook book = this.passbookRepository.findByIdForUpdate(command.entityId()).orElseThrow(
+                () -> new GeneralPlatformDomainRuleException("error.msg.savings.passbook.not.found", "Passbook was not found."));
         if (!book.getSavingsAccountId().equals(command.getSavingsId())) {
             reject("passbook.account.mismatch", "The passbook does not belong to this savings account.");
         }

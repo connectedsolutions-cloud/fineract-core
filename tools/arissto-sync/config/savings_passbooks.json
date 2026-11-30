@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "policy": "savings-passbooks-append-only-v1",
+  "depends_on": [
+    "savings-deposits"
+  ],
+  "source": "dbo.AHO_LIBRETA",
+  "target": "credesal_savings_passbook",
+  "writer": "POST savingsaccounts/{accountId}/passbooks?command=import",
+  "native_cursor": "uninitialized",
+  "delta": "append-only; unchanged imports recover; changes fail closed"
+}

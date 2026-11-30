@@ -76,3 +76,12 @@ The dashboard reads the stored reconciliation only; it does not refresh live
 loan balances. After handover, the native Balance Cartera and Detalle de Saldos
 reports use Fineract operational data. See the project-global
 [active reporting contract](../../../../docs/ACTIVE_LOAN_REPORTING.md).
+
+The plan service selector includes testing-stage `savings-passbooks` in local
+fresh/clean and full re-sync templates. Selecting it locks its savings/client
+prerequisites. Full re-sync still requires accepted checkpoints; the template's
+presence does not bypass initial local acceptance. The user explicitly enabled
+its executable flag to allow local testing; the checkbox is selectable while
+registry status remains `testing`. The opt-in entry does not alter ordinary
+fresh/clean or full re-sync defaults. See the
+[passbook service](../migration-services/savings-passbooks/README.md).

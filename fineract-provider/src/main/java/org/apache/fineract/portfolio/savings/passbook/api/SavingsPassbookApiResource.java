@@ -16,16 +16,15 @@ import org.apache.fineract.commands.domain.CommandWrapper;
 import org.apache.fineract.commands.service.CommandWrapperBuilder;
 import org.apache.fineract.commands.service.PortfolioCommandSourceWritePlatformService;
 import org.apache.fineract.infrastructure.core.data.CommandProcessingResult;
-import org.apache.fineract.infrastructure.core.serialization.DefaultToApiJsonSerializer;
 import org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException;
+import org.apache.fineract.infrastructure.core.serialization.DefaultToApiJsonSerializer;
 import org.apache.fineract.infrastructure.security.service.PlatformSecurityContext;
 import org.apache.fineract.portfolio.savings.passbook.data.PassbookPrintPlanData;
-import org.apache.fineract.portfolio.savings.passbook.data.SavingsMovementSlipData;
 import org.apache.fineract.portfolio.savings.passbook.data.SavingsPassbookData;
 import org.apache.fineract.portfolio.savings.passbook.service.SavingsPassbookReadPlatformService;
 import org.springframework.stereotype.Component;
 
-@Path("/v1")
+@Path("/v1/savingsaccounts/{accountId}/passbooks")
 @Component
 @RequiredArgsConstructor
 public class SavingsPassbookApiResource {
@@ -36,7 +35,7 @@ public class SavingsPassbookApiResource {
     private final DefaultToApiJsonSerializer<SavingsPassbookData> toApiJsonSerializer;
 
     @GET
-    @Path("savingsaccounts/{accountId}/passbooks/template")
+    @Path("template")
     @Produces({ MediaType.APPLICATION_JSON })
     public Map<String, Object> template(@PathParam("accountId") final Long accountId) {
         this.context.authenticatedUser().validateHasReadPermission("SAVINGSPASSBOOK");
@@ -44,7 +43,6 @@ public class SavingsPassbookApiResource {
     }
 
     @GET
-    @Path("savingsaccounts/{accountId}/passbooks")
     @Produces({ MediaType.APPLICATION_JSON })
     public List<SavingsPassbookData> list(@PathParam("accountId") final Long accountId) {
         this.context.authenticatedUser().validateHasReadPermission("SAVINGSPASSBOOK");
@@ -52,7 +50,7 @@ public class SavingsPassbookApiResource {
     }
 
     @GET
-    @Path("savingsaccounts/{accountId}/passbooks/{passbookId}")
+    @Path("{passbookId}")
     @Produces({ MediaType.APPLICATION_JSON })
     public SavingsPassbookData retrieve(@PathParam("accountId") final Long accountId, @PathParam("passbookId") final Long passbookId) {
         this.context.authenticatedUser().validateHasReadPermission("SAVINGSPASSBOOK");
@@ -60,7 +58,7 @@ public class SavingsPassbookApiResource {
     }
 
     @GET
-    @Path("savingsaccounts/{accountId}/passbooks/{passbookId}/printable-transactions")
+    @Path("{passbookId}/printable-transactions")
     @Produces({ MediaType.APPLICATION_JSON })
     public PassbookPrintPlanData preview(@PathParam("accountId") final Long accountId, @PathParam("passbookId") final Long passbookId,
             @QueryParam("startPage") final Integer startPage, @QueryParam("startLine") final Integer startLine) {
@@ -68,40 +66,26 @@ public class SavingsPassbookApiResource {
         return this.readPlatformService.preview(accountId, passbookId, startPage, startLine);
     }
 
-    @GET
-    @Path("savingspassbooks")
-    @Produces({ MediaType.APPLICATION_JSON })
-    public SavingsPassbookData findByNumber(@QueryParam("passbookNumber") final String passbookNumber) {
-        this.context.authenticatedUser().validateHasReadPermission("SAVINGSPASSBOOK");
-        return this.readPlatformService.findByNumber(passbookNumber);
-    }
-
-    @GET
-    @Path("savingsaccounts/{accountId}/transactions/{transactionId}/movement-slip")
-    @Produces({ MediaType.APPLICATION_JSON })
-    public SavingsMovementSlipData movementSlip(@PathParam("accountId") final Long accountId,
-            @PathParam("transactionId") final Long transactionId) {
-        this.context.authenticatedUser().validateHasReadPermission("SAVINGSACCOUNT");
-        return this.readPlatformService.movementSlip(accountId, transactionId);
-    }
-
     @POST
-    @Path("savingsaccounts/{accountId}/passbooks")
     @Consumes({ MediaType.APPLICATION_JSON })
     @Produces({ MediaType.APPLICATION_JSON })
     public String issue(@PathParam("accountId") final Long accountId, @QueryParam("command") final String command,
             final String apiRequestBodyAsJson) {
-        final CommandWrapper wrapper = new CommandWrapperBuilder().savingsPassbookIssue(accountId)
-                .withJson(StringUtils.defaultString(apiRequestBodyAsJson)).build();
-        if (!"issue".equalsIgnoreCase(command)) {
+        final CommandWrapperBuilder builder = new CommandWrapperBuilder();
+        if ("import".equalsIgnoreCase(command)) {
+            builder.savingsPassbookImport(accountId);
+        } else if ("issue".equalsIgnoreCase(command)) {
+            builder.savingsPassbookIssue(accountId);
+        } else {
             throw new GeneralPlatformDomainRuleException("error.msg.savings.passbook.command.invalid", "Unsupported command " + command);
         }
+        final CommandWrapper wrapper = builder.withJson(StringUtils.defaultString(apiRequestBodyAsJson)).build();
         final CommandProcessingResult result = this.commandsSourceWritePlatformService.logCommandSource(wrapper);
         return this.toApiJsonSerializer.serialize(result);
     }
 
     @POST
-    @Path("savingsaccounts/{accountId}/passbooks/{passbookId}")
+    @Path("{passbookId}")
     @Consumes({ MediaType.APPLICATION_JSON })
     @Produces({ MediaType.APPLICATION_JSON })
     public String command(@PathParam("accountId") final Long accountId, @PathParam("passbookId") final Long passbookId,

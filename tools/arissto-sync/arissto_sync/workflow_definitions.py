@@ -57,6 +57,11 @@ def load_workflow(identifier: str, root: Path = WORKFLOWS_PATH) -> WorkflowDefin
         raise ValueError("Workflow services must be a non-empty list of service IDs")
     if len(services) != len(set(services)):
         raise ValueError("Workflow services must be unique")
+    opt_in = value.get("opt_in_services", [])
+    if (not isinstance(opt_in, list) or not all(isinstance(item, str) for item in opt_in)
+            or len(opt_in) != len(set(opt_in)) or not set(opt_in) <= set(services)
+            or set(opt_in) == set(services)):
+        raise ValueError("Workflow opt-in services must be a unique proper subset of offered services")
     targets = value.get("targets", ["local"])
     if (
         not isinstance(targets, list) or not targets
@@ -163,7 +168,7 @@ def load_workflow(identifier: str, root: Path = WORKFLOWS_PATH) -> WorkflowDefin
         identifier=identifier,
         version=value["version"],
         description=str(value.get("description", "")),
-        services=tuple(services),
+        services=tuple(service for service in services if service not in opt_in),
         scope_mode=scope_mode,
         stop_policy=value["stop_policy"],
         retry_policy=value["retry_policy"],
@@ -265,7 +270,8 @@ def select_workflow_services(
     requested = tuple(dict.fromkeys(requested_services))
     if not requested:
         raise ValueError("Select at least one workflow service")
-    unknown = set(requested) - set(definition.services)
+    offered = tuple(definition.document.get("services", definition.services))
+    unknown = set(requested) - set(offered)
     if unknown:
         raise ValueError(
             f"Services are not part of workflow {definition.identifier!r}: {sorted(unknown)}"
@@ -278,7 +284,7 @@ def select_workflow_services(
     def include(service_id: str) -> None:
         if service_id in selected:
             return
-        if service_id not in definition.services:
+        if service_id not in offered:
             raise ValueError(
                 f"Workflow {definition.identifier!r} does not contain dependency {service_id!r}"
             )
@@ -289,9 +295,10 @@ def select_workflow_services(
     for service_id in requested:
         include(service_id)
 
-    included = [service_id for service_id in definition.services if service_id in selected]
+    included = [service_id for service_id in offered if service_id in selected]
     document = json.loads(json.dumps(definition.document))
     document["services"] = included
+    document.pop("opt_in_services", None)
     document["selection"] = {
         "mode": "dependency-closure",
         "requested_services": list(requested),
@@ -324,6 +331,7 @@ def list_workflows(root: Path = WORKFLOWS_PATH) -> dict[str, Any]:
             "description": definition.description,
             "ready": report["ready"],
             "ordered_services": report["ordered_services"],
+            "opt_in_services": definition.document.get("opt_in_services", []),
             "blockers": report["blockers"],
             "warnings": report["warnings"],
             "targets": list(definition.targets),

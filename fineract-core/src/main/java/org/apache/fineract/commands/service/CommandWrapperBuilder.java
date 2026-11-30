@@ -1880,6 +1880,15 @@ public class CommandWrapperBuilder {
         return this;
     }
 
+    public CommandWrapperBuilder savingsPassbookImport(final Long accountId) {
+        this.actionName = "IMPORT";
+        this.entityName = "SAVINGSPASSBOOK";
+        this.savingsId = accountId;
+        this.entityId = null;
+        this.href = "/savingsaccounts/" + accountId + "/passbooks?command=import";
+        return this;
+    }
+
     public CommandWrapperBuilder savingsPassbookIssue(final Long accountId) {
         this.actionName = "ISSUE";
         this.entityName = "SAVINGSPASSBOOK";

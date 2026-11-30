@@ -21,6 +21,8 @@ class WorkflowSelectionTests(unittest.TestCase):
         report = inspect_workflow(definition)
 
         self.assertTrue(report["ready"])
+        self.assertNotIn("savings-passbooks", report["ordered_services"])
+        self.assertIn("savings-passbooks", definition.document["opt_in_services"])
         self.assertEqual(len(report["ordered_services"]), 18)
         self.assertIn("membership-share-capital", report["ordered_services"])
         self.assertIn("native-share-capital", report["ordered_services"])
@@ -29,8 +31,10 @@ class WorkflowSelectionTests(unittest.TestCase):
         self.assertEqual(report["ordered_services"][-3:], [
             "accounting-journal-entries", "native-share-yield", "cheque-history",
         ])
-        self.assertEqual(report["warnings"], [{"code": "service-unavailable", "service_id": "cheque-history",
-                                                "status": "testing", "allowed_by": "allow-executable"}])
+        self.assertEqual(report["warnings"], [
+            {"code": "service-unavailable", "service_id": "cheque-history",
+             "status": "testing", "allowed_by": "allow-executable"},
+        ])
 
     def test_native_share_selection_adds_membership_and_savings_dependencies(self):
         selected = select_workflow_services(

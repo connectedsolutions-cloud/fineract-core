@@ -159,8 +159,8 @@ function renderServicePicker(workflow) {
     const selected = included.has(service.id);
     const required = selected && !requested.has(service.id);
     return `<label class="service-option ${selected ? "selected" : ""} ${required ? "required" : ""}">
-      <input type="checkbox" value="${escapeHtml(service.id)}" ${selected ? "checked" : ""} ${required ? "disabled" : ""} />
-      <span class="check-visual">✓</span><span class="service-option-copy"><strong>${escapeHtml(service.name)}</strong><small>${required ? "Required prerequisite" : service.status !== "available" ? "Executable with readiness warning" : "Optional outcome"}</small></span>
+      <input type="checkbox" value="${escapeHtml(service.id)}" ${selected ? "checked" : ""} ${required || !service.executable ? "disabled" : ""} />
+      <span class="check-visual">✓</span><span class="service-option-copy"><strong>${escapeHtml(service.name)}</strong><small>${!service.executable ? "Testing — controlled local acceptance pending" : required ? "Required prerequisite" : service.status !== "available" ? "Executable with readiness warning" : "Optional outcome"}</small></span>
     </label>`;
   }).join("");
   document.querySelectorAll("#servicePicker input:not(:disabled)").forEach((input) => input.addEventListener("change", () => {

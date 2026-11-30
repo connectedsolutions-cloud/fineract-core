@@ -231,6 +231,37 @@
       }
     },
     {
+      "id": "savings-passbooks",
+      "name": "Savings passbooks (libretas de ahorro)",
+      "kind": "sync-block",
+      "status": "testing",
+      "executable": true,
+      "cli_block": "savings-passbooks",
+      "depends_on": [
+        "savings-deposits"
+      ],
+      "full_resync": {
+        "status": "supported",
+        "checkpoint": "accepted-reconciliation",
+        "ownership": "append-only-source-provenance; native-lifecycle-preserved",
+        "deletions": "not-supported"
+      },
+      "description": "Ready for controlled local sandbox testing. Imports optional Vista passbook metadata through migration-only API after reconciled savings accounts. Preserves exact numbers, nullable status and raw print lines; never creates money or print history. Changed imported source facts fail closed. Not promoted to production.",
+      "documentation": "migration-services/savings-passbooks/README.md",
+      "detail_documents": [
+        "migration-services/savings-passbooks/contract.md"
+      ],
+      "configuration": "config/savings_passbooks.json",
+      "commands": {
+        "inspect": "./arissto-sync inspect --block savings-passbooks --target local",
+        "plan": "./arissto-sync plan --block savings-passbooks --target local [--source-key 'AHO_LIBRETA|COMPANY|BRANCH|ID']",
+        "apply": "./arissto-sync apply --plan PLAN_ID --target local",
+        "retry": "./arissto-sync retry --run RUN_ID --failed-only --target local",
+        "reconcile": "./arissto-sync reconcile --run RUN_ID --target local",
+        "status": "./arissto-sync status --block savings-passbooks --target local"
+      }
+    },
+    {
       "id": "savings-account-parties",
       "name": "Savings account beneficiaries and authorized persons",
       "kind": "sync-block",

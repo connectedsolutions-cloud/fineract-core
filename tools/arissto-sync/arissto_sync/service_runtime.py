@@ -71,6 +71,10 @@ from .share_yield import (
 )
 from .pep import BLOCK as PEP_BLOCK, PepContract, apply_pep_plan, build_pep_plan, inspect_pep, reconcile_pep
 from .savings import BLOCK as SAVINGS_BLOCK, SavingsContract, inspect_savings
+from .savings_passbooks import (
+    BLOCK as SAVINGS_PASSBOOK_BLOCK, SavingsPassbookContract, apply_savings_passbook_plan,
+    build_savings_passbook_plan, inspect_savings_passbooks, reconcile_savings_passbooks,
+)
 from .savings_account_parties import (
     BLOCK as SAVINGS_ACCOUNT_PARTIES_BLOCK, SavingsAccountPartyContract,
     apply_savings_account_party_plan, build_savings_account_party_plan,
@@ -112,6 +116,7 @@ class ServiceRuntime:
             SHARE_YIELD_BLOCK: ShareYieldContract.load(ROOT / "config/native_share_yield.json"),
             AML_ALERT_BLOCK: AmlAlertContract.load(self.settings.aml_alert_mapping_path),
             SAVINGS_BLOCK: SavingsContract.load(self.settings.savings_mapping_path),
+            SAVINGS_PASSBOOK_BLOCK: SavingsPassbookContract.load(ROOT / "config/savings_passbooks.json"),
             SAVINGS_ACCOUNT_PARTIES_BLOCK: SavingsAccountPartyContract.load(ROOT / "config/savings_account_parties.json"),
             LOANS_BLOCK: LoanContract.load(ROOT / "config/loans.json"),
             MOBILE_COLLECTION_BLOCK: MobileCollectionContract.load(
@@ -164,6 +169,8 @@ class ServiceRuntime:
             return inspect_share_yields(self.settings, contract)
         if block == SAVINGS_BLOCK:
             return inspect_savings(self.settings, contract)
+        if block == SAVINGS_PASSBOOK_BLOCK:
+            return inspect_savings_passbooks(self.settings, contract)
         if block == SAVINGS_ACCOUNT_PARTIES_BLOCK:
             return inspect_savings_account_parties(self.settings, contract)
         if block == AML_ALERT_BLOCK:
@@ -232,6 +239,8 @@ class ServiceRuntime:
                 self.settings, self.state, contract, None, False,
                 source_boundary=self.run_mode != "full-resync",
             )
+        if block == SAVINGS_PASSBOOK_BLOCK:
+            return build_savings_passbook_plan(self.settings, self.state, contract, None, source_boundary=self.run_mode != "full-resync")
         if block == SAVINGS_ACCOUNT_PARTIES_BLOCK:
             return build_savings_account_party_plan(self.settings, self.state, contract, None)
         if block == AML_ALERT_BLOCK:
@@ -282,6 +291,8 @@ class ServiceRuntime:
             return apply_aml_alert_plan(self.settings, self.state, contract, plan_id, production_confirmation)
         if block == SAVINGS_BLOCK:
             return apply_savings_plan(self.settings, self.state, contract, plan_id, production_confirmation)
+        if block == SAVINGS_PASSBOOK_BLOCK:
+            return apply_savings_passbook_plan(self.settings, self.state, contract, plan_id, production_confirmation)
         if block == SAVINGS_ACCOUNT_PARTIES_BLOCK:
             return apply_savings_account_party_plan(self.settings, self.state, contract, plan_id, production_confirmation)
         if block == NATIVE_SHARES_BLOCK:
@@ -330,6 +341,8 @@ class ServiceRuntime:
             return reconcile_aml_alerts(self.settings, self.state, contract, run_id)
         if block == SAVINGS_BLOCK:
             return reconcile_savings(self.settings, self.state, contract, run_id)
+        if block == SAVINGS_PASSBOOK_BLOCK:
+            return reconcile_savings_passbooks(self.settings, self.state, contract, run_id)
         if block == SAVINGS_ACCOUNT_PARTIES_BLOCK:
             return reconcile_savings_account_parties(self.settings, self.state, contract, run_id)
         if block == NATIVE_SHARES_BLOCK:
@@ -425,6 +438,7 @@ class ServiceRuntime:
         apply_functions = {
             AML_ALERT_BLOCK: apply_aml_alert_plan,
             SAVINGS_BLOCK: apply_savings_plan,
+            SAVINGS_PASSBOOK_BLOCK: apply_savings_passbook_plan,
             SAVINGS_ACCOUNT_PARTIES_BLOCK: apply_savings_account_party_plan,
             NATIVE_SHARES_BLOCK: apply_native_share_plan,
             SHARE_YIELD_BLOCK: apply_share_yield_plan,

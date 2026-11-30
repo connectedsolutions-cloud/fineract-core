@@ -185,7 +185,7 @@ remain available across fresh/clean runs; only operational cycle state is remove
   existence does not enable the production timer; deployment promotion remains
   a separate reviewed operation.
 
-- `local-full-sync`: 18 registry services in one dependency-complete local
+- `local-full-sync`: 18 default registry services plus opt-in savings passbooks in one dependency-complete local
   fresh/clean workflow, including historical delinquency transitions after loans
   and testing-stage cheque history after accounting and product transactions.
   Accounting journal entries run immediately before native share yield.
@@ -193,11 +193,11 @@ remain available across fresh/clean runs; only operational cycle state is remove
   source-through date; the engine derives the first Fineract-owned date as the
   following day. Operators may supply a source period to narrow a test. This is
   the dashboard default for a fresh run.
-- `local-full-resync`: all 16 registry services in one checkpointed
-  local delta workflow. It requires the current open cycle and one accepted
+- `local-full-resync`: 16 default services plus opt-in testing-stage savings passbooks
+  in one checkpointed local delta workflow. It requires the current open cycle and one accepted
   reconciliation checkpoint per selected service, preserves the sandbox target,
   skips unchanged source hashes, and does not infer deletions.
-- `carry-forward-rebuild`: 18 services in a new sandbox cycle, including
+- `carry-forward-rebuild`: 18 default services plus opt-in savings passbooks in a new sandbox cycle, including
   historical delinquency transitions after reconciled loans and testing-stage
   cheque history after accounting and product transactions;
   the historical risk service retains its separate CLI and is not part of
@@ -249,3 +249,16 @@ in addition to the block-level plan/run state:
 no cycle is supplied, across preserved cycle databases. This makes it
 possible to distinguish newly introduced, recurring, and no-longer-observed
 failures without retaining source payloads.
+
+## Testing-stage savings passbooks
+
+The local full fresh/clean, membership, carry-forward and full re-sync templates
+include `savings-passbooks` after `savings-deposits`. It remains `testing` and is
+explicitly enabled as executable by the user for controlled local testing before
+canary acceptance. `opt_in_services` exposes it without selecting it in a default
+full-block run. The dashboard entry is selectable; explicit CLI selection carries
+the local `allow-executable` testing warning. Selecting it adds clients and savings,
+without adding loans. Live readiness and reviewed-plan approval still apply.
+Full re-sync requires its accepted initial checkpoint and supports only new
+booklet identities or unchanged import facts; conflicting changes quarantine.
+Production templates exclude it. See the [service contract](../migration-services/savings-passbooks/contract.md).

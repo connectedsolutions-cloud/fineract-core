@@ -153,6 +153,10 @@ from .orchestration import (
 from .service_registry import service_report
 from .retention import APPLY_CONFIRMATION, apply_retention, retention_plan
 from .savings import BLOCK as SAVINGS_BLOCK, SavingsContract, inspect_savings
+from .savings_passbooks import (
+    BLOCK as SAVINGS_PASSBOOK_BLOCK, SavingsPassbookContract, apply_savings_passbook_plan,
+    build_savings_passbook_plan, inspect_savings_passbooks, reconcile_savings_passbooks,
+)
 from .savings_account_parties import (
     BLOCK as SAVINGS_ACCOUNT_PARTIES_BLOCK,
     SavingsAccountPartyContract,
@@ -458,7 +462,7 @@ def parser() -> argparse.ArgumentParser:
             block_choices = (
                 "clients", PEP_BLOCK, FAMILY_REFERENCES_BLOCK, PERSONAL_FAMILY_REFERENCES_BLOCK, EMPLOYEE_BLOCK,
                 CLIENT_STAFF_ASSIGNMENT_BLOCK,
-                MEMBERSHIP_BLOCK, AML_ALERT_BLOCK, SAVINGS_BLOCK, SAVINGS_ACCOUNT_PARTIES_BLOCK, LOANS_BLOCK, MOBILE_COLLECTION_BLOCK,
+                MEMBERSHIP_BLOCK, AML_ALERT_BLOCK, SAVINGS_BLOCK, SAVINGS_PASSBOOK_BLOCK, SAVINGS_ACCOUNT_PARTIES_BLOCK, LOANS_BLOCK, MOBILE_COLLECTION_BLOCK,
                 NATIVE_SHARES_BLOCK, SHARE_YIELD_BLOCK, DTE_HISTORY_BLOCK,
             )
             if name in {"inspect", "plan"}:
@@ -508,7 +512,7 @@ def parser() -> argparse.ArgumentParser:
                          CLIENT_STAFF_ASSIGNMENT_BLOCK,
                          MEMBERSHIP_BLOCK, SAVINGS_BLOCK, AML_ALERT_BLOCK, LOANS_BLOCK, MOBILE_COLLECTION_BLOCK,
                          NATIVE_SHARES_BLOCK, SHARE_YIELD_BLOCK, DTE_HISTORY_BLOCK, ACCOUNTING_BLOCK,
-                         SAVINGS_ACCOUNT_PARTIES_BLOCK),
+                         SAVINGS_ACCOUNT_PARTIES_BLOCK, SAVINGS_PASSBOOK_BLOCK),
             )
     apply = commands.add_parser("apply")
     apply.add_argument("--target", choices=("local", "prod"), required=True)
@@ -1060,6 +1064,7 @@ def main(argv=None) -> int:
         share_yield_contract = ShareYieldContract.load(ROOT / "config/native_share_yield.json")
         aml_alert_contract = AmlAlertContract.load(settings.aml_alert_mapping_path)
         savings_contract = SavingsContract.load(settings.savings_mapping_path)
+        savings_passbook_contract = SavingsPassbookContract.load(ROOT / "config/savings_passbooks.json")
         savings_account_party_contract = SavingsAccountPartyContract.load(ROOT / "config/savings_account_parties.json")
         loan_contract = LoanContract.load(ROOT / "config/loans.json")
         mobile_collection_contract = MobileCollectionContract.load(settings.mobile_collection_mapping_path)
@@ -1178,6 +1183,7 @@ def main(argv=None) -> int:
                         else dte_history_contract if args.block == DTE_HISTORY_BLOCK
                         else native_share_contract if args.block == NATIVE_SHARES_BLOCK
                         else share_yield_contract if args.block == SHARE_YIELD_BLOCK
+                        else savings_passbook_contract if args.block == SAVINGS_PASSBOOK_BLOCK
                         else savings_account_party_contract if args.block == SAVINGS_ACCOUNT_PARTIES_BLOCK
                         else savings_contract if args.block == SAVINGS_BLOCK
                         else aml_alert_contract if args.block == AML_ALERT_BLOCK
@@ -1193,6 +1199,7 @@ def main(argv=None) -> int:
                       else inspect_native_shares(settings, contract, args.source_key)
                       if args.block == NATIVE_SHARES_BLOCK
                       else inspect_share_yields(settings, contract) if args.block == SHARE_YIELD_BLOCK
+                      else inspect_savings_passbooks(settings, contract) if args.block == SAVINGS_PASSBOOK_BLOCK
                       else inspect_savings_account_parties(settings, contract)
                       if args.block == SAVINGS_ACCOUNT_PARTIES_BLOCK
                       else inspect_savings(settings, contract) if args.block == SAVINGS_BLOCK
@@ -1256,6 +1263,10 @@ def main(argv=None) -> int:
                 plan_id, document = build_savings_plan(
                     settings, state, savings_contract, args.source_key, args.repair_existing_drift
                 )
+            elif args.block == SAVINGS_PASSBOOK_BLOCK:
+                plan_id, document = build_savings_passbook_plan(
+                    settings, state, savings_passbook_contract, args.source_key
+                )
             elif args.block == SAVINGS_ACCOUNT_PARTIES_BLOCK:
                 plan_id, document = build_savings_account_party_plan(
                     settings, state, savings_account_party_contract, args.source_key
@@ -1316,6 +1327,10 @@ def main(argv=None) -> int:
             elif plan["block"] == SAVINGS_BLOCK:
                 run_id, counts = apply_savings_plan(
                     settings, state, savings_contract, args.plan, args.confirm_production
+                )
+            elif plan["block"] == SAVINGS_PASSBOOK_BLOCK:
+                run_id, counts = apply_savings_passbook_plan(
+                    settings, state, savings_passbook_contract, args.plan, args.confirm_production
                 )
             elif plan["block"] == SAVINGS_ACCOUNT_PARTIES_BLOCK:
                 run_id, counts = apply_savings_account_party_plan(
@@ -1392,6 +1407,10 @@ def main(argv=None) -> int:
                 result = reconcile_savings(settings, state, savings_contract, args.run)
                 state.record_reconciliation(args.run, result)
                 emit(result)
+            elif run["block"] == SAVINGS_PASSBOOK_BLOCK:
+                result = reconcile_savings_passbooks(settings, state, savings_passbook_contract, args.run)
+                state.record_reconciliation(args.run, result)
+                emit(result)
             elif run["block"] == SAVINGS_ACCOUNT_PARTIES_BLOCK:
                 result = reconcile_savings_account_parties(settings, state, savings_account_party_contract, args.run)
                 state.record_reconciliation(args.run, result)
@@ -1459,6 +1478,10 @@ def main(argv=None) -> int:
             elif previous["block"] == SAVINGS_BLOCK:
                 run_id, counts = apply_savings_plan(
                     settings, state, savings_contract, previous["plan_id"], args.confirm_production, keys
+                )
+            elif previous["block"] == SAVINGS_PASSBOOK_BLOCK:
+                run_id, counts = apply_savings_passbook_plan(
+                    settings, state, savings_passbook_contract, previous["plan_id"], args.confirm_production, keys
                 )
             elif previous["block"] == SAVINGS_ACCOUNT_PARTIES_BLOCK:
                 run_id, counts = apply_savings_account_party_plan(

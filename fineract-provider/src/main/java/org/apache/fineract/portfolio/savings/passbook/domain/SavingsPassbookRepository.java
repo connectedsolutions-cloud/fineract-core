@@ -14,6 +14,8 @@ public interface SavingsPassbookRepository extends JpaRepository<SavingsPassbook
 
     Optional<SavingsPassbook> findByPassbookNumber(String passbookNumber);
 
+    Optional<SavingsPassbook> findBySourceExternalId(String sourceExternalId);
+
     Optional<SavingsPassbook> findBySavingsAccountIdAndStatusEnum(Long savingsAccountId, Integer statusEnum);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

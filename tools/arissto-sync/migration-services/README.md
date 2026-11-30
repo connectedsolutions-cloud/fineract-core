@@ -166,3 +166,7 @@ so later changes do not accidentally reintroduce N+1 calls.
 
 The service ID must remain stable because plans and operational documentation
 may refer to it.
+
+The testing-stage [Savings passbooks](savings-passbooks/README.md) service imports
+optional physical booklet metadata after reconciled savings, through a restricted
+API. It is selectable in local acceptance templates; production is not promoted.

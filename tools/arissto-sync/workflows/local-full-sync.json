@@ -13,6 +13,7 @@
     "loans",
     "delinquency-history",
     "savings-deposits",
+    "savings-passbooks",
     "savings-account-parties",
     "native-share-capital",
     "aml-alerts",
@@ -22,6 +23,7 @@
     "native-share-yield",
     "cheque-history"
   ],
+  "opt_in_services": ["savings-passbooks"],
   "ordering": "registry-topological",
   "scope": {
     "mode": "full-block"

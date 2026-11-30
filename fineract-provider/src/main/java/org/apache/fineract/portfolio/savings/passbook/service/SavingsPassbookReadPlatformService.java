@@ -12,10 +12,10 @@ import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException;
 import org.apache.fineract.infrastructure.security.service.PlatformSecurityContext;
+import org.apache.fineract.portfolio.accountdetails.domain.AccountType;
 import org.apache.fineract.portfolio.note.domain.Note;
 import org.apache.fineract.portfolio.note.domain.NoteRepository;
 import org.apache.fineract.portfolio.paymentdetail.domain.PaymentDetail;
-import org.apache.fineract.portfolio.accountdetails.domain.AccountType;
 import org.apache.fineract.portfolio.savings.DepositAccountType;
 import org.apache.fineract.portfolio.savings.domain.SavingsAccount;
 import org.apache.fineract.portfolio.savings.domain.SavingsAccountRepository;
@@ -24,9 +24,9 @@ import org.apache.fineract.portfolio.savings.domain.SavingsAccountTransactionRep
 import org.apache.fineract.portfolio.savings.exception.SavingsAccountNotFoundException;
 import org.apache.fineract.portfolio.savings.passbook.Candidate15PassbookLayout;
 import org.apache.fineract.portfolio.savings.passbook.Candidate15PassbookLayout.PassbookPrintRejectedException;
+import org.apache.fineract.portfolio.savings.passbook.SavingsMovementSlipRules;
 import org.apache.fineract.portfolio.savings.passbook.SavingsPassbookEventType;
 import org.apache.fineract.portfolio.savings.passbook.SavingsPassbookStatus;
-import org.apache.fineract.portfolio.savings.passbook.SavingsMovementSlipRules;
 import org.apache.fineract.portfolio.savings.passbook.SpanishCurrencyWords;
 import org.apache.fineract.portfolio.savings.passbook.data.PassbookPrintPlanData;
 import org.apache.fineract.portfolio.savings.passbook.data.SavingsMovementSlipData;
@@ -71,9 +71,10 @@ public class SavingsPassbookReadPlatformService {
         final boolean enabled = account.savingsProduct() != null && account.savingsProduct().isPassbookEnabled();
         final Map<String, Object> data = new HashMap<>();
         data.put("passbookEnabled", enabled);
-        data.put("eligible", enabled && account.getClient() != null && account.isActive()
-                && account.getAccountType() == AccountType.INDIVIDUAL
-                && Integer.valueOf(DepositAccountType.SAVINGS_DEPOSIT.getValue()).equals(account.getDepositType()));
+        data.put("importPolicy", "savings-passbooks-append-only-v1");
+        data.put("eligible",
+                enabled && account.getClient() != null && account.isActive() && account.getAccountType() == AccountType.INDIVIDUAL
+                        && Integer.valueOf(DepositAccountType.SAVINGS_DEPOSIT.getValue()).equals(account.getDepositType()));
         data.put("layoutProfileVersion", Candidate15PassbookLayout.PROFILE);
         data.put("linesPerPage", Candidate15PassbookLayout.LINES_PER_PAGE);
         data.put("statuses", List.of("INACTIVE", "LOST", "DAMAGED", "CANCELLED", "REPLACED", "FULL"));
@@ -93,8 +94,8 @@ public class SavingsPassbookReadPlatformService {
 
     @Transactional(readOnly = true)
     public SavingsPassbookData findByNumber(final String passbookNumber) {
-        final SavingsPassbook book = this.passbookRepository.findByPassbookNumber(passbookNumber)
-                .orElseThrow(() -> new GeneralPlatformDomainRuleException("error.msg.savings.passbook.not.found", "Passbook was not found."));
+        final SavingsPassbook book = this.passbookRepository.findByPassbookNumber(passbookNumber).orElseThrow(
+                () -> new GeneralPlatformDomainRuleException("error.msg.savings.passbook.not.found", "Passbook was not found."));
         visibleAccount(book.getSavingsAccountId());
         return toData(book, true);
     }
@@ -126,8 +127,8 @@ public class SavingsPassbookReadPlatformService {
             nextLine = advanced[1];
         }
         return new PassbookPrintPlanData(Candidate15PassbookLayout.HEADER_BLANK_ROWS, page, line, nextPage, nextLine,
-                book.getLayoutProfileVersion() == null ? Candidate15PassbookLayout.PROFILE : book.getLayoutProfileVersion(), book.getVersion(),
-                book.cursorInitialized(), rows);
+                book.getLayoutProfileVersion() == null ? Candidate15PassbookLayout.PROFILE : book.getLayoutProfileVersion(),
+                book.getVersion(), book.cursorInitialized(), rows);
     }
 
     @Transactional(readOnly = true)
@@ -156,8 +157,8 @@ public class SavingsPassbookReadPlatformService {
         final boolean accountOwner = partyPresent && "CLIENT".equals(party.getPartyType());
         return new SavingsMovementSlipData(transaction.getId(), account.getAccountNumber(), account.getClient().getDisplayName(),
                 account.savingsProduct() == null ? null : account.savingsProduct().getName(), officeName, username,
-                TRANSACTION_DATE.format(transaction.getTransactionDate()),
-                GENERATED.format(LocalDateTime.now(EL_SALVADOR)), amount, SpanishCurrencyWords.dollars(amount), previous, running,
+                TRANSACTION_DATE.format(transaction.getTransactionDate()), GENERATED.format(LocalDateTime.now(EL_SALVADOR)), amount,
+                SpanishCurrencyWords.dollars(amount), previous, running,
                 payment == null ? null : StringUtils.trimToNull(payment.getReceiptNumber()), checkNumber,
                 payment == null || payment.getPaymentType() == null ? null : payment.getPaymentType().getName(), note, withdrawal,
                 accountOwner, party == null ? null : party.getDisplayName(), party == null ? null : party.getIdentification(),

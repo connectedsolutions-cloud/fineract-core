@@ -15,6 +15,20 @@ public final class SavingsPassbookCommandHandlers {
 
     @Service
     @RequiredArgsConstructor
+    @CommandType(entity = "SAVINGSPASSBOOK", action = "IMPORT")
+    static class Import implements NewCommandSourceHandler {
+
+        private final SavingsPassbookWritePlatformService service;
+
+        @Transactional
+        @Override
+        public CommandProcessingResult processCommand(final JsonCommand command) {
+            return this.service.importPassbook(command);
+        }
+    }
+
+    @Service
+    @RequiredArgsConstructor
     @CommandType(entity = "SAVINGSPASSBOOK", action = "ISSUE")
     static class Issue implements NewCommandSourceHandler {
 

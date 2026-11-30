@@ -18,6 +18,7 @@
     "membership-share-capital",
     "loans",
     "savings-deposits",
+    "savings-passbooks",
     "savings-account-parties",
     "native-share-capital",
     "aml-alerts",
@@ -26,6 +27,7 @@
     "accounting-journal-entries",
     "native-share-yield"
   ],
+  "opt_in_services": ["savings-passbooks"],
   "ordering": "registry-topological",
   "scope": {
     "mode": "full-block"
@@ -102,5 +104,5 @@
       ]
     }
   },
-  "unavailable_services": "reject"
+  "unavailable_services": "allow-executable"
 }

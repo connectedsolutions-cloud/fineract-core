@@ -316,5 +316,21 @@ class DashboardStoreTest(unittest.TestCase):
                 Store(root).cycle("missing")
 
 
+
+
+class PassbookPickerTest(unittest.TestCase):
+    def test_executable_testing_passbooks_are_visible_without_changing_defaults(self):
+        from arissto_sync.workflow_definitions import list_workflows
+        launcher = Launcher(FakeStore())
+        with patch.object(launcher, "_run", return_value=list_workflows()):
+            options = launcher.options()
+        for name in ("local-full-sync", "local-full-resync"):
+            workflow = next(w for w in options["workflows"] if w["id"] == name)
+            self.assertTrue(workflow["ready"])
+            book = next(s for s in workflow["services"] if s["id"] == "savings-passbooks")
+            self.assertEqual(book["status"], "testing")
+            self.assertTrue(book["executable"])
+
+
 if __name__ == "__main__":
     unittest.main()

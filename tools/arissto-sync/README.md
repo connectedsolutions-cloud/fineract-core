@@ -173,7 +173,10 @@ these modes.
 
 Local full re-sync is defined by `local-full-resync`. It preserves the current
 sandbox target, reuses the open cycle's mappings, scans source hashes, and
-applies only new or changed records across all 16 registry-available services.
+applies only reviewed deltas across the 16 registry-available services plus
+local testing-stage [savings passbooks](migration-services/savings-passbooks/README.md).
+Passbooks support new identities and unchanged recovery; changed imported facts
+quarantine without overwriting native lifecycle/print state.
 Every selected service requires an accepted reconciliation checkpoint in that
 cycle. Source absence never authorizes deletion, and unsupported target drift
 fails closed.

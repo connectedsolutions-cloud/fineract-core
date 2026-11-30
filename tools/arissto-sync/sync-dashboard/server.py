@@ -468,7 +468,9 @@ class Launcher:
                     "status": catalog[service_id].get("status"),
                     "executable": catalog[service_id].get("executable", False),
                 }
-                for service_id in workflow.get("ordered_services", [])
+                for service_id in dict.fromkeys([
+                    *workflow.get("ordered_services", []), *workflow.get("opt_in_services", []),
+                ])
             ]
         cycles = self.store.cycles()
         local_date = datetime.now(ZoneInfo("America/El_Salvador")).date().isoformat()
