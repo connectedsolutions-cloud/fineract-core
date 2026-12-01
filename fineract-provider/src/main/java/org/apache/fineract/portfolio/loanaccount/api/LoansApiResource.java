@@ -128,6 +128,7 @@ import org.apache.fineract.portfolio.loanaccount.data.CollectionData;
 import org.apache.fineract.portfolio.loanaccount.data.DisbursementData;
 import org.apache.fineract.portfolio.loanaccount.data.GlimRepaymentTemplate;
 import org.apache.fineract.portfolio.loanaccount.data.LoanAccountData;
+import org.apache.fineract.portfolio.loanaccount.data.LoanAccountStatusHistoryData;
 import org.apache.fineract.portfolio.loanaccount.data.LoanApprovalData;
 import org.apache.fineract.portfolio.loanaccount.data.LoanApprovedAmountHistoryData;
 import org.apache.fineract.portfolio.loanaccount.data.LoanChargeData;
@@ -140,6 +141,7 @@ import org.apache.fineract.portfolio.loanaccount.data.LoanTransactionData;
 import org.apache.fineract.portfolio.loanaccount.data.PaidInAdvanceData;
 import org.apache.fineract.portfolio.loanaccount.data.RepaymentScheduleRelatedLoanData;
 import org.apache.fineract.portfolio.loanaccount.data.RepaymentScheduledItemData;
+import org.apache.fineract.portfolio.loanaccount.domain.LoanAccountStatusHistoryRepository;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanApprovedAmountHistoryRepository;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanBuyDownFeeCalculationType;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanBuyDownFeeIncomeType;
@@ -147,8 +149,6 @@ import org.apache.fineract.portfolio.loanaccount.domain.LoanBuyDownFeeStrategy;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanCapitalizedIncomeCalculationType;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanCapitalizedIncomeStrategy;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanCapitalizedIncomeType;
-import org.apache.fineract.portfolio.loanaccount.data.LoanAccountStatusHistoryData;
-import org.apache.fineract.portfolio.loanaccount.domain.LoanAccountStatusHistoryRepository;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanFreezeHistoryRepository;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanRepositoryWrapper;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanStatus;
@@ -271,8 +271,8 @@ public class LoansApiResource {
             LoanProductConstants.RATES_PARAM_NAME, LoanApiConstants.MULTIDISBURSE_DETAILS_PARAMNAME,
             LoanApiConstants.EMI_AMOUNT_VARIATIONS_PARAMNAME, LoanApiConstants.COLLECTION_PARAMNAME,
             LoanApiConstants.INTEREST_RECOGNITION_ON_DISBURSEMENT_DATE, LoanApiConstants.daysInYearCustomStrategyParameterName,
-            "readyForComite", "isFrozen", "frozenOn", "freezeReason", "isBlocked", "blockedOn", "blockReason", "isRestricted",
-            "restrictedOn", "restrictionReason", "accountControlStatus"));
+            "readyForComite", "committeeFundingReadiness", "isFrozen", "frozenOn", "freezeReason", "isBlocked", "blockedOn", "blockReason",
+            "isRestricted", "restrictedOn", "restrictionReason", "accountControlStatus"));
 
     private static final Set<String> REPAYMENT_SCHEDULED_DATA_PARAMETERS = new HashSet<>(
             Arrays.asList("id", "clientId", "clientName", "amountToBeRepaid", "status"));
@@ -555,7 +555,9 @@ public class LoansApiResource {
                 .externalId(externalId).offset(offset).limit(limit).orderBy(orderBy).status(status).clientId(clientId)
                 .currentOfficeId(currentOfficeId).build();
 
-        final Page<LoanAccountData> loanBasicDetails = this.loanReadPlatformService.retrieveAll(searchParameters);
+        final String fundingReadiness = uriInfo.getQueryParameters().getFirst("committeeFundingReadiness");
+        final Page<LoanAccountData> loanBasicDetails = fundingReadiness == null ? this.loanReadPlatformService.retrieveAll(searchParameters)
+                : this.loanReadPlatformService.retrieveAll(searchParameters, fundingReadiness);
         final Set<String> associationParameters = ApiParameterHelper.extractAssociationsForResponseIfProvided(uriInfo.getQueryParameters());
         if (associationParameters.contains(DataTableApiConstant.summaryAssociateParamName)) {
 
@@ -858,8 +860,7 @@ public class LoansApiResource {
     public String getLoanAccountStatusHistory(@PathParam("loanId") @Parameter(description = "loanId", required = true) final Long loanId) {
         context.authenticatedUser().validateHasReadPermission(RESOURCE_NAME_FOR_PERMISSIONS);
         final var loan = loanRepositoryWrapper.findOneWithNotFoundDetection(loanId);
-        if (loan.isRestricted()
-                && context.authenticatedUser().hasNotPermissionForAnyOf("ALL_FUNCTIONS", "READ_RESTRICTED_LOAN")) {
+        if (loan.isRestricted() && context.authenticatedUser().hasNotPermissionForAnyOf("ALL_FUNCTIONS", "READ_RESTRICTED_LOAN")) {
             throw new org.apache.fineract.portfolio.loanaccount.exception.LoanNotFoundException(loanId);
         }
         final List<LoanAccountStatusHistoryData> history = loanAccountStatusHistoryRepository.findDataByLoanId(loanId);
@@ -1507,6 +1508,8 @@ public class LoansApiResource {
             commandRequest = builder.undoLoanApplicationApproval(resolvedLoanId).build();
         } else if (CommandParameterUtil.is(commandParam, "undodisbursal")) {
             commandRequest = builder.undoLoanApplicationDisbursal(resolvedLoanId).build();
+        } else if (CommandParameterUtil.is(commandParam, "reverseCommitteeFunding")) {
+            commandRequest = builder.reverseCommitteeFunding(resolvedLoanId).build();
         } else if (CommandParameterUtil.is(commandParam, "sourceExactUndoDisbursal")) {
             commandRequest = builder.sourceExactUndoLoanApplicationDisbursal(resolvedLoanId).build();
         } else if (CommandParameterUtil.is(commandParam, "undolastdisbursal")) {

@@ -68,6 +68,11 @@ public final class RefinancingJournalContext implements AutoCloseable {
         return c != null && !c.reversing && c.successorId.equals(loanId);
     }
 
+    public static boolean isReversingLoan(Long loanId) {
+        RefinancingJournalContext c = CURRENT.get();
+        return c != null && c.reversing && c.loanIds.contains(loanId);
+    }
+
     public static boolean suppress(Long transactionId) {
         RefinancingJournalContext c = CURRENT.get();
         return c != null && c.reversing && c.transactionTypes.containsKey(transactionId);

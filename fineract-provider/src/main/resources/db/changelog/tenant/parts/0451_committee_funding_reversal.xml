@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+ <changeSet id="0451-committee-funding-reversal-provenance" author="credesal" dbms="postgresql">
+  <sql splitStatements="true"><![CDATA[
+CREATE TABLE m_loan_committee_funding (
+ id BIGSERIAL PRIMARY KEY, version BIGINT NOT NULL DEFAULT 0,
+ loan_id BIGINT NOT NULL REFERENCES m_loan(id), office_id BIGINT NOT NULL REFERENCES m_office(id), session_id BIGINT NOT NULL REFERENCES m_sesiones_comite(id),
+ schedule_before TEXT NOT NULL, schedule_after TEXT NOT NULL, operation_date DATE NOT NULL, ready_date DATE, currency_code VARCHAR(3) NOT NULL, amount NUMERIC(19,6) NOT NULL CHECK(amount>=0),
+ readiness VARCHAR(30) NOT NULL CHECK(readiness IN ('PREPARED','READY_AT_CASHIER','REVERSED')),
+ reversed BOOLEAN NOT NULL DEFAULT FALSE, reversal_date DATE, external_id VARCHAR(100) UNIQUE,
+ destination VARCHAR(10) CHECK(destination IN ('VAULT','BANK')), receipt_reference VARCHAR(100), bank_reference VARCHAR(100),
+ funding_movement_id BIGINT REFERENCES m_treasury_movement(id), funding_transaction_id VARCHAR(50), funding_ref_num VARCHAR(20), funding_date DATE,
+ destination_bank_id BIGINT REFERENCES m_treasury_bank_account(id), bank_movement_id BIGINT REFERENCES m_treasury_movement(id), voucher_id BIGINT REFERENCES credesal_gl_voucher(id),
+ created_by BIGINT REFERENCES m_appuser(id), reversed_by BIGINT REFERENCES m_appuser(id), note VARCHAR(1000)
+);
+CREATE UNIQUE INDEX uq_committee_funding_active_loan ON m_loan_committee_funding(loan_id) WHERE reversed=FALSE;
+CREATE INDEX ix_committee_funding_loan ON m_loan_committee_funding(loan_id,id);
+CREATE TABLE m_loan_committee_funding_transaction (
+ operation_id BIGINT NOT NULL REFERENCES m_loan_committee_funding(id),
+ transaction_id BIGINT NOT NULL REFERENCES m_loan_transaction(id), PRIMARY KEY(operation_id,transaction_id)
+);
+CREATE TABLE m_loan_committee_funding_entry (
+ operation_id BIGINT NOT NULL REFERENCES m_loan_committee_funding(id),
+ journal_entry_id BIGINT NOT NULL REFERENCES acc_gl_journal_entry(id),
+ stage VARCHAR(20) NOT NULL CHECK(stage IN ('PREPARATION','CLEARING','CUSTODY')),
+ amount NUMERIC(19,6) NOT NULL CHECK(amount>0), whole_line BOOLEAN NOT NULL,
+ reversal_journal_entry_id BIGINT REFERENCES acc_gl_journal_entry(id),
+ PRIMARY KEY(operation_id,journal_entry_id,stage)
+);
+INSERT INTO m_permission(grouping,code,entity_name,action_name,can_maker_checker)
+ VALUES ('loan','REVERSECOMMITTEEFUNDING_LOAN','LOAN','REVERSECOMMITTEEFUNDING',TRUE)
+ ON CONFLICT (code) DO NOTHING;
+  ]]></sql>
+ </changeSet>
+</databaseChangeLog>

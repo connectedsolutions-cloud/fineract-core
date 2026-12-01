@@ -56,6 +56,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.fineract.accounting.cutoff.AccountingCutoffMigrationValidationService;
+import org.apache.fineract.accounting.journalentry.service.LoanDisbursalReversalContext;
 import org.apache.fineract.accounting.journalentry.service.RefinancingJournalContext;
 import org.apache.fineract.cob.exceptions.AccountLockCannotBeOverruledException;
 import org.apache.fineract.cob.service.LoanAccountLockService;
@@ -300,6 +301,7 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
     private final LoanJournalEntryPoster journalEntryPoster;
     private final LoanRefinancingSurplusService refinancingSurplusService;
     private final LoanRefinancingOperationService refinancingOperationService;
+    private final LoanDisbursalReversalService disbursalReversalService;
     private final LoanAdjustmentService loanAdjustmentService;
     private final LoanMapper loanMapper;
     private final LoanTransactionProcessingService loanTransactionProcessingService;
@@ -353,6 +355,9 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
     private CommandProcessingResult disburseLoanInternal(final Long loanId, final JsonCommand command, final Boolean isAccountTransfer,
             final Boolean isWithoutAutoPayment, final boolean sourceExactTopup) {
         Loan loan = loanAssembler.assembleFrom(loanId);
+        if (!sourceExactTopup) {
+            disbursalReversalService.assertNativeFundingAvailable(loan);
+        }
         if (sourceExactTopup || !loan.isTopup()) {
             return performDisbursement(loanId, command, isAccountTransfer, isWithoutAutoPayment, sourceExactTopup);
         }
@@ -728,7 +733,18 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
     }
 
     private void createNote(Loan loan, JsonCommand command, Map<String, Object> changes) {
-        final String noteText = command.stringValueOfParameterNamed("note");
+        String noteText = command.stringValueOfParameterNamed("note");
+        var reversal = LoanDisbursalReversalContext.current();
+        if (reversal != null && reversal.appliesTo(loan.getId())) {
+            changes.put("reversalDate", reversal.date().toString());
+            String recoveryReference = command.stringValueOfParameterNamed("recoveryReference");
+            if (StringUtils.isNotBlank(recoveryReference)) {
+                changes.put("recoveryReference", recoveryReference);
+            }
+            // Keep the operator note within its existing 1000-character column; store evidence separately.
+            this.noteRepository.save(Note.loanNote(loan, "Reversal date: " + reversal.date()
+                    + (StringUtils.isNotBlank(recoveryReference) ? "; funds recovered reference: " + recoveryReference : "")));
+        }
         if (StringUtils.isNotBlank(noteText)) {
             changes.put("note", noteText);
             final Note note = Note.loanNote(loan, noteText);
@@ -1057,9 +1073,16 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
     public CommandProcessingResult undoLoanDisbursal(final Long loanId, final JsonCommand command) {
         Loan successor = loanAssembler.assembleFrom(loanId);
         if (!successor.isTopup()) {
-            return performUndoLoanDisbursal(loanId, command);
+            try (var reversal = disbursalReversalService.prepare(successor, command, false)) {
+                CommandProcessingResult result = performUndoLoanDisbursal(loanId, command);
+                disbursalReversalService.finish(successor);
+                return result;
+            }
         }
         LocalDate date = command.localDateValueOfParameterNamed("transactionDate");
+        if (date == null) {
+            date = DateUtils.getBusinessLocalDate();
+        }
         String reason = command.stringValueOfParameterNamed("note");
         if (date == null || reason == null || reason.isBlank() || reason.length() > 1000) {
             throw new GeneralPlatformDomainRuleException("error.msg.loan.refinancing.reversal.reason.required",
@@ -1070,11 +1093,14 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
             return new CommandProcessingResultBuilder().withLoanId(loanId).withEntityId(loanId).with(Map.of("alreadyReversed", true))
                     .build();
         }
-        try (var accounting = RefinancingJournalContext.reverse(loanId, refinancingOperationService.operationLoanIds(successor),
-                operation.getTransactionIds(), date); var undo = RefinancingUndoContext.open(loanId)) {
+        try (var reversal = disbursalReversalService.prepare(successor, command, false);
+                var accounting = RefinancingJournalContext.reverse(loanId, refinancingOperationService.operationLoanIds(successor),
+                        operation.getTransactionIds(), date);
+                var undo = RefinancingUndoContext.open(loanId)) {
             refinancingOperationService.reversePredecessors(successor, operation, command, date);
             CommandProcessingResult result = performUndoLoanDisbursal(loanId, command);
             refinancingOperationService.finishUndo(operation, date);
+            disbursalReversalService.finish(successor);
             return result;
         }
     }
@@ -1300,9 +1326,10 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
     @Override
     public CommandProcessingResult makeLoanRepaymentWithChargeRefundChargeType(final LoanTransactionType repaymentTransactionType,
             final Long loanId, final JsonCommand command, final boolean isRecoveryRepayment, final String chargeRefundChargeType) {
-        try (var balloonTarget = org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonRepaymentContext.target(
-                command.parameterExists("balloonId") ? command.longValueOfParameterNamed("balloonId") : null)) {
-            return makeLoanRepaymentWithBalloonTarget(repaymentTransactionType, loanId, command, isRecoveryRepayment, chargeRefundChargeType);
+        try (var balloonTarget = org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonRepaymentContext
+                .target(command.parameterExists("balloonId") ? command.longValueOfParameterNamed("balloonId") : null)) {
+            return makeLoanRepaymentWithBalloonTarget(repaymentTransactionType, loanId, command, isRecoveryRepayment,
+                    chargeRefundChargeType);
         }
     }
 
@@ -1334,12 +1361,12 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
         if (command.parameterExists("balloonId") && command.parameterExists("balloonQuoteHash")
                 && StringUtils.isNotBlank(command.stringValueOfParameterNamed("balloonQuoteHash"))) {
             final Long target = command.longValueOfParameterNamed("balloonId");
-            final String expected = org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonPaymentQuote.fingerprint(
-                    loan, target, transactionDate, transactionAmount);
+            final String expected = org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonPaymentQuote.fingerprint(loan, target,
+                    transactionDate, transactionAmount);
             if (!DateUtils.getBusinessLocalDate().equals(transactionDate)
                     || !expected.equals(command.stringValueOfParameterNamed("balloonQuoteHash"))) {
-                throw org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonComponents.rule(
-                        "payment.stale.quote", "Refresh the balloon payment preview before posting");
+                throw org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonComponents.rule("payment.stale.quote",
+                        "Refresh the balloon payment preview before posting");
             }
         }
 
@@ -3572,7 +3599,15 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
     @Override
     @Transactional
     public CommandProcessingResult undoLastLoanDisbursal(Long loanId, JsonCommand command) {
+        Loan loan = this.loanAssembler.assembleFrom(loanId);
+        try (var reversal = disbursalReversalService.prepare(loan, command, true)) {
+            CommandProcessingResult result = performUndoLastLoanDisbursal(loanId, command);
+            disbursalReversalService.finish(loan);
+            return result;
+        }
+    }
 
+    private CommandProcessingResult performUndoLastLoanDisbursal(Long loanId, JsonCommand command) {
         Loan loan = this.loanAssembler.assembleFrom(loanId);
         final LocalDate recalculateFromDate = loan.getLastRepaymentDate();
         validateIsMultiDisbursalLoanAndDisbursedMoreThanOneTranche(loan);
@@ -4165,6 +4200,14 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
     private void reverseExistingTransactions(final Loan loan) {
         final Collection<LoanTransaction> retainTransactions = new ArrayList<>();
         for (final LoanTransaction transaction : loan.getLoanTransactions()) {
+            var reversal = LoanDisbursalReversalContext.current();
+            if (reversal != null && reversal.appliesTo(loan.getId())
+                    && (transaction.isReversed() || !reversal.selects(transaction.getId()))) {
+                if (transaction.getId() != null) {
+                    retainTransactions.add(transaction);
+                }
+                continue;
+            }
             if (RefinancingUndoContext.permits(loan.getId()) && transaction.isReversed()) {
                 if (transaction.getId() != null) {
                     retainTransactions.add(transaction);
@@ -4454,7 +4497,8 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
         for (final LoanTransaction transaction : loan.getLoanTransactions()) {
             if (!DateUtils.isBefore(transaction.getTransactionDate(), lastDisbursalTransaction.getTransactionDate())
                     && transaction.getId().compareTo(lastDisbursalTransaction.getId()) >= 0
-                    && transaction.isAllowTypeTransactionAtTheTimeOfLastUndo()) {
+                    && (LoanDisbursalReversalContext.current() != null ? LoanDisbursalReversalContext.current().selects(transaction.getId())
+                            : transaction.isAllowTypeTransactionAtTheTimeOfLastUndo())) {
                 loanChargeValidator.validateRepaymentTypeTransactionNotBeforeAChargeRefund(transaction.getLoan(), transaction, "reversed");
                 transaction.reverse();
                 journalEntryPoster.postJournalEntriesForLoanTransaction(transaction, false, false);

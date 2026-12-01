@@ -30,6 +30,8 @@ import org.junit.jupiter.api.Test;
 
 class TreasuryMovementServiceTest {
 
+    private final org.apache.fineract.portfolio.comite.domain.LoanCommitteeFundingRepository committeeFundingRepository = mock(
+            org.apache.fineract.portfolio.comite.domain.LoanCommitteeFundingRepository.class);
     private final TreasuryBankAccountRepository bankAccountRepository = mock(TreasuryBankAccountRepository.class);
     private final TreasuryMovementRepository movementRepository = mock(TreasuryMovementRepository.class);
     private final TreasuryMovementLinkRepository linkRepository = mock(TreasuryMovementLinkRepository.class);
@@ -41,10 +43,10 @@ class TreasuryMovementServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new TreasuryMovementService(bankAccountRepository, movementRepository, linkRepository, mock(GLAccountRepository.class),
-                officeRepository, mock(StaffRepository.class), mock(FinancialActivityAccountRepositoryWrapper.class),
-                mock(AccountingProcessorHelper.class), cutoffPolicyService, mock(JournalReferenceNumberService.class),
-                mock(JournalEntryRepository.class), securityContext);
+        service = new TreasuryMovementService(committeeFundingRepository, bankAccountRepository, movementRepository, linkRepository,
+                mock(GLAccountRepository.class), officeRepository, mock(StaffRepository.class),
+                mock(FinancialActivityAccountRepositoryWrapper.class), mock(AccountingProcessorHelper.class), cutoffPolicyService,
+                mock(JournalReferenceNumberService.class), mock(JournalEntryRepository.class), securityContext);
         bank = new TreasuryBankAccount();
         bank.setId(1L);
         bank.setCurrencyCode("USD");
@@ -87,6 +89,19 @@ class TreasuryMovementServiceTest {
         when(movementRepository.findById(9L)).thenReturn(Optional.of(movement));
 
         assertThrows(GeneralPlatformDomainRuleException.class, () -> service.reverse(9L));
+    }
+
+    @Test
+    void trackedCommitteeWithdrawalCannotBeReversedAsAnEntireBatch() {
+        TreasuryMovement movement = new TreasuryMovement();
+        movement.setId(9L);
+        movement.setJournalOwner(TreasuryMovementService.OWNER_TREASURY);
+        movement.setMovementType(TreasuryMovementService.TYPE_COMITE);
+        movement.setStatus(TreasuryMovementService.STATUS_POSTED);
+        when(movementRepository.findById(9L)).thenReturn(Optional.of(movement));
+        when(committeeFundingRepository.existsByFundingMovementId(9L)).thenReturn(true);
+        assertThrows(GeneralPlatformDomainRuleException.class, () -> service.reverse(9L));
+        org.mockito.Mockito.verify(bankAccountRepository, org.mockito.Mockito.never()).save(org.mockito.ArgumentMatchers.any());
     }
 
     @Test

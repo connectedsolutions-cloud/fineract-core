@@ -18,9 +18,12 @@
  */
 package org.apache.fineract.accounting.journalentry.domain;
 
+import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -42,6 +45,10 @@ public interface JournalEntryRepository extends JpaRepository<JournalEntry, Long
     List<JournalEntry> findJournalEntries(@Param("transactionId") String transactionId, @Param("entityType") Integer entityType);
 
     List<JournalEntry> findByLoanTransactionIdAndReversedFalseOrderByIdAsc(Long loanTransactionId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select j from JournalEntry j where j.id in :ids order by j.id")
+    List<JournalEntry> findAllByIdForDisbursalReversalUpdate(@Param("ids") Collection<Long> ids);
 
     @Query("select count(journalEntry) from JournalEntry journalEntry where journalEntry.entityId = :loanId and journalEntry.entityType = :entityType and journalEntry.reversed = false")
     long countUnreversedEntriesForEntity(@Param("loanId") Long loanId, @Param("entityType") Integer entityType);

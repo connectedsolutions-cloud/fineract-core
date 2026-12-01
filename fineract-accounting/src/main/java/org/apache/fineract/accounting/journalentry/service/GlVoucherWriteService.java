@@ -68,12 +68,14 @@ public class GlVoucherWriteService {
         }
         NativeRouteRule rule = switch (operationType) {
             case "BALLOON_RESTRUCTURE" -> new NativeRouteRule("4", "LOAN_BALLOON_OPERATION");
+            case "LOAN_DISBURSAL_REVERSAL" -> new NativeRouteRule("4", "LOAN_TRANSACTION");
             case "REFINANCE_ORIGINATION" -> new NativeRouteRule("4", "REFINANCING_OPERATION");
             case "REFINANCE_PAYOUT", "REFINANCE_CASH_RETURN" -> new NativeRouteRule("3", "REFINANCING_CASH_MOVEMENT");
             case "TELLER_ALLOCATE", "TELLER_SETTLE" -> new NativeRouteRule("3", "CASHIER_TRANSACTION");
             case "TELLER_TO_VAULT", "VAULT_TO_TELLER" -> new NativeRouteRule("20", "TELLER_VAULT_TRANSFER");
             case "COMITE_VAULT_RECEPTION" -> new NativeRouteRule("20", "COMITE_SESSION");
             case "COMITE_CASHIER_RECEPTION" -> new NativeRouteRule("3", "COMITE_SESSION");
+            case "COMITE_FUNDING_REVERSAL" -> new NativeRouteRule("4", "COMITE_FUNDING_OPERATION");
             case "COMITE_DISBURSEMENT_CLEARING" -> new NativeRouteRule("4", "COMITE_SESSION");
             default -> throw new GeneralPlatformDomainRuleException("error.msg.gl.voucher.native.route.unmapped",
                     "No approved Auxiliar rule exists for native posting route " + operationType);

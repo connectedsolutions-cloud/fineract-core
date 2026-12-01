@@ -63,6 +63,7 @@ public class ProcessComiteOtorgamientoLoansServiceImpl implements ProcessComiteO
     private final LoanRepositoryWrapper loanRepositoryWrapper;
     private final AvailableAtCashierAccountingHelper availableAtCashierAccountingHelper;
     private final AccountingCutoffPolicyService cutoffPolicyService;
+    private final LoanCommitteeFundingService committeeFundingService;
 
     @Override
     @Transactional
@@ -118,6 +119,8 @@ public class ProcessComiteOtorgamientoLoansServiceImpl implements ProcessComiteO
             return;
         }
 
+        java.util.Set<Long> preparationTransactionIds = new java.util.HashSet<>();
+        String preparationScheduleBefore = committeeFundingService.scheduleSnapshot(loan);
         Office office = loan.getOffice();
         String currencyCode = loan.getCurrencyCode();
         Long loanProductId = loan.getLoanProduct().getId();
@@ -129,6 +132,7 @@ public class ProcessComiteOtorgamientoLoansServiceImpl implements ProcessComiteO
 
         LoanTransaction comiteTxn = LoanTransaction.comiteOtorgamiento(loan, office, businessDate, ExternalId.empty());
         loanTransactionRepository.saveAndFlush(comiteTxn);
+        preparationTransactionIds.add(comiteTxn.getId());
         String comiteTxnId = comiteTxn.getId().toString();
 
         int loanPortfolioPlaceholderId = getLoanPortfolioPlaceholderId(loan.getLoanProduct());
@@ -150,6 +154,7 @@ public class ProcessComiteOtorgamientoLoansServiceImpl implements ProcessComiteO
             LoanTransaction applyTxn = loanChargeService.handleChargeAppliedTransaction(loan, charge, businessDate, comiteTxn);
             if (applyTxn != null) {
                 loanTransactionRepository.saveAndFlush(applyTxn);
+                preparationTransactionIds.add(applyTxn.getId());
                 loanJournalEntryPoster.postJournalEntriesForLoanTransaction(applyTxn, false, false, comiteTxn.getId());
                 ChargeTaxResult result = loanChargeService.chargeTaxCalculator(loan, charge, businessDate);
                 BigDecimal deduction = result.getChargeBaseAmount().add(result.getTaxAmount());
@@ -198,6 +203,7 @@ public class ProcessComiteOtorgamientoLoansServiceImpl implements ProcessComiteO
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             LoanTransaction taxTxn = LoanTransaction.taxOnCharge(loan, office, totalTaxAmount, businessDate, ExternalId.empty());
             loanTransactionRepository.saveAndFlush(taxTxn);
+            preparationTransactionIds.add(taxTxn.getId());
             String taxTxnId = taxTxn.getId().toString();
             if (generateAccounting) {
                 accountingProcessorHelper.createJournalEntriesForLoanChargeTax(office, currencyCode, loanProductId, loanId, paymentTypeId,
@@ -209,6 +215,9 @@ public class ProcessComiteOtorgamientoLoansServiceImpl implements ProcessComiteO
         loan.setNetDisbursalAmount(disbursementAmount);
         loan.setComitePreProcessed(true);
         loanRepositoryWrapper.saveAndFlush(loan);
+        if (generateAccounting) {
+            committeeFundingService.capturePreparation(sessionId, loan, businessDate, preparationTransactionIds, preparationScheduleBefore);
+        }
         processedLoans.add(loan);
         log.debug("[COMTE-DEBUG] processOneLoan done sessionId={} loanId={} comitePreProcessed=true netDisbursalAmount={}", sessionId,
                 loanId, disbursementAmount);

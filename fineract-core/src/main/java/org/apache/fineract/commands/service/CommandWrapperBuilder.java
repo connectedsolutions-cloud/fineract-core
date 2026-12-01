@@ -1474,6 +1474,15 @@ public class CommandWrapperBuilder {
         return this;
     }
 
+    public CommandWrapperBuilder reverseCommitteeFunding(final Long loanId) {
+        this.actionName = "REVERSECOMMITTEEFUNDING";
+        this.entityName = "LOAN";
+        this.entityId = loanId;
+        this.loanId = loanId;
+        this.href = "/loans/" + loanId + "?command=reverseCommitteeFunding";
+        return this;
+    }
+
     public CommandWrapperBuilder sourceExactUndoLoanApplicationDisbursal(final Long loanId) {
         this.actionName = "SOURCEEXACTDISBURSALUNDO";
         this.entityName = "LOAN";

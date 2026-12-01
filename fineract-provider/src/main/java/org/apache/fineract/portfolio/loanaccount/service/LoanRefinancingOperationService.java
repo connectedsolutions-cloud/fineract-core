@@ -408,8 +408,8 @@ public class LoanRefinancingOperationService implements LoanRefinancingOperation
         for (Long id : ids) {
             helper.checkForBranchClosures(helper.getLatestClosureByBranch(loans.findById(id).orElseThrow().getOfficeId()), date);
         }
-        if (date.isBefore(op.getOperationDate()) || !date.equals(DateUtils.getBusinessLocalDate())) {
-            throw rule("invalid.reversal.date", "Refinance reversals must use the current business date");
+        if (date.isBefore(op.getOperationDate()) || date.isAfter(DateUtils.getBusinessLocalDate())) {
+            throw rule("invalid.reversal.date", "Refinance reversal date must be on or after origination and not after business date");
         }
         List<String> blockers = blockers(op, successor);
         if (!blockers.isEmpty()) {
@@ -456,7 +456,8 @@ public class LoanRefinancingOperationService implements LoanRefinancingOperation
             journalPersistence.saveAndFlush(contra);
             entry.setReversed(true);
             entry.setReversalJournalEntry(contra);
-            journalPersistence.saveAndFlush(entry);
+            // Updating provenance does not repost the historical entry at its old date.
+            journals.saveAndFlush(entry);
         }
         op.setReversed(true);
         op.setReversalDate(date);
@@ -477,6 +478,11 @@ public class LoanRefinancingOperationService implements LoanRefinancingOperation
         }
         for (Long id : operationLoanIds(successor)) {
             Loan loan = loans.findById(id).orElseThrow();
+            if (!id.equals(successor.getId())
+                    && loan.getLoanTransactions().stream().anyMatch(t -> !t.isReversed() && (t.isAccrualRelated() || t.isIncomePosting())
+                            && !op.getTransactionIds().contains(t.getId()) && !t.getTransactionDate().isBefore(op.getOperationDate()))) {
+                result.add("predecessor.derived.reprocessing.requires.review." + id);
+            }
             long lastOwned = loan.getLoanTransactions().stream().filter(t -> op.getTransactionIds().contains(t.getId()))
                     .mapToLong(LoanTransaction::getId).max().orElse(0);
             if (loan.getLoanTransactions().stream()

@@ -146,6 +146,7 @@ import org.apache.fineract.portfolio.loanaccount.service.LoanChargeReadPlatformS
 import org.apache.fineract.portfolio.loanaccount.service.LoanChargeService;
 import org.apache.fineract.portfolio.loanaccount.service.LoanChargeWritePlatformService;
 import org.apache.fineract.portfolio.loanaccount.service.LoanChargeWritePlatformServiceImpl;
+import org.apache.fineract.portfolio.loanaccount.service.LoanDisbursalReversalService;
 import org.apache.fineract.portfolio.loanaccount.service.LoanDisbursementDetailsAssembler;
 import org.apache.fineract.portfolio.loanaccount.service.LoanDisbursementService;
 import org.apache.fineract.portfolio.loanaccount.service.LoanDownPaymentHandlerService;
@@ -461,7 +462,8 @@ public class LoanAccountConfiguration {
             LoanChargeValidator loanChargeValidator, LoanSimulationValidator loanSimulationValidator, LoanOfficerService loanOfficerService,
             ReprocessLoanTransactionsService reprocessLoanTransactionsService, LoanAccountService loanAccountService,
             LoanJournalEntryPoster journalEntryPoster, LoanRefinancingSurplusService refinancingSurplusService,
-            LoanRefinancingOperationService refinancingOperationService, LoanAdjustmentService loanAdjustmentService, LoanMapper loanMapper,
+            LoanRefinancingOperationService refinancingOperationService, LoanDisbursalReversalService disbursalReversalService,
+            LoanAdjustmentService loanAdjustmentService, LoanMapper loanMapper,
             LoanTransactionProcessingService loanTransactionProcessingService, final LoanBalanceService loanBalanceService,
             LoanTransactionService loanTransactionService, LoanChargeService loanChargeService,
             AccountingCutoffMigrationValidationService accountingCutoffMigrationValidationService,
@@ -479,9 +481,9 @@ public class LoanAccountConfiguration {
                 loanAccrualTransactionBusinessEventService, errorHandler, loanDownPaymentHandlerService, loanTransactionAssembler,
                 loanAccrualsProcessingService, loanOfficerValidator, loanDownPaymentTransactionValidator, loanDisbursementService,
                 loanScheduleService, loanChargeValidator, loanSimulationValidator, loanOfficerService, reprocessLoanTransactionsService,
-                loanAccountService, journalEntryPoster, refinancingSurplusService, refinancingOperationService, loanAdjustmentService,
-                loanMapper, loanTransactionProcessingService, loanBalanceService, loanTransactionService, loanChargeService,
-                accountingCutoffMigrationValidationService, loanOriginalApprovalSubmissionSnapshotHelper);
+                loanAccountService, journalEntryPoster, refinancingSurplusService, refinancingOperationService, disbursalReversalService,
+                loanAdjustmentService, loanMapper, loanTransactionProcessingService, loanBalanceService, loanTransactionService,
+                loanChargeService, accountingCutoffMigrationValidationService, loanOriginalApprovalSubmissionSnapshotHelper);
     }
 
     @Bean

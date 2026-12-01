@@ -68,6 +68,8 @@ public class LoanAccountData {
     // identity
     private Long id;
     private String accountNo;
+    /** Server-owned committee stage, independent from native loan status. */
+    private String committeeFundingReadiness;
     private ExternalId externalId = ExternalId.empty();
 
     // status

@@ -585,6 +585,50 @@ public class JournalEntryWritePlatformServiceJpaRepositoryImpl implements Journa
     @Transactional
     @Override
     public void createJournalEntriesForLoan(final AccountingBridgeDataDTO accountingBridgeData) {
+        LoanDisbursalReversalContext scopedReversal = LoanDisbursalReversalContext.current();
+        if (scopedReversal != null && !scopedReversal.appliesTo(accountingBridgeData.getLoanId())
+                && RefinancingJournalContext.isReversingLoan(accountingBridgeData.getLoanId())) {
+            if (accountingBridgeData.getNewLoanTransactions().stream().allMatch(t -> RefinancingJournalContext.suppress(t.getId()))) {
+                return;
+            }
+            throw new GeneralPlatformDomainRuleException("error.msg.loan.disbursal.reversal.predecessor.derived.review.required",
+                    "Predecessor reprocessing contains unowned derived accounting; review this refinance reversal before proceeding");
+        }
+        if (scopedReversal != null && scopedReversal.appliesTo(accountingBridgeData.getLoanId())) {
+            for (AccountingBridgeLoanTransactionDTO transaction : accountingBridgeData.getNewLoanTransactions()) {
+                if (transaction.isReversed() && !RefinancingJournalContext.suppress(transaction.getId())) {
+                    if (scopedReversal.wasPreviouslyReversed(transaction.getId())) {
+                        continue;
+                    }
+                    if (!scopedReversal.selects(transaction.getId())) {
+                        throw new GeneralPlatformDomainRuleException("error.msg.loan.disbursal.reversal.scope.changed",
+                                "Reprocessed transaction is outside the reviewed undo manifest");
+                    }
+                    if (scopedReversal.handleOnce(transaction.getId())) {
+                        reverseReviewedLoanTransaction(transaction.getId(), accountingBridgeData.getLoanId(), scopedReversal.date());
+                    }
+                }
+            }
+            for (AccountingBridgeLoanTransactionDTO transaction : accountingBridgeData.getNewLoanTransactions()) {
+                if (!transaction.isReversed()) {
+                    var type = transaction.getType();
+                    if (type != null && (type.isAccrual() || type.isAccrualAdjustment() || type.isAccrualActivity()
+                            || Long.valueOf(19).equals(type.getId()))) {
+                        // The loan transaction retains its effective date. Only this undo-generated GL uses the
+                        // selected date.
+                        transaction.setDate(scopedReversal.date());
+                    } else {
+                        throw new GeneralPlatformDomainRuleException("error.msg.loan.disbursal.reversal.unreviewed.replacement",
+                                "Undo generated a non-derived transaction outside the reviewed accounting manifest");
+                    }
+                }
+            }
+            accountingBridgeData
+                    .setNewLoanTransactions(accountingBridgeData.getNewLoanTransactions().stream().filter(t -> !t.isReversed()).toList());
+            if (accountingBridgeData.getNewLoanTransactions().isEmpty()) {
+                return;
+            }
+        }
         final boolean cashBasedAccountingEnabled = accountingBridgeData.isCashBasedAccountingEnabled();
         final boolean upfrontAccrualBasedAccountingEnabled = accountingBridgeData.isUpfrontAccrualBasedAccountingEnabled();
         final boolean periodicAccrualBasedAccountingEnabled = accountingBridgeData.isPeriodicAccrualBasedAccountingEnabled();
@@ -920,6 +964,25 @@ public class JournalEntryWritePlatformServiceJpaRepositoryImpl implements Journa
         if (RefinancingJournalContext.suppress(loanTransaction.getId())) {
             return;
         }
+        LoanDisbursalReversalContext reversal = LoanDisbursalReversalContext.current();
+        if (reversal != null && !reversal.appliesTo(loan.getId()) && RefinancingJournalContext.isReversingLoan(loan.getId())) {
+            throw new GeneralPlatformDomainRuleException("error.msg.loan.disbursal.reversal.predecessor.derived.review.required",
+                    "Predecessor reprocessing contains unowned derived accounting; review this refinance reversal before proceeding");
+        }
+        if (reversal != null && reversal.appliesTo(loan.getId()) && loanTransaction.isReversed()) {
+            if (reversal.wasPreviouslyReversed(loanTransaction.getId())) {
+                return;
+            }
+            if (!reversal.selects(loanTransaction.getId())) {
+                throw new GeneralPlatformDomainRuleException("error.msg.loan.disbursal.reversal.scope.changed",
+                        "A transaction outside the reviewed native undo manifest was reversed");
+            }
+            if (reversal.handleOnce(loanTransaction.getId())) {
+                loanTransaction.reverse(org.apache.fineract.infrastructure.core.domain.ExternalId.empty(), reversal.date());
+                reverseReviewedLoanTransaction(loanTransaction.getId(), loan.getId(), reversal.date());
+            }
+            return;
+        }
         RefinancingJournalContext.register(loan.getId(), loanTransaction.getId(), loanTransaction.getTypeOf().getValue(),
                 loanTransaction.getTransactionDate(), isLoanToLoanTransfer);
 
@@ -937,6 +1000,47 @@ public class JournalEntryWritePlatformServiceJpaRepositoryImpl implements Journa
         }
 
         this.createJournalEntriesForLoan(accountingBridgeData);
+    }
+
+    private void reverseReviewedLoanTransaction(Long loanTransactionId, Long loanId, LocalDate date) {
+        cutoffPolicyService.assertJournalPersistenceAllowed(date);
+        final List<JournalEntry> originals = glJournalEntryRepository
+                .findByLoanTransactionIdAndReversedFalseOrderByIdAsc(loanTransactionId);
+        final java.util.Set<Long> expected = LoanDisbursalReversalContext.current().journalIds(loanTransactionId);
+        if (!originals.stream().map(JournalEntry::getId).collect(java.util.stream.Collectors.toSet()).equals(expected)) {
+            throw new GeneralPlatformDomainRuleException("error.msg.loan.disbursal.reversal.journals.changed",
+                    "Original journals changed after review");
+        }
+        final java.util.Map<Long, GlVoucher> reversalVouchers = new java.util.HashMap<>();
+        GlVoucher unvouchered = null;
+        for (JournalEntry original : originals) {
+            helper.checkForBranchClosures(helper.getLatestClosureByBranch(original.getOffice().getId()), date);
+            final String transactionId = "DU" + loanTransactionId + "-" + date;
+            JournalEntry contra = JournalEntry.createNew(original.getOffice(), original.getPaymentDetail(), original.getGlAccount(),
+                    original.getCurrencyCode(), transactionId, false, date,
+                    original.isDebitEntry() ? JournalEntryType.CREDIT : JournalEntryType.DEBIT, original.getAmount(),
+                    "Native disbursal reversal of journal " + original.getId(), original.getEntityType(), original.getEntityId(),
+                    original.getReferenceNumber(), original.getLoanTransactionId(), original.getSavingsTransactionId(),
+                    original.getClientTransactionId(), original.getShareTransactionId(), original.getDimensions());
+            GlVoucher voucher;
+            if (original.getVoucher() != null) {
+                voucher = reversalVouchers.computeIfAbsent(original.getVoucher().getId(), ignored -> glVoucherWriteService
+                        .createReversal(original.getVoucher(), "4", "Deshacer desembolso", "NATIVE_DISBURSAL_REVERSAL"));
+            } else {
+                if (unvouchered == null) {
+                    unvouchered = glVoucherWriteService.createNative("LOAN_DISBURSAL_REVERSAL", "Deshacer desembolso", "LOAN_TRANSACTION",
+                            loanTransactionId.toString());
+                }
+                voucher = unvouchered;
+            }
+            contra.setVoucher(voucher);
+            contra.setJournalNumberGroupKey("DISBURSAL_UNDO:" + loanId + ":" + date);
+            helper.persistJournalEntry(contra);
+            original.setReversed(true);
+            original.setReversalJournalEntry(contra);
+            // Only metadata changes on the original; its historical date is not a new posting.
+            glJournalEntryRepository.saveAndFlush(original);
+        }
     }
 
     @Transactional

@@ -365,6 +365,16 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
 
     @Override
     public Page<LoanAccountData> retrieveAll(final SearchParameters searchParameters) {
+        return retrieveAll(searchParameters, null);
+    }
+
+    @Override
+    public Page<LoanAccountData> retrieveAll(final SearchParameters searchParameters, final String committeeFundingReadiness) {
+        if (committeeFundingReadiness != null
+                && !java.util.Set.of("PREPARED", "READY_AT_CASHIER", "REVERSED").contains(committeeFundingReadiness)) {
+            throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                    "error.msg.loan.committee.readiness.invalid", "Select a valid committee funding readiness state");
+        }
 
         this.context.authenticatedUser();
         final LoanMapper loanMapper = new LoanMapper(sqlGenerator, delinquencyReadPlatformService);
@@ -385,6 +395,12 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
         int arrayPos;
         List<Object> extraCriterias = new ArrayList<>();
         sqlBuilder.append(" where 1=1 ");
+        if (committeeFundingReadiness != null) {
+            sqlBuilder.append(" and (select cf.readiness from m_loan_committee_funding cf where cf.id = "
+                    + "(select max(cf2.id) from m_loan_committee_funding cf2 where cf2.loan_id = l.id)) = ?");
+            extraCriterias.add(committeeFundingReadiness);
+        }
+
         if (useCurrentOfficeFilter) {
             sqlBuilder.append(" and (c.office_id = ? or g.office_id = ?)");
             extraCriterias.add(currentOfficeIdFilter);
@@ -991,6 +1007,9 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
 
         public String loanSchema() {
             return "l.id as id, l.account_no as accountNo, l.external_id as externalId, l.fund_id as fundId, f.name as fundName,"
+                    + " (select cf.readiness from m_loan_committee_funding cf where cf.id = "
+                    + "(select max(cf2.id) from m_loan_committee_funding cf2 where cf2.loan_id = l.id)) as committeeFundingReadiness,"
+
                     + " l.loan_type_enum as loanType, l.loanpurpose_cv_id as loanPurposeId, cv.code_value as loanPurposeName,"
                     + " lp.id as loanProductId, lp.name as loanProductName, lp.description as loanProductDescription,"
                     + " l.portfolio_account_gl_id as portfolioAccountGlId, portfolio_gl.gl_code as portfolioAccountGlCode, portfolio_gl.name as portfolioAccountGlName,"
@@ -1516,6 +1535,7 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
                     capitalizedIncomeType, enableBuyDownFee, buyDownFeeCalculationType, buyDownFeeStrategy, buyDownFeeIncomeType,
                     merchantBuyDownFee).setClientStaffId(clientStaffId).setClientStaffName(clientStaffName)
                     .setReadyForComite(readyForComite).setDimensions(dimensions)
+                    .setCommitteeFundingReadiness(rs.getString("committeeFundingReadiness"))
                     .setPortfolioAccountGlId(JdbcSupport.getLong(rs, "portfolioAccountGlId"))
                     .setPortfolioAccountGlCode(rs.getString("portfolioAccountGlCode"))
                     .setPortfolioAccountGlName(rs.getString("portfolioAccountGlName"))

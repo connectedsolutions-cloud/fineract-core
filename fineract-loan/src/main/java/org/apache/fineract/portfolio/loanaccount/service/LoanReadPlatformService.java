@@ -92,6 +92,8 @@ public interface LoanReadPlatformService {
 
     Page<LoanAccountData> retrieveAll(SearchParameters searchParameters);
 
+    Page<LoanAccountData> retrieveAll(SearchParameters searchParameters, String committeeFundingReadiness);
+
     /**
      * Retrieves loans that are waiting for disbursement (loan_status_id = 200) whose expected disbursal date
      * (m_loan.expected_disbursedon_date) falls within the inclusive UTC range [fromDate, toDate].

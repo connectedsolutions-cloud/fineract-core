@@ -64,6 +64,7 @@ public class TreasuryMovementService {
     public static final String TYPE_EMPLOYEE = "employee_payment";
     public static final String TYPE_PROVIDER = "provider_payment";
 
+    private final org.apache.fineract.portfolio.comite.domain.LoanCommitteeFundingRepository committeeFundingRepository;
     private final TreasuryBankAccountRepository bankAccountRepository;
     private final TreasuryMovementRepository movementRepository;
     private final TreasuryMovementLinkRepository linkRepository;
@@ -178,6 +179,10 @@ public class TreasuryMovementService {
         if (!OWNER_TREASURY.equals(original.getJournalOwner())) {
             throw rule("error.msg.treasury.reverse.native.forbidden",
                     "Reverse the savings, deposit, or loan transaction that owns this bank line");
+        }
+        if (TYPE_COMITE.equals(original.getMovementType()) && committeeFundingRepository.existsByFundingMovementId(original.getId())) {
+            throw rule("error.msg.treasury.comite.allocations.owned",
+                    "This withdrawal funds tracked loan allocations; return individual funds through the committee reversal flow");
         }
         if (!STATUS_POSTED.equals(original.getStatus())) {
             throw rule("error.msg.treasury.movement.already.reversed", "This treasury movement is already reversed");

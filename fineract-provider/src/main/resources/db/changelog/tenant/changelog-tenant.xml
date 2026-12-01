@@ -470,4 +470,5 @@
     <include file="parts/0448_add_balloon_charge_and_product_configuration.xml" relativeToChangelogFile="true" />
     <include file="parts/0449_add_balloon_review_evidence.xml" relativeToChangelogFile="true" />
     <include file="parts/0450_balloon_native_report_metrics.xml" relativeToChangelogFile="true" />
+    <include file="parts/0451_committee_funding_reversal.xml" relativeToChangelogFile="true" />
 </databaseChangeLog>

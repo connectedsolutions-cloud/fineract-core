@@ -69,11 +69,13 @@ public class TransferenciaEfectivoComiteBuilder implements PendingFlowBuilder {
     private final LoanAssembler loanAssembler;
     private final OfficeRepositoryWrapper officeRepositoryWrapper;
     private final TreasuryMovementService treasuryMovementService;
+    private final org.apache.fineract.portfolio.comite.service.LoanCommitteeFundingService committeeFundingService;
 
     public TransferenciaEfectivoComiteBuilder(SesionComiteRepository sesionComiteRepository, FromJsonHelper fromJsonHelper,
             AvailableAtCashierAccountingHelper availableAtCashierAccountingHelper,
             SesionComiteReadPlatformService sesionComiteReadPlatformService, LoanAssembler loanAssembler,
-            OfficeRepositoryWrapper officeRepositoryWrapper, TreasuryMovementService treasuryMovementService) {
+            OfficeRepositoryWrapper officeRepositoryWrapper, TreasuryMovementService treasuryMovementService,
+            org.apache.fineract.portfolio.comite.service.LoanCommitteeFundingService committeeFundingService) {
         this.sesionComiteRepository = sesionComiteRepository;
         this.fromJsonHelper = fromJsonHelper;
         this.availableAtCashierAccountingHelper = availableAtCashierAccountingHelper;
@@ -81,6 +83,7 @@ public class TransferenciaEfectivoComiteBuilder implements PendingFlowBuilder {
         this.loanAssembler = loanAssembler;
         this.officeRepositoryWrapper = officeRepositoryWrapper;
         this.treasuryMovementService = treasuryMovementService;
+        this.committeeFundingService = committeeFundingService;
     }
 
     @Override
@@ -181,10 +184,13 @@ public class TransferenciaEfectivoComiteBuilder implements PendingFlowBuilder {
                 throw new GeneralPlatformDomainRuleException("error.msg.treasury.comite.bank.required",
                         "Choose the bank account for the comité withdrawal");
             }
-            treasuryMovementService.postComiteWithdrawal(ctx.session(), ctx.processedLoans(), bankAccountId, ctx.businessDate());
+            var funding = treasuryMovementService.postComiteWithdrawal(ctx.session(), ctx.processedLoans(), bankAccountId,
+                    ctx.businessDate());
+            committeeFundingService.captureFunding(ctx.session().getId(), ctx.processedLoans(), funding);
         } else if (STEP_NAME_RECEPCION_CAJA_CIERRE.equals(stepName)) {
             availableAtCashierAccountingHelper.cashierCashReception(ctx.session(), ctx.processedLoans(), ctx.businessDate());
             availableAtCashierAccountingHelper.disbursementPayableClearing(ctx.session(), ctx.processedLoans(), ctx.businessDate());
+            committeeFundingService.captureReady(ctx.session().getId(), ctx.processedLoans(), ctx.businessDate());
         }
     }
 
