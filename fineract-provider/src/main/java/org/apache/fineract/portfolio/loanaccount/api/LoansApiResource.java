@@ -271,7 +271,7 @@ public class LoansApiResource {
             LoanProductConstants.RATES_PARAM_NAME, LoanApiConstants.MULTIDISBURSE_DETAILS_PARAMNAME,
             LoanApiConstants.EMI_AMOUNT_VARIATIONS_PARAMNAME, LoanApiConstants.COLLECTION_PARAMNAME,
             LoanApiConstants.INTEREST_RECOGNITION_ON_DISBURSEMENT_DATE, LoanApiConstants.daysInYearCustomStrategyParameterName,
-            "readyForComite", "committeeFundingReadiness", "isFrozen", "frozenOn", "freezeReason", "isBlocked", "blockedOn", "blockReason",
+            "readyForComite", "readyForComiteLocked", "committeeFundingReadiness", "isFrozen", "frozenOn", "freezeReason", "isBlocked", "blockedOn", "blockReason",
             "isRestricted", "restrictedOn", "restrictionReason", "accountControlStatus"));
 
     private static final Set<String> REPAYMENT_SCHEDULED_DATA_PARAMETERS = new HashSet<>(

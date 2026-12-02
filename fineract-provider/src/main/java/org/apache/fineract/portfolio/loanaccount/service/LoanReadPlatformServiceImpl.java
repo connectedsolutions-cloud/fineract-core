@@ -75,6 +75,7 @@ import org.apache.fineract.portfolio.accountdetails.domain.AccountType;
 import org.apache.fineract.portfolio.accountdetails.service.AccountDetailsReadPlatformService;
 import org.apache.fineract.portfolio.accountdetails.service.AccountEnumerations;
 import org.apache.fineract.portfolio.calendar.data.CalendarData;
+import org.apache.fineract.portfolio.comite.service.LoanComiteMembership;
 import org.apache.fineract.portfolio.calendar.domain.CalendarEntityType;
 import org.apache.fineract.portfolio.calendar.service.CalendarReadPlatformService;
 import org.apache.fineract.portfolio.charge.data.ChargeData;
@@ -248,6 +249,9 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
                                     rs.getObject("successor_client_id", Long.class));
                         }, loanId);
                 loan.setRefinancingSettlements(settlements);
+            }
+            if (loan != null) {
+                loan.setReadyForComiteLocked(LoanComiteMembership.containsLoan(this.jdbcTemplate, loanId));
             }
             return loan;
         } catch (final EmptyResultDataAccessException e) {

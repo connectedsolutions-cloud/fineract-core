@@ -225,6 +225,8 @@ public class LoanAccountData {
     private boolean isTopup;
     private boolean fraud;
     private Boolean readyForComite;
+    /** True once a comité session selection includes this loan, so the ready flag can no longer be cleared. */
+    private Boolean readyForComiteLocked;
     private Long closureLoanId;
     private String closureLoanAccountNo;
     private BigDecimal topupAmount;

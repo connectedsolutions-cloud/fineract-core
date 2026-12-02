@@ -467,7 +467,7 @@ public class LoanAccountConfiguration {
             LoanTransactionProcessingService loanTransactionProcessingService, final LoanBalanceService loanBalanceService,
             LoanTransactionService loanTransactionService, LoanChargeService loanChargeService,
             AccountingCutoffMigrationValidationService accountingCutoffMigrationValidationService,
-            LoanOriginalApprovalSubmissionSnapshotHelper loanOriginalApprovalSubmissionSnapshotHelper) {
+            LoanOriginalApprovalSubmissionSnapshotHelper loanOriginalApprovalSubmissionSnapshotHelper, JdbcTemplate jdbcTemplate) {
         return new LoanWritePlatformServiceJpaRepositoryImpl(context, loanTransactionValidator, loanUpdateCommandFromApiJsonDeserializer,
                 loanRepositoryWrapper, loanAccountDomainService, noteRepository, loanTransactionRepository,
                 loanTransactionRelationRepository, loanAssembler, calendarInstanceRepository, paymentDetailWritePlatformService,
@@ -483,7 +483,8 @@ public class LoanAccountConfiguration {
                 loanScheduleService, loanChargeValidator, loanSimulationValidator, loanOfficerService, reprocessLoanTransactionsService,
                 loanAccountService, journalEntryPoster, refinancingSurplusService, refinancingOperationService, disbursalReversalService,
                 loanAdjustmentService, loanMapper, loanTransactionProcessingService, loanBalanceService, loanTransactionService,
-                loanChargeService, accountingCutoffMigrationValidationService, loanOriginalApprovalSubmissionSnapshotHelper);
+                loanChargeService, accountingCutoffMigrationValidationService, loanOriginalApprovalSubmissionSnapshotHelper,
+                jdbcTemplate);
     }
 
     @Bean

@@ -238,8 +238,10 @@ import org.apache.fineract.portfolio.repaymentwithpostdatedchecks.service.Repaym
 import org.apache.fineract.portfolio.savings.domain.SavingsAccount;
 import org.apache.fineract.portfolio.transfer.api.TransferApiConstants;
 import org.apache.fineract.useradministration.domain.AppUser;
+import org.apache.fineract.portfolio.comite.service.LoanComiteMembership;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.jpa.JpaSystemException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
@@ -310,6 +312,7 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
     private final LoanChargeService loanChargeService;
     private final AccountingCutoffMigrationValidationService accountingCutoffMigrationValidationService;
     private final LoanOriginalApprovalSubmissionSnapshotHelper loanOriginalApprovalSubmissionSnapshotHelper;
+    private final JdbcTemplate jdbcTemplate;
 
     @Transactional
     @Override
@@ -3517,14 +3520,26 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
             throw new GeneralPlatformDomainRuleException("error.msg.loan.cannot.mark.ready.for.comite.already.approved",
                     "Loan is already approved. Cannot mark as ready for comité.");
         }
+        final boolean desired = command.parameterExists("readyForComite") ? command.booleanPrimitiveValueOfParameterNamed("readyForComite")
+                : true;
+        if (!desired && LoanComiteMembership.containsLoan(this.jdbcTemplate, loanId)) {
+            throw new GeneralPlatformDomainRuleException("error.msg.loan.cannot.unmark.ready.for.comite.in.session",
+                    "Loan is already part of a comité session and can no longer be unmarked.");
+        }
         final Map<String, Object> changes = new LinkedHashMap<>();
-        if (!loan.isReadyForComite()) {
+        if (desired && !loan.isReadyForComite()) {
             String snapshotJson = loanOriginalApprovalSubmissionSnapshotHelper.buildSnapshotJson(loanId);
             loan.setOriginalApprovalSubmission(snapshotJson);
             loan.setReadyForComite(true);
             this.loanRepository.save(loan);
             changes.put("readyForComite", true);
             changes.put("originalApprovalSubmission", true);
+        } else if (!desired && loan.isReadyForComite()) {
+            loan.setReadyForComite(false);
+            loan.setOriginalApprovalSubmission(null);
+            this.loanRepository.save(loan);
+            changes.put("readyForComite", false);
+            changes.put("originalApprovalSubmission", false);
         }
         return new CommandProcessingResultBuilder() //
                 .withCommandId(command.commandId()) //
