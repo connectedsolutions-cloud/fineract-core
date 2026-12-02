@@ -55,11 +55,13 @@ public final class StaffCommandFromApiJsonDeserializer {
     public static final String DATE_FORMAT = "dateFormat";
     public static final String LOCALE = "locale";
     public static final String FORCE_STATUS = "forceStatus";
+    public static final String BADGE_COLOR = "badgeColor";
     /**
      * The parameters supported for this command.
      */
     private static final Set<String> SUPPORTED_PARAMETERS = new HashSet<>(Arrays.asList(FIRSTNAME, LASTNAME, OFFICE_ID, OFFICE_IDS,
-            EXTERNAL_ID, MOBILE_NO, EMAIL_ADDRESS, IS_LOAN_OFFICER, IS_ACTIVE, JOINING_DATE, DATE_FORMAT, LOCALE, FORCE_STATUS));
+            EXTERNAL_ID, MOBILE_NO, EMAIL_ADDRESS, IS_LOAN_OFFICER, IS_ACTIVE, JOINING_DATE, DATE_FORMAT, LOCALE, FORCE_STATUS,
+            BADGE_COLOR));
 
     private final FromJsonHelper fromApiJsonHelper;
 
@@ -162,6 +164,8 @@ public final class StaffCommandFromApiJsonDeserializer {
             final String externalId = this.fromApiJsonHelper.extractStringNamed(EXTERNAL_ID, element);
             baseDataValidator.reset().parameter(EXTERNAL_ID).value(externalId).notBlank().notExceedingLengthOf(100);
         }
+
+        validateBadgeColor(element, baseDataValidator);
 
         throwExceptionIfValidationWarningsExist(dataValidationErrors);
     }
@@ -274,7 +278,19 @@ public final class StaffCommandFromApiJsonDeserializer {
             baseDataValidator.reset().parameter(EXTERNAL_ID).value(externalId).notBlank().notExceedingLengthOf(100);
         }
 
+        validateBadgeColor(element, baseDataValidator);
+
         throwExceptionIfValidationWarningsExist(dataValidationErrors);
+    }
+
+    private void validateBadgeColor(final JsonElement element, final DataValidatorBuilder baseDataValidator) {
+        if (this.fromApiJsonHelper.parameterExists(BADGE_COLOR, element)) {
+            final String badgeColor = this.fromApiJsonHelper.extractStringNamed(BADGE_COLOR, element);
+            if (StringUtils.isNotBlank(badgeColor)) {
+                baseDataValidator.reset().parameter(BADGE_COLOR).value(badgeColor).matchesRegularExpression("^#[0-9A-Fa-f]{6}$",
+                        "Badge color must be a #RRGGBB value");
+            }
+        }
     }
 
     private void throwExceptionIfValidationWarningsExist(final List<ApiParameterError> dataValidationErrors) {

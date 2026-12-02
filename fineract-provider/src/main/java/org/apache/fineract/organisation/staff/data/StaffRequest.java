@@ -60,4 +60,6 @@ public class StaffRequest implements Serializable {
     private String dateFormat;
     @Schema(example = "true")
     private Boolean forceStatus;
+    @Schema(example = "#A6533C")
+    private String badgeColor;
 }

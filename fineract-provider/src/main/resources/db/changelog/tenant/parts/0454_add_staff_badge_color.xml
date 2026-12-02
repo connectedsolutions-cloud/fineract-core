@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.27.xsd">
+
+    <changeSet id="0454-add-staff-badge-color" author="credesal">
+        <addColumn tableName="m_staff">
+            <column name="badge_color" type="VARCHAR(7)"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

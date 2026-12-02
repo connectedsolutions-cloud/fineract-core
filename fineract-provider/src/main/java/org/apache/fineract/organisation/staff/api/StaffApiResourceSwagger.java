@@ -61,6 +61,8 @@ final class StaffApiResourceSwagger {
         public String externalId;
         @Schema(example = "employee@example.org")
         public String emailAddress;
+        @Schema(example = "#A6533C")
+        public String badgeColor;
 
     }
 
@@ -85,6 +87,8 @@ final class StaffApiResourceSwagger {
             public String externalId;
             @Schema(example = "employee@example.org")
             public String emailAddress;
+            @Schema(example = "#A6533C")
+            public String badgeColor;
         }
 
         @Schema(example = "1")

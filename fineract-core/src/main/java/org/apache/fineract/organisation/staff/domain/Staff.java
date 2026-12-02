@@ -85,6 +85,9 @@ public class Staff extends AbstractPersistableCustom<Long> {
     @Column(name = "joining_date")
     private LocalDate joiningDate;
 
+    @Column(name = "badge_color", length = 7)
+    private String badgeColor;
+
     @ManyToOne
     @JoinColumn(name = "organisational_role_parent_staff_id")
     private Staff organisationalRoleParentStaff;
@@ -123,7 +126,8 @@ public class Staff extends AbstractPersistableCustom<Long> {
             joiningDate = command.localDateValueOfParameterNamed(joiningDateParamName);
         }
 
-        return new Staff(staffOffice, firstname, lastname, externalId, mobileNo, emailAddress, isLoanOfficer, isActive, joiningDate);
+        return new Staff(staffOffice, firstname, lastname, externalId, mobileNo, emailAddress, isLoanOfficer, isActive, joiningDate,
+                badgeColor(command));
     }
 
     // Overloaded method to allow creating staff without primary office
@@ -156,7 +160,8 @@ public class Staff extends AbstractPersistableCustom<Long> {
             joiningDate = command.localDateValueOfParameterNamed(joiningDateParamName);
         }
 
-        return new Staff(null, firstname, lastname, externalId, mobileNo, emailAddress, isLoanOfficer, isActive, joiningDate);
+        return new Staff(null, firstname, lastname, externalId, mobileNo, emailAddress, isLoanOfficer, isActive, joiningDate,
+                badgeColor(command));
     }
 
     protected Staff() {
@@ -164,7 +169,8 @@ public class Staff extends AbstractPersistableCustom<Long> {
     }
 
     private Staff(final Office staffOffice, final String firstname, final String lastname, final String externalId, final String mobileNo,
-            final String emailAddress, final boolean isLoanOfficer, final Boolean isActive, final LocalDate joiningDate) {
+            final String emailAddress, final boolean isLoanOfficer, final Boolean isActive, final LocalDate joiningDate,
+            final String badgeColor) {
         this.office = staffOffice; // Can be null now
         this.firstname = StringUtils.defaultIfEmpty(firstname, null);
         this.lastname = StringUtils.defaultIfEmpty(lastname, null);
@@ -175,6 +181,7 @@ public class Staff extends AbstractPersistableCustom<Long> {
         this.active = isActive == null ? true : isActive;
         deriveDisplayName(firstname);
         this.joiningDate = joiningDate;
+        this.badgeColor = badgeColor;
         // Initialize offices set with primary office if provided
         if (staffOffice != null) {
             this.offices = new HashSet<>();
@@ -336,7 +343,25 @@ public class Staff extends AbstractPersistableCustom<Long> {
             this.joiningDate = command.localDateValueOfParameterNamed(joiningDateParamName);
         }
 
+        final String badgeColorParamName = "badgeColor";
+        if (command.hasParameter(badgeColorParamName)) {
+            final String normalized = badgeColor(command);
+            if (!StringUtils.equalsIgnoreCase(normalized, this.badgeColor)) {
+                actualChanges.put(badgeColorParamName, normalized);
+                this.badgeColor = normalized;
+            }
+        }
+
         return actualChanges;
+    }
+
+    private static String badgeColor(final JsonCommand command) {
+        final String badgeColorParamName = "badgeColor";
+        if (!command.hasParameter(badgeColorParamName)) {
+            return null;
+        }
+        final String raw = command.stringValueOfParameterNamedAllowingNull(badgeColorParamName);
+        return StringUtils.isBlank(raw) ? null : raw.trim().toUpperCase();
     }
 
     public boolean isNotLoanOfficer() {
