@@ -51,6 +51,8 @@ class LoanDisbursalReversalServiceTest {
     @Mock
     jakarta.persistence.EntityManager entityManager;
     @Mock
+    LoanRecoveryReceiptService recoveryReceipts;
+    @Mock
     LoanRepository loans;
     @Mock
     JournalEntryRepository journals;
@@ -76,6 +78,7 @@ class LoanDisbursalReversalServiceTest {
     @BeforeEach
     void setup() {
         mocks = MockitoAnnotations.openMocks(this);
+        when(recoveryReceipts.plan(any(), any(), any(), any())).thenReturn(LoanRecoveryReceiptService.RecoveryPlan.empty());
         ThreadLocalContextUtil.setBusinessDates(new HashMap<>(Map.of(BusinessDateType.BUSINESS_DATE, business)));
         when(loans.findById(1L)).thenReturn(Optional.of(loan));
         when(loan.getId()).thenReturn(1L);

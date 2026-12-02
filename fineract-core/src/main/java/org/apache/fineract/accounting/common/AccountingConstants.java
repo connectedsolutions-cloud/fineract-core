@@ -448,7 +448,8 @@ public final class AccountingConstants {
         OPENING_BALANCES_TRANSFER_CONTRA(300, "openingBalancesTransferContra", GLAccountType.EQUITY), //
         ASSET_FUND_SOURCE(103, "fundSource", GLAccountType.ASSET), //
         PAYABLE_DIVIDENDS(201, "payableDividends", GLAccountType.LIABILITY), //
-        DISBURSEMENTS_PAYABLE(202, "disbursementsPayable", GLAccountType.LIABILITY); //
+        DISBURSEMENTS_PAYABLE(202, "disbursementsPayable", GLAccountType.LIABILITY), LOAN_DISBURSAL_RECOVERY_CLEARING(203,
+                "loanDisbursalRecoveryClearing", GLAccountType.LIABILITY); //
 
         private final Integer value;
         private final String code;

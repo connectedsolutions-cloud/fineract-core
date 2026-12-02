@@ -737,6 +737,10 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
         var reversal = LoanDisbursalReversalContext.current();
         if (reversal != null && reversal.appliesTo(loan.getId())) {
             changes.put("reversalDate", reversal.date().toString());
+            if (reversal.recoveryProofId() != null) {
+                changes.put("recoveryProofId", reversal.recoveryProofId());
+                this.noteRepository.save(Note.loanNote(loan, "Optional recovery proof: loan receipt #" + reversal.recoveryProofId()));
+            }
             String recoveryReference = command.stringValueOfParameterNamed("recoveryReference");
             if (StringUtils.isNotBlank(recoveryReference)) {
                 changes.put("recoveryReference", recoveryReference);

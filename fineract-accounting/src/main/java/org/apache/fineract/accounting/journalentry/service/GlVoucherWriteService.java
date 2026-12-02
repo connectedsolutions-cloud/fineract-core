@@ -68,6 +68,7 @@ public class GlVoucherWriteService {
         }
         NativeRouteRule rule = switch (operationType) {
             case "BALLOON_RESTRUCTURE" -> new NativeRouteRule("4", "LOAN_BALLOON_OPERATION");
+            case "LOAN_RECOVERY_RECEIPT", "LOAN_RECOVERY_ALLOCATION" -> new NativeRouteRule("3", "LOAN_RECOVERY_RECEIPT");
             case "LOAN_DISBURSAL_REVERSAL" -> new NativeRouteRule("4", "LOAN_TRANSACTION");
             case "REFINANCE_ORIGINATION" -> new NativeRouteRule("4", "REFINANCING_OPERATION");
             case "REFINANCE_PAYOUT", "REFINANCE_CASH_RETURN" -> new NativeRouteRule("3", "REFINANCING_CASH_MOVEMENT");

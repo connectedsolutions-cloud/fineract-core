@@ -95,3 +95,47 @@ Focused unit suites:
 recorded in the global HTML guide and work item
 `loan-disbursal-gl-trace-alignment` (14). Unit results do not satisfy the pending
 tenant/office/custody/concurrency/maker-checker/COB acceptance requirements 55–63.
+
+## Optional proof and real loan-linked recovery receipts
+
+The follow-up receipt API adds `GET/POST /loans/{id}/recovery-receipts` and
+`GET /loans/{id}/recovery-proof-transactions?transactionDate=YYYY-MM-DD&lastTranche=true|false`.
+POST enters the command log as `RECORDRECOVERYRECEIPT_LOAN`. It requires amount,
+CASH/CHEQUE/BANK_TRANSFER instrument, date, reference (max100), note, stable
+externalId and custodyConfirmed. CASH/CHEQUE uses the actor's active cashier and
+current business date; BANK_TRANSFER requires an allowed receiving bank account.
+The loan is mandatory and server validated as an active ordinary native loan;
+refinance uses its existing recovery owner. This receipt permission intentionally
+has no maker-checker support because cashier custody is bound to its actual actor.
+
+`recoveryProofId` is optional on native undo. Candidate proof is a received,
+unconsumed, earlier dedicated receipt for the same loan/native attempt; it is not
+an arbitrary repayment, outgoing disbursal or vault allocation. The chosen ID is
+retained in command changes and notes. Pending cheques, stale/changed financial
+sources, foreign-loan receipts and old-attempt receipts are not valid proof.
+
+CASH/BANK receipt records real GL immediately: Dr actual receiving asset /
+Cr institution-configured financial activity `LOAN_DISBURSAL_RECOVERY_CLEARING`
+(203, enabled detail liability). There is no default GLcode. Cash also records a
+loan-linked cashier inward transaction; bank reuses the native Treasury book
+without another GLposting and retains its actual bank reference. CHEQUE custody
+is PENDING_CLEARANCE and produces no cleared cash/GL. Cheque clearance and receipt
+cancellation/void are controlled manual-review exceptions in this increment.
+
+Financial receipt allocation is independent from optional proof metadata. Preview
+and execution reconcile known posted receipts automatically, capped by selected
+native original net fund-source restoration, even with no proof selected. Native
+exact original inverses remain; receipt allocation adds Dr captured original
+clearing / Cr original native fund source to prevent counting the received asset
+twice. Receipt version/source GLstate joins the manifest hash, records are locked,
+and each consumption has exact debit/credit IDs. Amounts can be consumed partially
+across same-attempt last-tranche and later full undo; a new attempt cannot reuse
+an older receipt. Unallocated amounts remain explicit clearing balances. Pending
+or unconsumed receipts block additional native payout until resolved.
+
+For manual assertion amounts with no recorded receipt, the original native
+fund-source assumption remains; free text does not determine an actual receiving
+bank/cash account. A receipt is internal evidence, not external bank-statement
+verification. The definitive PostgreSQL schema is migration0452, linked alongside
+0451. No mapping, permission grant, tenant migration or bank/cash event was executed
+by implementing these files. Runtime receipt/proof requirements72–75 remain open.

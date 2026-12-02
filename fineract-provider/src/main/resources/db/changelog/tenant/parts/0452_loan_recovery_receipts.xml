@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+ <changeSet id="0452-loan-recovery-receipts" author="credesal" dbms="postgresql">
+ <sql splitStatements="true"><![CDATA[
+CREATE TABLE m_loan_recovery_receipt (
+ id BIGSERIAL PRIMARY KEY,version BIGINT NOT NULL DEFAULT 0,
+ loan_id BIGINT NOT NULL REFERENCES m_loan(id),native_attempt_transaction_id BIGINT NOT NULL REFERENCES m_loan_transaction(id),native_disbursal_transaction_id BIGINT NOT NULL REFERENCES m_loan_transaction(id),
+ office_id BIGINT NOT NULL REFERENCES m_office(id),currency_code VARCHAR(3) NOT NULL,receipt_date DATE NOT NULL,
+ amount NUMERIC(19,6) NOT NULL CHECK(amount>0),consumed_amount NUMERIC(19,6) NOT NULL DEFAULT 0 CHECK(consumed_amount>=0 AND consumed_amount<=amount),
+ instrument VARCHAR(20) NOT NULL CHECK(instrument IN ('CASH','CHEQUE','BANK_TRANSFER')),
+ status VARCHAR(30) NOT NULL CHECK(status IN ('RECEIVED','PENDING_CLEARANCE','CONFIRMED')),
+ cashier_id BIGINT REFERENCES m_cashiers(id),bank_account_id BIGINT REFERENCES m_treasury_bank_account(id),
+ asset_account_id BIGINT REFERENCES acc_gl_account(id),clearing_account_id BIGINT REFERENCES acc_gl_account(id),
+ receipt_reference VARCHAR(100) NOT NULL,note VARCHAR(1000) NOT NULL,external_id VARCHAR(100) NOT NULL UNIQUE,
+ created_by BIGINT NOT NULL REFERENCES m_appuser(id),cashier_transaction_id BIGINT REFERENCES m_cashier_transactions(id),
+ voucher_id BIGINT REFERENCES credesal_gl_voucher(id),journal_transaction_id VARCHAR(50),
+ CHECK((status='PENDING_CLEARANCE' AND instrument='CHEQUE' AND asset_account_id IS NULL AND clearing_account_id IS NULL)
+    OR(status IN ('RECEIVED','CONFIRMED') AND asset_account_id IS NOT NULL AND clearing_account_id IS NOT NULL)),
+ CHECK((instrument IN ('CASH','CHEQUE') AND cashier_id IS NOT NULL AND bank_account_id IS NULL)
+    OR(instrument='BANK_TRANSFER' AND bank_account_id IS NOT NULL AND cashier_id IS NULL))
+);
+CREATE INDEX ix_loan_recovery_receipt_loan ON m_loan_recovery_receipt(loan_id,id);
+CREATE TABLE m_loan_recovery_receipt_allocation (
+ id BIGSERIAL PRIMARY KEY,receipt_id BIGINT NOT NULL REFERENCES m_loan_recovery_receipt(id),native_disbursal_transaction_id BIGINT NOT NULL REFERENCES m_loan_transaction(id),undo_hash VARCHAR(64) NOT NULL,
+ undo_date DATE NOT NULL,amount NUMERIC(19,6) NOT NULL CHECK(amount>0),fund_source_account_id BIGINT NOT NULL REFERENCES acc_gl_account(id),
+ voucher_id BIGINT NOT NULL REFERENCES credesal_gl_voucher(id),debit_journal_id BIGINT NOT NULL REFERENCES acc_gl_journal_entry(id),
+ credit_journal_id BIGINT NOT NULL REFERENCES acc_gl_journal_entry(id),created_by BIGINT NOT NULL REFERENCES m_appuser(id),
+ UNIQUE(receipt_id,undo_hash,native_disbursal_transaction_id)
+);
+INSERT INTO m_permission(grouping,code,entity_name,action_name,can_maker_checker)
+ VALUES('loan','RECORDRECOVERYRECEIPT_LOAN','LOAN','RECORDRECOVERYRECEIPT',FALSE) ON CONFLICT(code) DO NOTHING;
+ ]]></sql>
+ </changeSet>
+</databaseChangeLog>

@@ -135,6 +135,13 @@ public class TreasuryMovementService {
     @Transactional
     public void recordNative(String movementType, String direction, Long bankAccountId, Long officeId, BigDecimal amount, String currency,
             LocalDate businessDate, String journalTransactionId, String linkType, Long entityId, String note) {
+        recordNative(movementType, direction, bankAccountId, officeId, amount, currency, businessDate, journalTransactionId, linkType,
+                entityId, note, null);
+    }
+
+    @Transactional
+    public void recordNative(String movementType, String direction, Long bankAccountId, Long officeId, BigDecimal amount, String currency,
+            LocalDate businessDate, String journalTransactionId, String linkType, Long entityId, String note, String bankReference) {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             return;
         }
@@ -148,7 +155,7 @@ public class TreasuryMovementService {
         requireOpening(bank);
         Office office = officeRepository.findOneWithNotFoundDetection(officeId);
         TreasuryMovement movement = newMovement(movementType, office, businessDate, businessDate, amount, bank.getCurrencyCode(),
-                OWNER_NATIVE, note, null, null, null, null);
+                OWNER_NATIVE, note, bankReference, null, null, null);
         movement.setJournalTransactionId(journalTransactionId);
         movement.setRefNum(nativeReferenceNumber(journalTransactionId));
         movement.setStatus(STATUS_POSTED);

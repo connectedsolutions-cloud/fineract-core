@@ -68,15 +68,17 @@ public class LoanDisbursalReversalService {
     private final AccountingCutoffPolicyService cutoff;
     private final AccountingProcessorHelper helper;
     private final EntityManager entityManager;
+    private final LoanRecoveryReceiptService recoveryReceipts;
 
     private record Manifest(List<LoanTransaction> transactions, List<JournalEntry> entries, List<String> blockers, LocalDate earliest,
-            String hash) {
+            String hash, LoanRecoveryReceiptService.RecoveryPlan recoveryPlan) {
     }
 
     public void assertNativeFundingAvailable(Loan loan) {
         loans.findAllByIdForRefinancingUpdate(List.of(loan.getId()));
         entityManager.refresh(loan, LockModeType.PESSIMISTIC_WRITE);
         committee.assertNativeFundingAvailable(loan.getId());
+        recoveryReceipts.assertNoOutstandingReceipts(loan.getId());
     }
 
     @Transactional(readOnly = true)
@@ -100,6 +102,15 @@ public class LoanDisbursalReversalService {
         result.put("canReverse", m.blockers().isEmpty());
         result.put("blockers", m.blockers());
         result.put("recoveryRequired", !loan.isTopup());
+        result.put("financialReceiptAllocations",
+                m.recoveryPlan().allocations().stream()
+                        .map(a -> Map.of("receiptId", a.receiptId(), "nativeDisbursalTransactionId", a.nativeDisbursalTransactionId(),
+                                "amount", a.amount(), "fundSourceAccountId", a.fundSourceAccountId(), "receiptReference",
+                                a.receiptReference(), "instrument", a.instrument(), "date", a.date().toString()))
+                        .toList());
+        result.put("unrecordedRecoveryAmount", m.recoveryPlan().unrecordedAmount());
+        result.put("recoveryReceiptWarning", m.recoveryPlan().allocations().isEmpty() ? null
+                : "Recorded receipts are financially reconciled automatically, even when no optional proof is selected. Receipt balances above this undo capacity remain in recovery clearing for review.");
         result.put("replacementAccrualsExpected", lastTranche);
         result.put("replacementAccrualsPolicy", lastTranche
                 ? "Native schedule reprocessing recalculates remaining-tranche accruals; original effective dates are retained and replacement GL is dated on the chosen reversal date."
@@ -133,6 +144,7 @@ public class LoanDisbursalReversalService {
         if (date == null) {
             date = DateUtils.getBusinessLocalDate();
         }
+        recoveryReceipts.lock(loan.getId());
         Manifest m = manifest(loan, lastTranche, date);
         if (!m.entries().isEmpty()) {
             List<JournalEntry> locked = journals
@@ -157,13 +169,20 @@ public class LoanDisbursalReversalService {
                 throw rule("recovery.required", "Confirm funds recovery and provide a receipt or bank return reference");
             }
         }
-        return LoanDisbursalReversalContext.open(loan.getId(), date,
+        Long proofId = command.longValueOfParameterNamed("recoveryProofId");
+        if (loan.isTopup() && proofId != null)
+            throw rule("refinancing.proof.owner.required", "Use the existing refinance cash-return owner");
+        recoveryReceipts.validateProof(loan.getId(), proofId, date,
+                m.transactions().stream().filter(LoanTransaction::isDisbursement).map(LoanTransaction::getId).collect(Collectors.toSet()));
+        var reversalContext = LoanDisbursalReversalContext.open(loan.getId(), date,
                 m.transactions().stream().map(LoanTransaction::getId).collect(Collectors.toSet()),
                 m.entries().stream().filter(j -> j.getLoanTransactionId() != null)
                         .collect(Collectors.groupingBy(JournalEntry::getLoanTransactionId,
                                 Collectors.mapping(JournalEntry::getId, Collectors.toSet()))),
                 loan.getLoanTransactions().stream().filter(LoanTransaction::isReversed).map(LoanTransaction::getId)
                         .collect(Collectors.toSet()));
+        reversalContext.attachRecovery(m.recoveryPlan().allocations(), proofId, m.hash());
+        return reversalContext;
     }
 
     public void finish(Loan loan) {
@@ -176,6 +195,7 @@ public class LoanDisbursalReversalService {
                 transaction.reverse(transaction.getReversalExternalId(), context.date());
             }
         }
+        recoveryReceipts.apply(loan, context);
     }
 
     private Manifest manifest(Loan loan, boolean lastTranche, LocalDate date) {
@@ -259,6 +279,9 @@ public class LoanDisbursalReversalService {
         if (entries.stream().anyMatch(j -> j.getVoucher() != null && "ARISSTO_HISTORICAL_GL_IMPORT".equals(j.getVoucher().getOrigin()))) {
             blockers.add("imported.journals.require.owner.review");
         }
+        var recoveryPlan = loan.isTopup() ? LoanRecoveryReceiptService.RecoveryPlan.empty()
+                : recoveryReceipts.plan(loan, selected, entries, date);
+        blockers.addAll(recoveryPlan.blockers());
         String state = loan.getId() + "|" + loan.getStatus() + "|" + lastTranche + "|" + date + "|" + preserved.stream().sorted().toList()
                 + "|"
                 + selected.stream()
@@ -269,7 +292,8 @@ public class LoanDisbursalReversalService {
                         .map(j -> j.getId() + ":" + j.getGlAccount().getId() + ":" + j.getOffice().getId() + ":" + j.getCurrencyCode() + ":"
                                 + j.getTransactionDate() + ":" + j.getType() + ":" + j.getAmount() + ":" + j.isReversed())
                         .collect(Collectors.joining(";"));
-        return new Manifest(selected, entries, blockers.stream().distinct().toList(), earliest, digest(state));
+        state = state + "|RECOVERY:" + recoveryPlan.fingerprint();
+        return new Manifest(selected, entries, blockers.stream().distinct().toList(), earliest, digest(state), recoveryPlan);
     }
 
     private LocalDate earliestDate(List<LoanTransaction> selected, Loan loan) {

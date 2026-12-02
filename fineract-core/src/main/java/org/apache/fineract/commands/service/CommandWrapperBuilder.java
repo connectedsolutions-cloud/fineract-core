@@ -1474,6 +1474,15 @@ public class CommandWrapperBuilder {
         return this;
     }
 
+    public CommandWrapperBuilder recordRecoveryReceipt(final Long loanId) {
+        this.actionName = "RECORDRECOVERYRECEIPT";
+        this.entityName = "LOAN";
+        this.entityId = loanId;
+        this.loanId = loanId;
+        this.href = "/loans/" + loanId + "/recovery-receipts";
+        return this;
+    }
+
     public CommandWrapperBuilder reverseCommitteeFunding(final Long loanId) {
         this.actionName = "REVERSECOMMITTEEFUNDING";
         this.entityName = "LOAN";

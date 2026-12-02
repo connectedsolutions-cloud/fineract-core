@@ -18,8 +18,10 @@
  */
 package org.apache.fineract.accounting.journalentry.service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -27,6 +29,14 @@ import java.util.Set;
 public final class LoanDisbursalReversalContext implements AutoCloseable {
 
     private static final ThreadLocal<LoanDisbursalReversalContext> CURRENT = new ThreadLocal<>();
+
+    public record RecoveryAllocation(Long receiptId, Long nativeDisbursalTransactionId, BigDecimal amount, Long fundSourceAccountId,
+            String receiptReference, String instrument, LocalDate date) {
+    }
+
+    private List<RecoveryAllocation> recoveryAllocations = List.of();
+    private Long recoveryProofId;
+    private String undoHash;
     private final Long loanId;
     private final LocalDate date;
     private final Map<Long, Set<Long>> journalIds;
@@ -75,6 +85,24 @@ public final class LoanDisbursalReversalContext implements AutoCloseable {
 
     public boolean handleOnce(Long transactionId) {
         return handled.add(transactionId);
+    }
+
+    public void attachRecovery(List<RecoveryAllocation> allocations, Long proofId, String hash) {
+        this.recoveryAllocations = List.copyOf(allocations);
+        this.recoveryProofId = proofId;
+        this.undoHash = hash;
+    }
+
+    public List<RecoveryAllocation> recoveryAllocations() {
+        return recoveryAllocations;
+    }
+
+    public Long recoveryProofId() {
+        return recoveryProofId;
+    }
+
+    public String undoHash() {
+        return undoHash;
     }
 
     public LocalDate date() {
