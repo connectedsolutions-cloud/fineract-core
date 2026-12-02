@@ -22,6 +22,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import jakarta.persistence.PersistenceException;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -35,6 +36,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.fineract.infrastructure.core.api.JsonCommand;
+import org.apache.fineract.infrastructure.core.data.ApiParameterError;
 import org.apache.fineract.infrastructure.core.data.CommandProcessingResult;
 import org.apache.fineract.infrastructure.core.data.CommandProcessingResultBuilder;
 import org.apache.fineract.infrastructure.core.exception.ErrorHandler;
@@ -45,6 +47,9 @@ import org.apache.fineract.infrastructure.security.service.PlatformSecurityConte
 import org.apache.fineract.portfolio.comite.domain.SesionComite;
 import org.apache.fineract.portfolio.comite.domain.SesionComiteRepository;
 import org.apache.fineract.portfolio.comite.exception.SesionComiteNotFoundException;
+import org.apache.fineract.portfolio.loanaccount.domain.Loan;
+import org.apache.fineract.portfolio.loanaccount.domain.LoanRepository;
+import org.apache.fineract.portfolio.loanaccount.domain.LoanStatus;
 import org.apache.fineract.portfolio.loanaccount.service.LoanApplicationWritePlatformService;
 import org.apache.fineract.useradministration.domain.AppUser;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -60,6 +65,7 @@ public class SesionComiteWritePlatformServiceImpl implements SesionComiteWritePl
     private final SesionComiteRepository sesionComiteRepository;
     private final PlatformSecurityContext context;
     private final LoanApplicationWritePlatformService loanApplicationWritePlatformService;
+    private final LoanRepository loanRepository;
     private final ProcessComiteOtorgamientoLoansService processComiteOtorgamientoLoansService;
     private final FromJsonHelper fromJsonHelper;
 
@@ -333,21 +339,62 @@ public class SesionComiteWritePlatformServiceImpl implements SesionComiteWritePl
             log.debug("[COMTE-DEBUG] applySessionApprovals unanimouslyApprovedLoanIds={} count={}", unanimouslyApprovedLoanIds,
                     unanimouslyApprovedLoanIds.size());
 
-            // Batch approve loans
+            final LocalDate approvalDate = OffsetDateTime.now().toLocalDate();
+            final List<ApiParameterError> approvalFailures = new ArrayList<>();
+            final LocalDate businessDate = DateUtils.getBusinessLocalDate();
+            if (businessDate != null && approvalDate.isAfter(businessDate)) {
+                approvalFailures.add(ComiteApplyFailures.approvalAfterBusinessDate(approvalDate, businessDate));
+            }
+            final Map<Long, Loan> loansById = new HashMap<>();
+            for (Long loanId : unanimouslyApprovedLoanIds) {
+                final Loan loan = this.loanRepository.findById(loanId).orElse(null);
+                loansById.put(loanId, loan);
+                if (loan == null) {
+                    approvalFailures.add(ComiteApplyFailures.loanMissing(loanId));
+                    continue;
+                }
+                if (loan.getExpectedDisbursedOnLocalDate() != null
+                        && DateUtils.isBefore(loan.getExpectedDisbursedOnLocalDate(), approvalDate)) {
+                    approvalFailures.add(ComiteApplyFailures.disbursementBeforeApproval(loan.getAccountNumber(), loanId,
+                            loan.getExpectedDisbursedOnLocalDate(), approvalDate));
+                }
+                final LoanStatus status = loan.getStatus();
+                if (status == null || !status.isSubmittedAndPendingApproval()) {
+                    if (status != null && status.isApproved()) {
+                        approvalFailures.add(ComiteApplyFailures.alreadyApproved(loan.getAccountNumber(), loanId));
+                    } else {
+                        approvalFailures.add(ComiteApplyFailures.notWaitingForApproval(loan.getAccountNumber(), loanId, status));
+                    }
+                }
+                if (loan.getClient() != null && loan.getClient().getOfficeJoiningDate() != null
+                        && DateUtils.isBefore(approvalDate, loan.getClient().getOfficeJoiningDate())) {
+                    approvalFailures.add(ComiteApplyFailures.beforeOfficeJoining(loan.getAccountNumber(), loanId, approvalDate,
+                            loan.getClient().getOfficeJoiningDate()));
+                }
+            }
+            if (!approvalFailures.isEmpty()) {
+                throw ComiteApplyFailures.failed(approvalFailures);
+            }
+
+            // Batch approve loans. A failure here marks the shared transaction rollback-only, so stop and
+            // report it instead of continuing into a commit that becomes a generic server error.
             for (Long loanId : unanimouslyApprovedLoanIds) {
                 try {
                     log.debug("[COMTE-DEBUG] applySessionApprovals approving loan loanId={}", loanId);
-                    // Create approval command for this loan
                     String jsonCommand = String.format("{\"dateFormat\":\"yyyy-MM-dd\",\"locale\":\"en\",\"approvedOnDate\":\"%s\"}",
-                            OffsetDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE));
+                            approvalDate);
                     com.google.gson.JsonElement parsedCommand = fromJsonHelper.parse(jsonCommand);
                     JsonCommand approvalCommand = JsonCommand.from(jsonCommand, parsedCommand, fromJsonHelper, "LOAN", loanId, null, null,
                             null, loanId, null, null, null, null, null, null, null, null);
 
                     loanApplicationWritePlatformService.approveApplication(loanId, approvalCommand);
                     log.debug("[COMTE-DEBUG] applySessionApprovals loan approved loanId={}", loanId);
-                } catch (Exception e) {
+                } catch (RuntimeException e) {
                     log.error("[COMTE-DEBUG] Error approving loan loanId={}", loanId, e);
+                    final Loan loan = loansById.get(loanId);
+                    approvalFailures.add(ComiteApplyFailures.fromApprovalFailure(loan != null ? loan.getAccountNumber() : null, loanId,
+                            approvalDate, e));
+                    throw ComiteApplyFailures.failed(approvalFailures);
                 }
             }
 

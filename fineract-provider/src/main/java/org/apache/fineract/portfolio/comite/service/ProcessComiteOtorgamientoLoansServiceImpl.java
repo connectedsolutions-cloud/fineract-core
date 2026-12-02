@@ -34,6 +34,7 @@ import org.apache.fineract.accounting.cutoff.AccountingCutoffPolicyService;
 import org.apache.fineract.accounting.journalentry.data.TaxPaymentDTO;
 import org.apache.fineract.accounting.journalentry.service.AccountingProcessorHelper;
 import org.apache.fineract.infrastructure.core.domain.ExternalId;
+import org.apache.fineract.infrastructure.core.exception.PlatformApiDataValidationException;
 import org.apache.fineract.infrastructure.core.service.DateUtils;
 import org.apache.fineract.organisation.office.domain.Office;
 import org.apache.fineract.portfolio.comite.domain.SesionComite;
@@ -90,12 +91,11 @@ public class ProcessComiteOtorgamientoLoansServiceImpl implements ProcessComiteO
                 log.debug("[COMTE-DEBUG] process processing loan sessionId={} loanId={}", sessionId, loanId);
                 processOneLoan(sessionId, loanId, businessDate, generateAccounting, entries, processedLoans);
                 log.debug("[COMTE-DEBUG] process loan completed sessionId={} loanId={}", sessionId, loanId);
+            } catch (PlatformApiDataValidationException e) {
+                throw e;
             } catch (Exception e) {
                 log.error("[COMTE-DEBUG] Error processing loan sessionId={} loanId={}", sessionId, loanId, e);
-                JsonObject err = new JsonObject();
-                err.addProperty("loanId", loanId);
-                err.addProperty("error", e.getMessage());
-                entries.add(err);
+                throw ComiteApplyFailures.failed(List.of(ComiteApplyFailures.processingFailed(accountNumber(loanId), loanId, e)));
             }
         }
 
@@ -221,6 +221,16 @@ public class ProcessComiteOtorgamientoLoansServiceImpl implements ProcessComiteO
         processedLoans.add(loan);
         log.debug("[COMTE-DEBUG] processOneLoan done sessionId={} loanId={} comitePreProcessed=true netDisbursalAmount={}", sessionId,
                 loanId, disbursementAmount);
+    }
+
+    private String accountNumber(Long loanId) {
+        try {
+            Loan loan = loanAssembler.assembleFrom(loanId);
+            return loan != null ? loan.getAccountNumber() : null;
+        } catch (RuntimeException e) {
+            log.debug("[COMTE-DEBUG] process could not read account number loanId={}", loanId, e);
+            return null;
+        }
     }
 
     private static int getLoanPortfolioPlaceholderId(LoanProduct product) {
