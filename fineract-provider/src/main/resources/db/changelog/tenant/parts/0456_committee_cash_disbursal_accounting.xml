@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+ <changeSet id="0456-committee-cash-disbursal-accounting" author="credesal" dbms="postgresql">
+  <!-- New native cash payout links only. Never infer ownership or repair existing GL. -->
+  <sql><![CDATA[
+CREATE TABLE m_loan_committee_cash_disbursal (
+ operation_id BIGINT NOT NULL REFERENCES m_loan_committee_funding(id),
+ transaction_id BIGINT NOT NULL UNIQUE REFERENCES m_loan_transaction(id),
+ PRIMARY KEY (operation_id, transaction_id)
+);
+  ]]></sql>
+ </changeSet>
+</databaseChangeLog>

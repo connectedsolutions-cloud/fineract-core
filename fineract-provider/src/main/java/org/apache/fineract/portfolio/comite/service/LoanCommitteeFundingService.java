@@ -106,6 +106,31 @@ public class LoanCommitteeFundingService {
         }).orElse(null);
     }
 
+    /** Only a proved, fully funded cash allocation owns native payout accounting. Bank transfers never enter here. */
+    public void captureCashDisbursal(Loan loan, LoanTransaction transaction, Long cashierId) {
+        var op = operations.findFirstByLoanIdOrderByIdDesc(loan.getId())
+                .orElseThrow(() -> rule("funding.trace.missing", "Cash payout requires a tracked funding allocation"));
+        entityManager.refresh(op, LockModeType.PESSIMISTIC_WRITE);
+        var detail = transaction.getPaymentDetail();
+        if (op.isReversed() || !"READY_AT_CASHIER".equals(op.getReadiness()) || cashierId == null || !transaction.isDisbursement()
+                || transaction.getId() == null || detail == null || detail.getPaymentType() == null
+                || !Boolean.TRUE.equals(detail.getPaymentType().getIsCashPayment()) || !cashierId.equals(transaction.getCashierId())
+                || !cashierId.equals(op.getCashierId()) || !cashierId.equals(fundingCashierId(loan, transaction.getAmount()))
+                || op.getFundingMovementId() == null || op.getReadyDate() == null
+                || transaction.getTransactionDate().isBefore(op.getReadyDate())
+                || !op.getEntries().stream().anyMatch(e -> "PREPARATION".equals(e.getStage()))
+                || !op.getEntries().stream().anyMatch(e -> "CUSTODY".equals(e.getStage()))
+                || !op.getEntries().stream().anyMatch(e -> "CLEARING".equals(e.getStage()))) {
+            throw rule("payout.provenance.invalid", "Native cash payout does not match its completed committee funding trace");
+        }
+        op.getCashDisbursalTransactionIds().add(transaction.getId());
+        operations.saveAndFlush(op);
+    }
+
+    public boolean ownsCashDisbursalAccounting(LoanTransaction transaction) {
+        return transaction.isDisbursement() && transaction.getId() != null && operations.ownsCashDisbursal(transaction.getId());
+    }
+
     public boolean hasTrackedPreparation(Long loanId) {
         return operations.findFirstByLoanIdOrderByIdDesc(loanId).filter(o -> !o.isReversed()).isPresent();
     }
@@ -213,6 +238,7 @@ public class LoanCommitteeFundingService {
         result.put("readyDate", op.getReadyDate() == null ? null : op.getReadyDate().toString());
         result.put("cashierId", op.getCashierId());
         result.put("cashierReceiptId", op.getCashierReceiptId());
+        result.put("cashDisbursalTransactionIds", op.getCashDisbursalTransactionIds().stream().sorted().toList());
         result.put("cashierReturnId", op.getCashierReturnId());
         result.put("fundingMovementId", op.getFundingMovementId());
         result.put("fundingTransactionId", op.getFundingTransactionId());

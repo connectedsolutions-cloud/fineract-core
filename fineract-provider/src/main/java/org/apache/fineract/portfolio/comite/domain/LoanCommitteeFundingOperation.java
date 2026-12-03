@@ -105,4 +105,9 @@ public class LoanCommitteeFundingOperation extends AbstractPersistableCustom<Lon
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "m_loan_committee_funding_entry", joinColumns = @JoinColumn(name = "operation_id"))
     private Set<LoanCommitteeFundingEntry> entries = new HashSet<>();
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "m_loan_committee_cash_disbursal", joinColumns = @JoinColumn(name = "operation_id"))
+    @Column(name = "transaction_id")
+    private Set<Long> cashDisbursalTransactionIds = new HashSet<>();
+
 }

@@ -475,4 +475,5 @@
     <include file="parts/0453_sesion_comite_undo_delete_permissions.xml" relativeToChangelogFile="true" />
     <include file="parts/0454_add_staff_badge_color.xml" relativeToChangelogFile="true" />
     <include file="parts/0455_committee_cashier_custody.xml" relativeToChangelogFile="true" />
+    <include file="parts/0456_committee_cash_disbursal_accounting.xml" relativeToChangelogFile="true" />
 </databaseChangeLog>

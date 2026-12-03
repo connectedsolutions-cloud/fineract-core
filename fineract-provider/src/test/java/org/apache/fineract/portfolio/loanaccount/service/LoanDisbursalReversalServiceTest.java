@@ -197,4 +197,15 @@ class LoanDisbursalReversalServiceTest {
         when(journals.findByLoanTransactionIdAndReversedFalseOrderByIdAsc(10L)).thenReturn(List.of(entry));
         assertTrue(((List<?>) service.preview(1L, false, null).get("blockers")).contains("original.accounting.manifest.unbalanced"));
     }
+
+    @Test
+    void missingNativeJournalsAreAllowedOnlyForExplicitPrepostedCashPayoutOwnership() {
+        var tx = transaction(10L, LoanTransactionType.DISBURSEMENT, business.minusDays(1));
+        when(loan.getLoanTransactions()).thenReturn(List.of(tx));
+        when(loan.isPeriodicAccrualAccountingEnabledOnLoanProduct()).thenReturn(true);
+        assertTrue(((List<?>) service.preview(1L, false, null).get("blockers")).contains("original.accounting.provenance.required"));
+        when(committee.ownsCashDisbursalAccounting(tx)).thenReturn(true);
+        assertFalse(((List<?>) service.preview(1L, false, null).get("blockers")).contains("original.accounting.provenance.required"));
+    }
+
 }

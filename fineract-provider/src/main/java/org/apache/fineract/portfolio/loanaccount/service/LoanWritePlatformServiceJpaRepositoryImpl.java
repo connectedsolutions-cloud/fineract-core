@@ -444,6 +444,7 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
             throw new GeneralPlatformDomainRuleException("error.msg.loan.committee.custody.cash.payment.required",
                     "Committee-funded disbursement must use the receiving cashier and a cash payment type");
         }
+        final BigDecimal committeeNetCash = committeeCashierId == null ? null : loan.getNetDisbursalAmount();
         final boolean isPaymentTypeApplicableForDisbursementCharge = configurationDomainService
                 .isPaymentTypeApplicableForDisbursementCharge();
 
@@ -594,6 +595,9 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
                 }
                 loan.addLoanTransaction(disbursementTransaction);
                 loanTransactionRepository.saveAndFlush(disbursementTransaction);
+                if (committeeCashierId != null) {
+                    disbursalReversalService.captureCashDisbursal(loan, disbursementTransaction, committeeCashierId);
+                }
                 journalEntryPoster.postJournalEntriesForLoanTransaction(disbursementTransaction, false, false);
             }
             if (loan.getRepaymentScheduleInstallments().isEmpty()) {
@@ -617,7 +621,8 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
                 throw new GeneralPlatformDomainRuleException("error.msg.loan.refinancing.surplus.charges.changed",
                         "Disbursement charges changed while calculating the retained refinancing proceeds");
             }
-            loan.setNetDisbursalAmount(amountToDisburse.getAmount().subtract(totalDueAtDisbursement));
+            loan.setNetDisbursalAmount(
+                    committeeNetCash == null ? amountToDisburse.getAmount().subtract(totalDueAtDisbursement) : committeeNetCash);
 
             loanAccrualsProcessingService.reprocessExistingAccruals(loan, true);
 

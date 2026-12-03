@@ -60,6 +60,7 @@ import org.apache.fineract.portfolio.comite.domain.LoanCommitteeFundingOperation
 import org.apache.fineract.portfolio.comite.domain.LoanCommitteeFundingRepository;
 import org.apache.fineract.portfolio.loanaccount.domain.Loan;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanRepository;
+import org.apache.fineract.portfolio.loanaccount.domain.LoanTransaction;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanTransactionRepository;
 import org.apache.fineract.portfolio.treasury.domain.TreasuryBankAccount;
 import org.apache.fineract.portfolio.treasury.domain.TreasuryBankAccountRepository;
@@ -414,4 +415,30 @@ class LoanCommitteeFundingServiceTest {
         when(j.getTransactionDate()).thenReturn(today.minusDays(2));
         return j;
     }
+
+    @Test
+    void recordsOnlyExactFundedCashPayoutAndPreservesNativeHistory() {
+        var tx = mock(LoanTransaction.class, org.mockito.Answers.RETURNS_DEEP_STUBS);
+        when(tx.getId()).thenReturn(99L);
+        when(tx.isDisbursement()).thenReturn(true);
+        when(tx.getPaymentDetail().getPaymentType().getIsCashPayment()).thenReturn(true);
+        when(tx.getCashierId()).thenReturn(6L);
+        when(tx.getTransactionDate()).thenReturn(today);
+        when(tx.getAmount()).thenReturn(new BigDecimal("120"));
+        when(loan.getPrincipal().getAmount()).thenReturn(new BigDecimal("120"));
+        when(cashCustody.requireAvailable(op)).thenReturn(6L);
+        op.setCashierId(6L);
+        for (String stage : List.of("PREPARATION", "CUSTODY", "CLEARING")) {
+            op.getEntries().add(new LoanCommitteeFundingEntry((long) stage.hashCode(), stage, new BigDecimal("100"), false));
+        }
+        service.captureCashDisbursal(loan, tx, 6L);
+        assertEquals(Set.of(99L), op.getCashDisbursalTransactionIds());
+        verify(operations).saveAndFlush(op);
+        when(tx.getPaymentDetail().getPaymentType().getIsCashPayment()).thenReturn(false);
+        assertThrows(RuntimeException.class, () -> service.captureCashDisbursal(loan, tx, 6L));
+        when(tx.getPaymentDetail().getPaymentType().getIsCashPayment()).thenReturn(true);
+        op.setReadiness("PREPARED");
+        assertThrows(RuntimeException.class, () -> service.captureCashDisbursal(loan, tx, 6L));
+    }
+
 }

@@ -32,4 +32,8 @@ public interface LoanCommitteeFundingRepository extends JpaRepository<LoanCommit
     Optional<LoanCommitteeFundingOperation> findByExternalId(String externalId);
 
     boolean existsBySessionId(Long sessionId);
+
+    @org.springframework.data.jpa.repository.Query("select case when count(o) > 0 then true else false end from LoanCommitteeFundingOperation o join o.cashDisbursalTransactionIds t where t = :transactionId")
+    boolean ownsCashDisbursal(@org.springframework.data.repository.query.Param("transactionId") Long transactionId);
+
 }

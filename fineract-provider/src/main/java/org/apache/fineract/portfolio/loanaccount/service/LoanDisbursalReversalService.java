@@ -81,6 +81,10 @@ public class LoanDisbursalReversalService {
         recoveryReceipts.assertNoOutstandingReceipts(loan.getId());
     }
 
+    public void captureCashDisbursal(Loan loan, LoanTransaction transaction, Long cashierId) {
+        committee.captureCashDisbursal(loan, transaction, cashierId);
+    }
+
     public Long fundingCashierId(Loan loan, java.math.BigDecimal requestedAmount) {
         return committee.fundingCashierId(loan, requestedAmount);
     }
@@ -253,8 +257,9 @@ public class LoanDisbursalReversalService {
             }
         }
         entries = entries.stream().distinct().sorted(Comparator.comparing(JournalEntry::getId)).toList();
-        if (!disbursals.isEmpty() && entries.isEmpty() && (loan.isCashBasedAccountingEnabledOnLoanProduct()
-                || loan.isUpfrontAccrualAccountingEnabledOnLoanProduct() || loan.isPeriodicAccrualAccountingEnabledOnLoanProduct())) {
+        if (!disbursals.isEmpty() && entries.isEmpty() && !disbursals.stream().allMatch(committee::ownsCashDisbursalAccounting)
+                && (loan.isCashBasedAccountingEnabledOnLoanProduct() || loan.isUpfrontAccrualAccountingEnabledOnLoanProduct()
+                        || loan.isPeriodicAccrualAccountingEnabledOnLoanProduct())) {
             blockers.add("original.accounting.provenance.required");
         }
         Map<String, BigDecimal> balances = new LinkedHashMap<>();
