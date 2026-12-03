@@ -431,6 +431,7 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
         final Map<String, Object> changes = new LinkedHashMap<>();
 
         final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
+        validateConfiguredDisbursalMethod(loan, paymentDetail);
         Long committeeCashierId = disbursalReversalService.fundingCashierId(loan,
                 command.bigDecimalValueOfParameterNamed("transactionAmount"));
         if (!RefinancingJournalContext.isOrigination(loanId) && !applyRefinancingSurplus && paymentDetail != null
@@ -4771,4 +4772,14 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
         loan.setDimensions(dimensions);
         this.loanRepositoryWrapper.saveAndFlush(loan);
     }
+
+    static void validateConfiguredDisbursalMethod(Loan loan, PaymentDetail paymentDetail) {
+        var configuredDisbursalMethod = loan.getDisbursalMethodPaymentType();
+        if (configuredDisbursalMethod == null || paymentDetail == null || paymentDetail.getPaymentType() == null
+                || !configuredDisbursalMethod.getId().equals(paymentDetail.getPaymentType().getId())) {
+            throw new GeneralPlatformDomainRuleException("error.msg.loan.disbursal.configured.payment.required",
+                    "Use the loan configured disbursal payment method; review the loan configuration before disbursement");
+        }
+    }
+
 }

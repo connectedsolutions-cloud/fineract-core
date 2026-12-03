@@ -67,6 +67,7 @@ public interface LoanTransactionMapper {
     @Mapping(target = "dateFormat", ignore = true)
     @Mapping(target = "locale", ignore = true)
     @Mapping(target = "paymentTypeId", ignore = true)
+    @Mapping(target = "disbursalMethodPaymentTypeId", ignore = true)
     @Mapping(target = "accountNumber", ignore = true)
     @Mapping(target = "checkNumber", ignore = true)
     @Mapping(target = "routingCode", ignore = true)

@@ -115,6 +115,8 @@ public class LoanAccountData {
     private BigDecimal proposedPrincipal;
     private BigDecimal netDisbursalAmount;
     private Long disbursalMethodPaymentTypeId;
+    private String disbursalMethodPaymentTypeName;
+    private Boolean disbursalMethodIsCashPayment;
 
     private Integer termFrequency;
     private EnumOptionData termPeriodFrequencyType;

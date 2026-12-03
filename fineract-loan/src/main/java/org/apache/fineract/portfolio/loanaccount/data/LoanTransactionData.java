@@ -81,6 +81,8 @@ public class LoanTransactionData implements Serializable {
 
     @Setter
     private Boolean canApplyRefinancingSurplusAsRepayment;
+    @Setter
+    private Long disbursalMethodPaymentTypeId;
 
     @Setter
     private Collection<LoanChargePaidByData> loanChargePaidByList;
@@ -154,6 +156,7 @@ public class LoanTransactionData implements Serializable {
         return builder().id(loanTransactionData.id).officeId(loanTransactionData.officeId).officeName(loanTransactionData.officeName)
                 .type(loanTransactionData.type).paymentDetailData(loanTransactionData.paymentDetailData)
                 .currency(loanTransactionData.currency).date(loanTransactionData.date).amount(loanTransactionData.amount)
+                .disbursalMethodPaymentTypeId(loanTransactionData.disbursalMethodPaymentTypeId)
                 .netDisbursalAmount(loanTransactionData.netDisbursalAmount).principalPortion(loanTransactionData.principalPortion)
                 .interestPortion(loanTransactionData.interestPortion).feeChargesPortion(loanTransactionData.feeChargesPortion)
                 .penaltyChargesPortion(loanTransactionData.penaltyChargesPortion).overpaymentPortion(loanTransactionData.overpaymentPortion)
@@ -168,6 +171,7 @@ public class LoanTransactionData implements Serializable {
         return builder().id(loanTransactionData.id).officeId(loanTransactionData.officeId).officeName(loanTransactionData.officeName)
                 .type(typeOf).paymentDetailData(loanTransactionData.paymentDetailData).currency(loanTransactionData.currency)
                 .date(loanTransactionData.date).amount(loanTransactionData.amount)
+                .disbursalMethodPaymentTypeId(loanTransactionData.disbursalMethodPaymentTypeId)
                 .netDisbursalAmount(loanTransactionData.netDisbursalAmount).principalPortion(loanTransactionData.principalPortion)
                 .interestPortion(loanTransactionData.interestPortion).feeChargesPortion(loanTransactionData.feeChargesPortion)
                 .penaltyChargesPortion(loanTransactionData.penaltyChargesPortion).overpaymentPortion(loanTransactionData.overpaymentPortion)

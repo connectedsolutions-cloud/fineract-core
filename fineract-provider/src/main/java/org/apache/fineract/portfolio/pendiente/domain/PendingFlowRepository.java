@@ -32,4 +32,8 @@ public interface PendingFlowRepository extends JpaRepository<PendingFlow, Long>,
     List<PendingFlow> findByStatusOrderByCreationDateDesc(String status);
 
     List<PendingFlow> findByPendingFlowBlueprintIdOrderByCreationDateDesc(Long blueprintId);
+
+    @Query(value = "SELECT DISTINCT f.* FROM m_pending_flow f JOIN m_pending_flow_blueprint b ON b.id=f.pending_flow_blueprint_id JOIN m_pending_step s ON s.pending_flow_id=f.id WHERE b.name='transferencia_efectivo-comite_otrgamiento' AND jsonb_extract_path_text(CAST(s.references AS jsonb),'m_sesiones_comite','id')=CAST(:sessionId AS text) ORDER BY f.id", nativeQuery = true)
+    List<PendingFlow> findCommitteeFundingFlows(@Param("sessionId") Long sessionId);
+
 }

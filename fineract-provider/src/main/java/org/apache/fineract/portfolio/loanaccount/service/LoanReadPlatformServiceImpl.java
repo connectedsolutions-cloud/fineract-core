@@ -901,6 +901,8 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
                 loan.getExpectedDisbursedOnLocalDateForTemplate(), loan.getDisburseAmountForTemplate(), loan.getNetDisbursalAmount(),
                 paymentOptions, loan.retriveLastEmiAmount(), loan.getNextPossibleRepaymentDateForRescheduling(), appCurrency.toData(),
                 availableDisbursementAmountWithOverApplied);
+        template.setDisbursalMethodPaymentTypeId(
+                loan.getDisbursalMethodPaymentType() == null ? null : loan.getDisbursalMethodPaymentType().getId());
         template.setCanApplyRefinancingSurplusAsRepayment(LoanRefinancingSurplusService.isEligible(loan));
         return template;
     }
@@ -1036,7 +1038,7 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
                     + " l.expected_disbursedon_date as expectedDisbursementDate, l.disbursedon_date as actualDisbursementDate, dbu.username as disbursedByUsername, dbu.firstname as disbursedByFirstname, dbu.lastname as disbursedByLastname,"
                     + " l.closedon_date as closedOnDate, cbu.username as closedByUsername, cbu.firstname as closedByFirstname, cbu.lastname as closedByLastname, l.writtenoffon_date as writtenOffOnDate, "
                     + " l.expected_firstrepaymenton_date as expectedFirstRepaymentOnDate, l.interest_calculated_from_date as interestChargedFromDate, l.maturedon_date as actualMaturityDate, l.expected_maturedon_date as expectedMaturityDate, "
-                    + " l.principal_amount_proposed as proposedPrincipal, l.principal_amount as principal, l.total_principal_derived as totalPrincipal, l.approved_principal as approvedPrincipal, l.net_disbursal_amount as netDisbursalAmount, l.disbursal_method_payment_type_id as disbursalMethodPaymentTypeId, l.arrearstolerance_amount as inArrearsTolerance, l.number_of_repayments as numberOfRepayments, l.repay_every as repaymentEvery,"
+                    + " l.principal_amount_proposed as proposedPrincipal, l.principal_amount as principal, l.total_principal_derived as totalPrincipal, l.approved_principal as approvedPrincipal, l.net_disbursal_amount as netDisbursalAmount, l.disbursal_method_payment_type_id as disbursalMethodPaymentTypeId, (select pt.value from m_payment_type pt where pt.id = l.disbursal_method_payment_type_id) as disbursalMethodPaymentTypeName, (select pt.is_cash_payment from m_payment_type pt where pt.id = l.disbursal_method_payment_type_id) as disbursalMethodIsCashPayment, l.arrearstolerance_amount as inArrearsTolerance, l.number_of_repayments as numberOfRepayments, l.repay_every as repaymentEvery,"
                     + " l.grace_on_principal_periods as graceOnPrincipalPayment, l.recurring_moratorium_principal_periods as recurringMoratoriumOnPrincipalPeriods, l.grace_on_interest_periods as graceOnInterestPayment, l.grace_interest_free_periods as graceOnInterestCharged,l.grace_on_arrears_ageing as graceOnArrearsAgeing,"
                     + " l.nominal_interest_rate_per_period as interestRatePerPeriod, l.annual_nominal_interest_rate as annualInterestRate, "
                     + " l.repayment_period_frequency_enum as repaymentFrequencyType, l.interest_period_frequency_enum as interestRateFrequencyType, "
@@ -1540,6 +1542,9 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
                     merchantBuyDownFee).setClientStaffId(clientStaffId).setClientStaffName(clientStaffName)
                     .setReadyForComite(readyForComite).setDimensions(dimensions)
                     .setDisbursalMethodPaymentTypeId(JdbcSupport.getLong(rs, "disbursalMethodPaymentTypeId"))
+                    .setDisbursalMethodPaymentTypeName(rs.getString("disbursalMethodPaymentTypeName"))
+                    .setDisbursalMethodIsCashPayment(
+                            rs.getObject("disbursalMethodIsCashPayment") == null ? null : rs.getBoolean("disbursalMethodIsCashPayment"))
                     .setCommitteeFundingReadiness(rs.getString("committeeFundingReadiness"))
                     .setPortfolioAccountGlId(JdbcSupport.getLong(rs, "portfolioAccountGlId"))
                     .setPortfolioAccountGlCode(rs.getString("portfolioAccountGlCode"))

@@ -28,4 +28,9 @@ public interface SesionComiteRepository extends JpaRepository<SesionComite, Long
     List<SesionComite> findByOfficeIdOrderByCreatedAtDesc(Long officeId);
 
     Optional<SesionComite> findByIdAndOfficeId(Long id, Long officeId);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select s from SesionComite s where s.id = :id")
+    Optional<SesionComite> findForFundingUpdate(@org.springframework.data.repository.query.Param("id") Long id);
+
 }

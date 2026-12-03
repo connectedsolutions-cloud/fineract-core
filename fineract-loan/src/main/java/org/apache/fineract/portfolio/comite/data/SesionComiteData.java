@@ -46,4 +46,6 @@ public class SesionComiteData implements Serializable {
     private Integer participantCount;
     private Integer submittedCount;
     private List<Long> unanimouslyApprovedLoanIds;
+    private List<java.util.Map<String, Object>> disbursalSummary;
+    private List<Long> fundingPendingFlowIds;
 }
