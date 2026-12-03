@@ -40,6 +40,7 @@ import org.apache.fineract.portfolio.loanaccount.data.CollectionData;
 import org.apache.fineract.portfolio.loanaccount.domain.Loan;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanRepaymentScheduleInstallment;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanRepository;
+import org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonAccrualPolicy;
 import org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonChargeHandling;
 import org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonComponents;
 import org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonScheduleTransformation;
@@ -219,12 +220,7 @@ public class LoanBalloonService {
                 || !Objects.equals(event.getQuoteHash(), refreshed.get("quoteHash"))) {
             throw rule("stale.quote", "Financial state or settings changed; prepare and review a new proposal");
         }
-        // Same-day posted accrual needs explicit native reconciliation, never silent erasure.
-        if (loan.getLoanTransactions().stream()
-                .anyMatch(t -> t.isNotReversed() && t.isAccrual() && !t.getTransactionDate().isBefore(event.getEffectiveDate()))) {
-            throw rule("effective.date.accrual.requires.reconciliation",
-                    "Reconcile already-posted effective-date accrual before applying this proposal");
-        }
+        BalloonAccrualPolicy.validateEffectiveDateAccruals(loan, event.getEffectiveDate());
         event.setAfterTransactionId(
                 loan.getLoanTransactions().stream().map(t -> t.getId()).filter(Objects::nonNull).max(Long::compareTo).orElse(null));
         event.setValidatedBy(security.authenticatedUser().getId());
@@ -443,6 +439,7 @@ public class LoanBalloonService {
         if (loan.getLoanProduct().getDelinquencyBucket() == null) {
             throw rule("classification.required", "Configure a delinquency bucket on the loan product");
         }
+        BalloonAccrualPolicy.validateEffectiveDateAccruals(loan, DateUtils.getBusinessLocalDate());
         if (loan.getRepaymentScheduleInstallments().stream()
                 .anyMatch(p -> p.getBalloonOperationId() != null && p.getTotalOutstanding(loan.getCurrency()).isGreaterThanZero())) {
             throw rule("outstanding.balloon.exists", "Resolve the outstanding balloon before creating another");

@@ -65,7 +65,7 @@ are aggregated when one receipt settles regular and carried portions of a charge
    extension in Mifos loan-product details, then enables the feature. Existing
    `UPDATE_LOANPRODUCT` and GL read access apply. Product readers see saved settings
    without requiring access to the complete GL catalog.
-2. A preparer with `CREATE_LOAN_BALLOON` opens the loan's **Pago global CxC** panel,
+2. A preparer with `CREATE_LOAN_BALLOON` opens the loan's **Pago Balloon CxC** panel,
    enters the four component amounts, due date, internal reason and repayment
    source, and reviews the authoritative before/after quote.
 3. Submission freezes that review. Another staff member with
@@ -140,9 +140,15 @@ snapshot. The immutable operation review supplies original before/after evidence
 
 ## Explicit limits and activation
 
-- Already-posted accrual on the effective business date blocks execution. Reconcile
-  it through native accounting before preparing a new quote; the feature does not
-  silently reverse an accrual or erase earnings.
+- Posting date alone does not define the earning period. Reconciled Credesal daily
+  opening-baseline interest posted on the effective date is preserved when its
+  cumulative recognition, materialized schedule and native calculation all agree
+  through the exclusive effective-date boundary. No journal is reversed or
+  reposted. Future accrual, same-date fees/penalties/adjustments, unsupported
+  earning conventions or any recognition mismatch block preparation/preview as
+  well as execution and require native accounting review. Execution rechecks the
+  same boundary under the existing loan lock; stale review and idempotency checks
+  remain in force.
 - Executed balloon history blocks unsupported schedule, charge, write-off,
   refinancing and history-changing commands. Repayment/undo and supported account
   controls remain available. Backdated new transactions preceding an executed
