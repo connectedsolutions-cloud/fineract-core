@@ -19,6 +19,7 @@
 package org.apache.fineract.portfolio.loanaccount.service;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -36,20 +37,25 @@ import org.apache.fineract.portfolio.loanproduct.domain.LoanProduct;
 import org.apache.fineract.portfolio.loanproduct.domain.LoanProductRepository;
 import org.apache.fineract.portfolio.paymenttype.domain.PaymentType;
 import org.apache.fineract.portfolio.paymenttype.domain.PaymentTypeRepositoryWrapper;
+import org.apache.fineract.portfolio.paymenttype.exception.PaymentTypeNotFoundException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class LoanAssemblerDisbursalMethodTest {
 
-    @Test
-    void creationRetainsSubmittedCashMethodForCommitteeProcessing() throws Exception {
-        assembleWithMethod(4L);
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3, 4, 5, 6, 7, 8})
+    void creationRetainsEveryConfiguredMethodFromTheJsonRequest(Long methodId) throws Exception {
+        assembleWithMethod(methodId);
     }
 
-    @Test
-    void creationRetainsExplicitNonCashMethodInsteadOfDefaultingToCash() throws Exception {
-        assembleWithMethod(7L);
+    @ParameterizedTest
+    @ValueSource(longs = {-1, 0, 999999})
+    void unknownPaymentMethodCannotBeSaved(Long methodId) throws Exception {
+        assembleWithMethod(methodId, true);
     }
 
     @Test
@@ -58,6 +64,10 @@ class LoanAssemblerDisbursalMethodTest {
     }
 
     private void assembleWithMethod(Long methodId) throws Exception {
+        assembleWithMethod(methodId, false);
+    }
+
+    private void assembleWithMethod(Long methodId, boolean invalid) throws Exception {
         Constructor<?> constructor = LoanAssemblerImpl.class.getConstructors()[0];
         FromJsonHelper json = new FromJsonHelper();
         Object[] dependencies = Arrays.stream(constructor.getParameterTypes())
@@ -75,20 +85,31 @@ class LoanAssemblerDisbursalMethodTest {
         when(charges.deriveSumTotalChargesDueAtDisbursementForNetDisbursal(any(), any())).thenReturn(BigDecimal.ZERO);
         PaymentType method = methodId == null ? null : mock(PaymentType.class);
         if (methodId != null) {
-            when(paymentTypes.findOneWithNotFoundDetection(methodId)).thenReturn(method);
+            if (invalid) {
+                when(paymentTypes.findOneWithNotFoundDetection(methodId)).thenThrow(new PaymentTypeNotFoundException(methodId));
+            } else {
+                when(paymentTypes.findOneWithNotFoundDetection(methodId)).thenReturn(method);
+            }
         }
-        JsonCommand command = mock(JsonCommand.class);
-        when(command.parsedJson()).thenReturn(json.parse("""
+        var payload = json.parse("""
                 {"clientId":1046,"productId":1,"loanType":"individual","submittedOnDate":"2026-12-02",
                 "dateFormat":"yyyy-MM-dd","locale":"en"}
-                """));
-        when(command.longValueOfParameterNamed(LoanApiConstants.disbursalMethodPaymentTypeIdParameterName)).thenReturn(methodId);
+                """).getAsJsonObject();
+        if (methodId != null) {
+            payload.addProperty(LoanApiConstants.disbursalMethodPaymentTypeIdParameterName, methodId);
+        }
+        JsonCommand command = JsonCommand.fromJsonElement(null, payload, json);
         Loan loan = mock(Loan.class);
         when(loan.getLoanProduct()).thenReturn(product);
         when(loan.getApprovedPrincipal()).thenReturn(new BigDecimal("500"));
         try (MockedStatic<Loan> factory = mockStatic(Loan.class, invocation -> loan)) {
-            assertSame(loan, assembler.assembleFrom(command));
-            verify(loan).setDisbursalMethodPaymentType(method);
+            if (invalid) {
+                assertThrows(PaymentTypeNotFoundException.class, () -> assembler.assembleFrom(command));
+                verify(loan, never()).setDisbursalMethodPaymentType(any());
+            } else {
+                assertSame(loan, assembler.assembleFrom(command));
+                verify(loan).setDisbursalMethodPaymentType(method);
+            }
         }
         if (methodId == null) {
             verifyNoInteractions(paymentTypes);

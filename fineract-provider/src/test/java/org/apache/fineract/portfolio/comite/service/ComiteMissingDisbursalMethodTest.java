@@ -42,6 +42,8 @@ import org.apache.fineract.portfolio.paymenttype.domain.PaymentType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ComiteMissingDisbursalMethodTest {
 
@@ -66,10 +68,12 @@ class ComiteMissingDisbursalMethodTest {
         assertTrue(error.getDefaultUserMessage().contains("Nothing in this session was saved"));
     }
 
-    @Test
-    void explicitNonCashStillUsesItsSeparateForwardFlow() {
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3, 5, 6, 7, 8})
+    void explicitNonCashStillUsesItsSeparateForwardFlow(Long methodId) {
         Loan loan = mock(Loan.class);
         PaymentType bank = mock(PaymentType.class);
+        when(bank.getId()).thenReturn(methodId);
         when(loan.getDisbursalMethodPaymentType()).thenReturn(bank);
         when(bank.getIsCashPayment()).thenReturn(false);
         assertDoesNotThrow(() -> process(loan));
