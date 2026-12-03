@@ -357,7 +357,7 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
                 + " and (sav_txn.payment_detail_id IS NULL OR payType.is_cash_payment = true) AND acnttrans.id IS NULL ) "
                 + " union (select " + ctm.loansTxnSchema() + " where loan_txn.is_reversed = false and c.id = ? and loan.currency_code = ? "
                 + "and loan_txn.transaction_date >= c.start_date and (c.end_date IS NULL or loan_txn.transaction_date <= " + nextDay + ")"
-                + " and renum.enum_value IN ('REPAYMENT_AT_DISBURSEMENT','REPAYMENT', 'RECOVERY_REPAYMENT','DISBURSEMENT', 'CHARGE_PAYMENT', 'WAIVE_CHARGES', 'WAIVE_INTEREST', 'WRITEOFF') "
+                + LoanCashMovementSql.cashOnly("loan_txn", "renum")
                 + " and NOT EXISTS (SELECT 1 FROM m_loan_refinancing_operation_transaction refi WHERE refi.transaction_id=loan_txn.id) and (loan_txn.payment_detail_id IS NULL OR payType.is_cash_payment = true) "
                 + " AND acnttrans.id IS NULL ) " + " union (select " + ctm.clientTxnSchema()
                 + " where cli_txn.is_reversed = false and c.id = ? and cli_txn.currency_code = ? " + "and cli_txn.transaction_date "
@@ -499,7 +499,7 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             sqlBuilder.append("     else ");
             sqlBuilder.append("         107 ");
             sqlBuilder.append(" end as cash_txn_type, ");
-            sqlBuilder.append(" loan_txn.amount as txn_amount, loan_txn.transaction_date as txn_date, ");
+            sqlBuilder.append(LoanCashMovementSql.amount("loan_txn", "renum") + " as txn_amount, loan_txn.transaction_date as txn_date, ");
             sqlBuilder.append(
                     " concat (renum.enum_value, ', Loan:', loan.id, '-', loan.account_no, ',Client:', cl.id, '-',cl.display_name) as txn_note, ");
             sqlBuilder.append(" 'loans' as entity_type, loan.id as entity_id, loan_txn.created_date as created_date, ");
@@ -513,7 +513,8 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             sqlBuilder.append(" left join m_office o on cl.office_id = o.id ");
             sqlBuilder.append(" left join m_appuser user_ on loan_txn.created_by = user_.id ");
             sqlBuilder.append(" left join m_staff staff on user_.staff_id = staff.id ");
-            sqlBuilder.append(" left join m_cashiers c on c.staff_id = staff.id ");
+            sqlBuilder.append(
+                    " left join m_cashiers c on (c.id = loan_txn.cashier_id OR (loan_txn.cashier_id IS NULL AND c.staff_id = staff.id)) ");
             sqlBuilder.append(" left join m_payment_detail payDetails on payDetails.id = loan_txn.payment_detail_id ");
             sqlBuilder.append(" left join m_payment_type payType on payType.id = payDetails.payment_type_id ");
             sqlBuilder.append(" left join m_account_transfer_transaction acnttrans ");
@@ -663,7 +664,7 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             sqlBuilder.append("        else ");
             sqlBuilder.append("            107 ");
             sqlBuilder.append("    end as cash_txn_type, ");
-            sqlBuilder.append("    loan_txn.amount as txn_amount, loan_txn.transaction_date as txn_date, ");
+            sqlBuilder.append(LoanCashMovementSql.amount("loan_txn", "renum") + " as txn_amount, loan_txn.transaction_date as txn_date, ");
             sqlBuilder.append(
                     "    concat (renum.enum_value, ', Loan:', loan.id, '-', loan.account_no, ',Client:', cl.id, '-',cl.display_name) as txn_note, ");
             sqlBuilder.append("    'loans' as entity_type, loan.id as entity_id, loan_txn.created_date as created_date, ");
@@ -677,13 +678,15 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             sqlBuilder.append("    left join m_office o on cl.office_id = o.id ");
             sqlBuilder.append("    left join m_appuser user_ on loan_txn.created_by = user_.id ");
             sqlBuilder.append("    left join m_staff staff on user_.staff_id = staff.id ");
-            sqlBuilder.append("    left join m_cashiers c on c.staff_id = staff.id ");
+            sqlBuilder.append(
+                    "    left join m_cashiers c on (c.id = loan_txn.cashier_id OR (loan_txn.cashier_id IS NULL AND c.staff_id = staff.id)) ");
             sqlBuilder.append(" left join m_payment_detail payDetails on payDetails.id = loan_txn.payment_detail_id ");
             sqlBuilder.append(" left join m_payment_type payType on payType.id = payDetails.payment_type_id ");
             sqlBuilder.append(" left join m_account_transfer_transaction acnttrans ");
             sqlBuilder.append(" on (acnttrans.from_loan_transaction_id = loan_txn.id ");
             sqlBuilder.append(" or acnttrans.to_loan_transaction_id = loan_txn.id) ");
             sqlBuilder.append("    where loan_txn.is_reversed = false and c.id = ? ");
+            sqlBuilder.append(LoanCashMovementSql.cashOnly("loan_txn", "renum"));
             sqlBuilder.append(" and loan.currency_code = ? ");
             sqlBuilder.append("    and loan_txn.transaction_date >= c.start_date and (c.end_date IS NULL or loan_txn.transaction_date <= "
                     + nextDay + ")");

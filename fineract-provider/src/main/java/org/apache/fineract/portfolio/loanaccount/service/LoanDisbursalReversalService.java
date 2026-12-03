@@ -81,6 +81,10 @@ public class LoanDisbursalReversalService {
         recoveryReceipts.assertNoOutstandingReceipts(loan.getId());
     }
 
+    public Long fundingCashierId(Loan loan, java.math.BigDecimal requestedAmount) {
+        return committee.fundingCashierId(loan, requestedAmount);
+    }
+
     @Transactional(readOnly = true)
     public Map<String, Object> preview(Long loanId, boolean lastTranche, String dateText) {
         Loan loan = access(loanId);

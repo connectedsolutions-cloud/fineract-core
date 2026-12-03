@@ -78,6 +78,8 @@ import org.mockito.MockitoAnnotations;
 class LoanCommitteeFundingServiceTest {
 
     @Mock
+    LoanCommitteeCashCustodyService cashCustody;
+    @Mock
     EntityManager entityManager;
     @Mock
     LoanCommitteeFundingRepository operations;
@@ -130,6 +132,7 @@ class LoanCommitteeFundingServiceTest {
         when(loan.getRepaymentScheduleInstallments()).thenReturn(List.of());
         op = new LoanCommitteeFundingOperation();
         op.setId(77L);
+        when(cashCustody.hasReceipt(op)).thenReturn(true);
         op.setScheduleBefore("[]");
         op.setScheduleAfter("[]");
         op.setLoanId(10L);
@@ -183,6 +186,7 @@ class LoanCommitteeFundingServiceTest {
                 .thenReturn(List.of(cashCredit, ownDebit, otherDebit));
         service.captureReady(7L, List.of(loan), today);
         assertEquals("READY_AT_CASHIER", op.getReadiness());
+        verify(cashCustody).receive(op, today);
         assertEquals(4, op.getEntries().size());
         assertTrue(op.getEntries().stream().allMatch(e -> e.getAmount().compareTo(new BigDecimal("100")) == 0));
         assertTrue(op.getEntries().stream().noneMatch(e -> e.getJournalEntryId().equals(5L)));
@@ -202,7 +206,7 @@ class LoanCommitteeFundingServiceTest {
         JournalEntry aggregate = entry(3L, false, 1000L, "200");
         when(journals.findJournalEntries("COMTE-S7-disbursementPayableClearing", PortfolioProductType.LOAN.getValue()))
                 .thenReturn(List.of(aggregate, own));
-        service.captureReady(7L, List.of(loan), today);
+        assertThrows(RuntimeException.class, () -> service.captureReady(7L, List.of(loan), today));
         assertEquals("PREPARED", op.getReadiness());
         assertTrue(op.getEntries().isEmpty());
         verifyNoInteractions(persistence, treasury);
@@ -232,6 +236,7 @@ class LoanCommitteeFundingServiceTest {
         seedBalancedManifest();
         preparePosting();
         service.reverse(10L, request(today));
+        verify(cashCustody).returnFunds(op);
         ArgumentCaptor<JournalEntry> posted = ArgumentCaptor.forClass(JournalEntry.class);
         verify(persistence, times(6)).saveAndFlush(posted.capture());
         BigDecimal debits = posted.getAllValues().stream().filter(JournalEntry::isDebitEntry).map(JournalEntry::getAmount)
@@ -349,6 +354,25 @@ class LoanCommitteeFundingServiceTest {
         when(operations.findFirstByLoanIdOrderByIdDesc(10L)).thenReturn(Optional.empty());
         service.assertNativeFundingAvailable(10L);
         verifyNoInteractions(persistence, treasury);
+    }
+
+    @Test
+    void changedNetAmountAndTranchePayoutCannotSpendAnUnrelatedAllocation() {
+        when(cashCustody.requireAvailable(op)).thenReturn(6L);
+        when(loan.getPrincipal().getAmount()).thenReturn(new BigDecimal("120"));
+        assertEquals(6L, service.fundingCashierId(loan, new BigDecimal("120")));
+        assertThrows(RuntimeException.class, () -> service.fundingCashierId(loan, new BigDecimal("60")));
+        when(loan.isMultiDisburmentLoan()).thenReturn(true);
+        assertThrows(RuntimeException.class, () -> service.fundingCashierId(loan, null));
+        when(loan.isMultiDisburmentLoan()).thenReturn(false);
+        when(loan.getNetDisbursalAmount()).thenReturn(new BigDecimal("99"));
+        assertThrows(RuntimeException.class, () -> service.fundingCashierId(loan, null));
+    }
+
+    @Test
+    void missingOperationalReceiptBlocksReadyAllocationReview() {
+        when(cashCustody.hasReceipt(op)).thenReturn(false);
+        assertTrue(((List<?>)service.read(10L).get("blockers")).contains("cashier.custody.receipt.missing"));
     }
 
     private void seedBalancedManifest() {

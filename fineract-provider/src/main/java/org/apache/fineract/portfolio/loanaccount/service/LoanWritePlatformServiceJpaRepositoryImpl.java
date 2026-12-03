@@ -154,6 +154,7 @@ import org.apache.fineract.portfolio.collectionsheet.command.CollectionSheetBulk
 import org.apache.fineract.portfolio.collectionsheet.command.CollectionSheetBulkRepaymentCommand;
 import org.apache.fineract.portfolio.collectionsheet.command.SingleDisbursalCommand;
 import org.apache.fineract.portfolio.collectionsheet.command.SingleRepaymentCommand;
+import org.apache.fineract.portfolio.comite.service.LoanComiteMembership;
 import org.apache.fineract.portfolio.common.domain.PeriodFrequencyType;
 import org.apache.fineract.portfolio.group.domain.Group;
 import org.apache.fineract.portfolio.group.exception.GroupNotActiveException;
@@ -238,10 +239,9 @@ import org.apache.fineract.portfolio.repaymentwithpostdatedchecks.service.Repaym
 import org.apache.fineract.portfolio.savings.domain.SavingsAccount;
 import org.apache.fineract.portfolio.transfer.api.TransferApiConstants;
 import org.apache.fineract.useradministration.domain.AppUser;
-import org.apache.fineract.portfolio.comite.service.LoanComiteMembership;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.orm.jpa.JpaSystemException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.orm.jpa.JpaSystemException;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
@@ -431,10 +431,18 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
         final Map<String, Object> changes = new LinkedHashMap<>();
 
         final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
+        Long committeeCashierId = disbursalReversalService.fundingCashierId(loan,
+                command.bigDecimalValueOfParameterNamed("transactionAmount"));
         if (!RefinancingJournalContext.isOrigination(loanId) && !applyRefinancingSurplus && paymentDetail != null
                 && paymentDetail.getPaymentType() != null && paymentDetail.getPaymentType().getIsCashPayment()) {
-            BigDecimal transactionAmount = command.bigDecimalValueOfParameterNamed("transactionAmount");
+            BigDecimal transactionAmount = committeeCashierId == null ? command.bigDecimalValueOfParameterNamed("transactionAmount")
+                    : loan.getNetDisbursalAmount();
             this.cashierTransactionDataValidator.validateOnLoanDisbursal(currentUser, loan.getCurrencyCode(), transactionAmount);
+        }
+        if (committeeCashierId != null && (paymentDetail == null || paymentDetail.getPaymentType() == null
+                || !Boolean.TRUE.equals(paymentDetail.getPaymentType().getIsCashPayment()))) {
+            throw new GeneralPlatformDomainRuleException("error.msg.loan.committee.custody.cash.payment.required",
+                    "Committee-funded disbursement must use the receiving cashier and a cash payment type");
         }
         final boolean isPaymentTypeApplicableForDisbursementCharge = configurationDomainService
                 .isPaymentTypeApplicableForDisbursementCharge();
@@ -581,6 +589,9 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
                         applyRefinancingSurplus && surplusDisbursement != null ? ExternalId.generate() : txnExternalId,
                         loan.getTotalOverpaidAsMoney());
                 disbursementTransaction.updateLoan(loan);
+                if (committeeCashierId != null) {
+                    disbursementTransaction.setCashierId(committeeCashierId);
+                }
                 loan.addLoanTransaction(disbursementTransaction);
                 loanTransactionRepository.saveAndFlush(disbursementTransaction);
                 journalEntryPoster.postJournalEntriesForLoanTransaction(disbursementTransaction, false, false);

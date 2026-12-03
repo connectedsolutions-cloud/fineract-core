@@ -67,6 +67,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class LoanCommitteeFundingService {
 
     private final EntityManager entityManager;
+    private final LoanCommitteeCashCustodyService cashCustody;
     private final LoanCommitteeFundingRepository operations;
     private final LoanRepository loans;
     private final LoanTransactionRepository transactions;
@@ -89,7 +90,20 @@ public class LoanCommitteeFundingService {
             if (!"READY_AT_CASHIER".equals(op.getReadiness())) {
                 throw rule("funding.not.ready", "Complete the current committee cashier funding before native disbursement");
             }
+            cashCustody.requireAvailable(op);
         });
+    }
+
+    public Long fundingCashierId(Loan loan, BigDecimal requestedAmount) {
+        return operations.findFirstByLoanIdOrderByIdDesc(loan.getId()).filter(o -> !o.isReversed()).map(op -> {
+            if (loan.isMultiDisburmentLoan() || loan.getNetDisbursalAmount() == null
+                    || loan.getNetDisbursalAmount().compareTo(op.getAmount()) != 0
+                    || requestedAmount != null && requestedAmount.compareTo(loan.getPrincipal().getAmount()) != 0) {
+                throw rule("payout.scope.changed",
+                        "Committee custody requires the original full single-disbursement allocation; review changed or tranche payouts");
+            }
+            return cashCustody.requireAvailable(op);
+        }).orElse(null);
     }
 
     public boolean hasTrackedPreparation(Long loanId) {
@@ -140,21 +154,23 @@ public class LoanCommitteeFundingService {
     }
 
     /** Capture the selected loan share at the same time as tx2/tx3. Existing postings are unchanged. */
+    @Transactional
     public void captureReady(Long sessionId, List<Loan> funded, LocalDate date) {
         List<JournalEntry> custody = journals.findJournalEntries("COMTE-S" + sessionId + "-cashierCashReception",
                 PortfolioProductType.LOAN.getValue());
         List<JournalEntry> clearing = journals.findJournalEntries("COMTE-S" + sessionId + "-disbursementPayableClearing",
                 PortfolioProductType.LOAN.getValue());
         if (custody.size() != 2 || clearing.isEmpty()) {
-            return;
+            throw rule("funding.trace.missing", "Cashier custody and clearing journals are required");
         }
-        for (Loan loan : funded) {
+        for (Loan loan : funded.stream().sorted(Comparator.comparing(Loan::getId)).toList()) {
             var existing = operations.findFirstByLoanIdOrderByIdDesc(loan.getId());
             // Older preparations stay manual-first: never infer prep ownership from an amount/date or loan entityId.
             if (existing.isEmpty() || existing.get().isReversed() || !sessionId.equals(existing.get().getSessionId())) {
                 continue;
             }
             LoanCommitteeFundingOperation op = existing.get();
+            entityManager.refresh(op, LockModeType.PESSIMISTIC_WRITE);
             if (!"PREPARED".equals(op.getReadiness())) {
                 throw rule("already.funded", "A funded allocation cannot be captured twice");
             }
@@ -162,13 +178,14 @@ public class LoanCommitteeFundingService {
             List<JournalEntry> cash = clearing.stream().filter(JournalEntry::isCreditEntry).toList();
             if (own.size() != 1 || cash.size() != 1 || own.get(0).getAmount().compareTo(op.getAmount()) != 0
                     || !validFundingTrace(op, loan, custody, clearing)) {
-                continue; // Remains PREPARED and blocked; do not change the existing forward posting set.
+                throw rule("funding.trace.invalid", "The selected loan allocation does not match its custody and clearing journals");
             }
             for (JournalEntry j : custody) {
                 op.getEntries().add(new LoanCommitteeFundingEntry(j.getId(), "CUSTODY", op.getAmount(), false));
             }
             op.getEntries().add(new LoanCommitteeFundingEntry(own.get(0).getId(), "CLEARING", op.getAmount(), true));
             op.getEntries().add(new LoanCommitteeFundingEntry(cash.get(0).getId(), "CLEARING", op.getAmount(), false));
+            cashCustody.receive(op, date);
             op.setReadyDate(date);
             op.setReadiness("READY_AT_CASHIER");
             operations.saveAndFlush(op);
@@ -194,6 +211,9 @@ public class LoanCommitteeFundingService {
         result.put("readiness", op.getReadiness());
         result.put("operationDate", op.getOperationDate().toString());
         result.put("readyDate", op.getReadyDate() == null ? null : op.getReadyDate().toString());
+        result.put("cashierId", op.getCashierId());
+        result.put("cashierReceiptId", op.getCashierReceiptId());
+        result.put("cashierReturnId", op.getCashierReturnId());
         result.put("fundingMovementId", op.getFundingMovementId());
         result.put("fundingTransactionId", op.getFundingTransactionId());
         result.put("fundingRefNum", op.getFundingRefNum());
@@ -256,6 +276,9 @@ public class LoanCommitteeFundingService {
         }
         if (!"READY_AT_CASHIER".equals(op.getReadiness())) {
             result.add("cashier.funding.not.ready");
+        }
+        if ("READY_AT_CASHIER".equals(op.getReadiness()) && !cashCustody.hasReceipt(op)) {
+            result.add("cashier.custody.receipt.missing");
         }
         if (!loan.isApproved() || !loan.isNotDisbursed()) {
             result.add("native.undo.required");
@@ -386,6 +409,7 @@ public class LoanCommitteeFundingService {
                 throw rule("vault.mapping.changed", "Review the vault mapping before returning funds to bank");
             }
         }
+        cashCustody.returnFunds(op);
         GlVoucher voucher = vouchers.createNative("COMITE_FUNDING_REVERSAL", "Reversión de fondos de otorgamiento",
                 "COMITE_FUNDING_OPERATION", op.getId().toString());
         String transactionId = "COMTE-R" + op.getId();

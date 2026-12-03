@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+ <changeSet id="0455-committee-cashier-custody" author="credesal" dbms="postgresql">
+  <!-- No historical cash is inferred or backfilled. Existing READY allocations without receipts require review. -->
+  <sql splitStatements="true"><![CDATA[
+ALTER TABLE m_loan_committee_funding
+ ADD COLUMN cashier_id BIGINT REFERENCES m_cashiers(id),
+ ADD COLUMN cashier_receipt_id BIGINT UNIQUE REFERENCES m_cashier_transactions(id),
+ ADD COLUMN cashier_return_id BIGINT UNIQUE REFERENCES m_cashier_transactions(id);
+CREATE UNIQUE INDEX uq_committee_cashier_movement ON m_cashier_transactions(entity_type,entity_id,txn_type)
+ WHERE entity_type='COMITE_FUNDING';
+  ]]></sql>
+ </changeSet>
+</databaseChangeLog>

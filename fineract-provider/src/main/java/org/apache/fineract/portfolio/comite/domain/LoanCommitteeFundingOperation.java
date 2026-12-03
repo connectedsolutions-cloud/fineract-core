@@ -81,6 +81,12 @@ public class LoanCommitteeFundingOperation extends AbstractPersistableCustom<Lon
     private String fundingRefNum;
     @Column(name = "funding_date")
     private LocalDate fundingDate;
+    @Column(name = "cashier_id")
+    private Long cashierId;
+    @Column(name = "cashier_receipt_id")
+    private Long cashierReceiptId;
+    @Column(name = "cashier_return_id")
+    private Long cashierReturnId;
     @Column(name = "destination_bank_id")
     private Long destinationBankId;
     @Column(name = "bank_movement_id")
