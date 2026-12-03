@@ -67,6 +67,7 @@ import org.apache.fineract.portfolio.savings.service.SavingsEnumerations;
 import org.apache.fineract.portfolio.savings.service.SavingsProductReadPlatformService;
 import org.apache.fineract.useradministration.data.AppUserData;
 import org.apache.fineract.useradministration.domain.AppUser;
+import org.apache.fineract.useradministration.service.AppUserDisplayNameSql;
 import org.apache.fineract.useradministration.service.AppUserReadPlatformService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -106,13 +107,17 @@ public class AuditReadPlatformServiceImpl implements AuditReadPlatformService {
 
             String partSql = " aud.id as id, aud.action_name as actionName, aud.entity_name as entityName,"
                     + " aud.resource_id as resourceId, aud.subresource_id as subresourceId,aud.client_id as clientId, aud.loan_id as loanId,"
-                    + " mk.username as maker, aud.made_on_date as madeOnDate, aud.made_on_date_utc as madeOnDateUTC, aud.api_get_url as resourceGetUrl, "
-                    + "ck.username as checker, aud.checked_on_date as checkedOnDate, aud.checked_on_date_utc as checkedOnDateUTC,  ev.enum_message_property as processingResult "
+                    + " " + AppUserDisplayNameSql.expression("mk", "mks")
+                    + " as maker, aud.made_on_date as madeOnDate, aud.made_on_date_utc as madeOnDateUTC, aud.api_get_url as resourceGetUrl, "
+                    + AppUserDisplayNameSql.expression("ck", "cks")
+                    + " as checker, aud.checked_on_date as checkedOnDate, aud.checked_on_date_utc as checkedOnDateUTC,  ev.enum_message_property as processingResult "
                     + commandAsJsonString + ", "
                     + " o.name as officeName, gl.level_name as groupLevelName, g.display_name as groupName, c.display_name as clientName, "
                     + " l.account_no as loanAccountNo, s.account_no as savingsAccountNo , aud.client_ip  as ip "
                     + " from m_portfolio_command_source aud " + " left join m_appuser mk on mk.id = aud.maker_id"
-                    + " left join m_appuser ck on ck.id = aud.checker_id" + " left join m_office o on o.id = aud.office_id"
+                    + " left join m_staff mks on mks.id = mk.staff_id"
+                    + " left join m_appuser ck on ck.id = aud.checker_id"
+                    + " left join m_staff cks on cks.id = ck.staff_id" + " left join m_office o on o.id = aud.office_id"
                     + " left join m_group g on g.id = aud.group_id" + " left join m_group_level gl on gl.id = g.level_id"
                     + " left join m_client c on c.id = aud.client_id" + " left join m_loan l on l.id = aud.loan_id"
                     + " left join m_savings_account s on s.id = aud.savings_account_id"

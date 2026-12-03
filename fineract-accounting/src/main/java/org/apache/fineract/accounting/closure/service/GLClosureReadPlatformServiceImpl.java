@@ -27,6 +27,7 @@ import lombok.RequiredArgsConstructor;
 import org.apache.fineract.accounting.closure.data.GLClosureData;
 import org.apache.fineract.accounting.closure.exception.GLClosureNotFoundException;
 import org.apache.fineract.infrastructure.core.domain.JdbcSupport;
+import org.apache.fineract.useradministration.service.AppUserDisplayNameSql;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -42,10 +43,14 @@ public class GLClosureReadPlatformServiceImpl implements GLClosureReadPlatformSe
 
         public String schema() {
             return " glClosure.id as id, glClosure.office_id as officeId,office.name as officeName ,glClosure.closing_date as closingDate,"
-                    + " glClosure.is_deleted as isDeleted, creatingUser.id as creatingUserId,creatingUser.username as creatingUserName,"
-                    + " updatingUser.id as updatingUserId,updatingUser.username as updatingUserName, glClosure.created_date as createdDate,"
+                    + " glClosure.is_deleted as isDeleted, creatingUser.id as creatingUserId,"
+                    + AppUserDisplayNameSql.expression("creatingUser", "creatingStaff") + " as creatingUserName,"
+                    + " updatingUser.id as updatingUserId," + AppUserDisplayNameSql.expression("updatingUser", "updatingStaff")
+                    + " as updatingUserName, glClosure.created_date as createdDate,"
                     + " glClosure.lastmodified_date as updatedDate, glClosure.comments as comments "
-                    + " from acc_gl_closure as glClosure, m_appuser as creatingUser, m_appuser as updatingUser,m_office as office"
+                    + " from acc_gl_closure as glClosure, m_appuser as creatingUser"
+                    + " left join m_staff as creatingStaff on creatingStaff.id = creatingUser.staff_id, m_appuser as updatingUser"
+                    + " left join m_staff as updatingStaff on updatingStaff.id = updatingUser.staff_id, m_office as office"
                     + " where glClosure.createdby_id=creatingUser.id and "
                     + " glClosure.lastmodifiedby_id=updatingUser.id and glClosure.office_id=office.id";
         }

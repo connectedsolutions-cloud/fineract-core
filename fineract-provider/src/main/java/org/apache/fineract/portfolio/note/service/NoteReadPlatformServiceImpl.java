@@ -28,6 +28,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.fineract.infrastructure.core.data.EnumOptionData;
 import org.apache.fineract.infrastructure.core.domain.JdbcSupport;
 import org.apache.fineract.portfolio.note.data.NoteData;
+import org.apache.fineract.useradministration.service.AppUserDisplayNameSql;
 import org.apache.fineract.portfolio.note.domain.NoteType;
 import org.apache.fineract.portfolio.note.exception.NoteNotFoundException;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -48,8 +49,11 @@ public class NoteReadPlatformServiceImpl implements NoteReadPlatformService {
             return " select n.id as id, n.client_id as clientId, n.group_id as groupId, n.loan_id as loanId, n.loan_transaction_id as transactionId, "
                     + " n.note_type_enum as noteTypeEnum, n.note as note, n.created_date as createdDate, n.created_by as createdById, "
                     + "  n.created_on_utc as createdDateUtc, n.last_modified_on_utc as lastModifiedDateUtc, "
-                    + " cb.username as createdBy, n.lastmodified_date as lastModifiedDate, n.last_modified_by as lastModifiedById, mb.username as modifiedBy "
-                    + " from m_note n left join m_appuser cb on cb.id=n.created_by left join m_appuser mb on mb.id=n.last_modified_by ";
+                    + " " + AppUserDisplayNameSql.expression("cb", "cbs")
+                    + " as createdBy, n.lastmodified_date as lastModifiedDate, n.last_modified_by as lastModifiedById, "
+                    + AppUserDisplayNameSql.expression("mb", "mbs") + " as modifiedBy "
+                    + " from m_note n left join m_appuser cb on cb.id=n.created_by left join m_staff cbs on cbs.id = cb.staff_id"
+                    + " left join m_appuser mb on mb.id=n.last_modified_by left join m_staff mbs on mbs.id = mb.staff_id ";
         }
 
         @Override

@@ -211,13 +211,21 @@ public class AppUserReadPlatformServiceImpl implements AppUserReadPlatformServic
 
             final Long id = rs.getLong("id");
             final String username = rs.getString("username");
+            final String firstname = rs.getString("firstname");
+            final String lastname = rs.getString("lastname");
+            final Long staffId = JdbcSupport.getLong(rs, "staffId");
+            final String staffDisplayName = rs.getString("staffDisplayName");
+            final StaffData staff = staffId == null ? null : StaffData.lookup(staffId, staffDisplayName);
 
-            return AppUserData.dropdown(id, username);
+            return AppUserData.instance(id, username, null, null, null, null, null, firstname, lastname, null, null, null, staff, null,
+                    null);
         }
 
         public String schema() {
-            return " u.id as id, u.username as username from m_appuser u "
-                    + " join m_office o on o.id = u.office_id where o.hierarchy like ? and u.is_deleted=false order by u.username";
+            return " u.id as id, u.username as username, u.firstname as firstname, u.lastname as lastname, "
+                    + " s.id as staffId, s.display_name as staffDisplayName from m_appuser u "
+                    + " join m_office o on o.id = u.office_id left join m_staff s on s.id = u.staff_id "
+                    + " where o.hierarchy like ? and u.is_deleted=false order by u.username";
         }
     }
 

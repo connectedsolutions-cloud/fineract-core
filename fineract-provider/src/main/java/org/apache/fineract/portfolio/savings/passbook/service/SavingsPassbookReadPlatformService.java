@@ -151,7 +151,8 @@ public class SavingsPassbookReadPlatformService {
         final boolean withdrawal = transaction.getTransactionType().isWithdrawal();
         final List<Note> notes = this.noteRepository.findBySavingsTransactionId(transactionId);
         final String note = notes.isEmpty() ? null : StringUtils.trimToNull(notes.get(0).getNote());
-        final String username = transaction.getCreatedBy().flatMap(this.appUserRepository::findById).map(AppUser::getUsername).orElse(null);
+        final String username = transaction.getCreatedBy().flatMap(this.appUserRepository::findById).map(AppUser::getDisplayName)
+                .orElse(null);
         final String officeName = account.getClient().getOffice().getName();
         final boolean partyPresent = party != null;
         final boolean accountOwner = partyPresent && "CLIENT".equals(party.getPartyType());
