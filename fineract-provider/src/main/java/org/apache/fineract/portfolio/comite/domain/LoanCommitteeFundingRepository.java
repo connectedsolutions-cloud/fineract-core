@@ -30,4 +30,6 @@ public interface LoanCommitteeFundingRepository extends JpaRepository<LoanCommit
     boolean existsByFundingMovementId(Long fundingMovementId);
 
     Optional<LoanCommitteeFundingOperation> findByExternalId(String externalId);
+
+    boolean existsBySessionId(Long sessionId);
 }

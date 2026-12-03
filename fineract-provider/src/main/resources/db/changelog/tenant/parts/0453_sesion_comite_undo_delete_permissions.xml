@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Licensed to the Apache Software Foundation (ASF) under one or more
+    contributor license agreements. See the NOTICE file distributed with
+    this work for additional information regarding copyright ownership.
+    The ASF licenses this file to you under the Apache License, Version 2.0
+    (the "License"); you may not use this file except in compliance with
+    the License. You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+-->
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.3.xsd">
+    <changeSet id="0453-undo-sesion-comite-permission" author="credesal">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(1) FROM m_permission WHERE code = 'UNDO_SESION_COMITE'</sqlCheck>
+        </preConditions>
+        <insert tableName="m_permission">
+            <column name="grouping" value="portfolio"/>
+            <column name="code" value="UNDO_SESION_COMITE"/>
+            <column name="entity_name" value="SESION_COMITE"/>
+            <column name="action_name" value="UNDO"/>
+            <column name="can_maker_checker" valueBoolean="false"/>
+        </insert>
+    </changeSet>
+    <changeSet id="0453-delete-sesion-comite-permission" author="credesal">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(1) FROM m_permission WHERE code = 'DELETE_SESION_COMITE'</sqlCheck>
+        </preConditions>
+        <insert tableName="m_permission">
+            <column name="grouping" value="portfolio"/>
+            <column name="code" value="DELETE_SESION_COMITE"/>
+            <column name="entity_name" value="SESION_COMITE"/>
+            <column name="action_name" value="DELETE"/>
+            <column name="can_maker_checker" valueBoolean="false"/>
+        </insert>
+    </changeSet>
+    <changeSet id="0453-grant-sesion-comite-undo-delete" author="credesal">
+        <sql>
+            INSERT INTO m_role_permission (role_id, permission_id)
+            SELECT existing.role_id, created.id
+            FROM m_role_permission existing
+            JOIN m_permission source_permission ON source_permission.id = existing.permission_id
+                AND source_permission.code IN ('start_loan_comittee', 'START_SESION_COMITE')
+            JOIN m_permission created ON created.code IN ('UNDO_SESION_COMITE', 'DELETE_SESION_COMITE')
+            WHERE NOT EXISTS (
+                SELECT 1 FROM m_role_permission already
+                WHERE already.role_id = existing.role_id AND already.permission_id = created.id
+            );
+        </sql>
+    </changeSet>
+</databaseChangeLog>

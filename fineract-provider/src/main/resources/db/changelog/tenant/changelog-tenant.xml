@@ -472,5 +472,6 @@
     <include file="parts/0450_balloon_native_report_metrics.xml" relativeToChangelogFile="true" />
     <include file="parts/0451_committee_funding_reversal.xml" relativeToChangelogFile="true" />
     <include file="parts/0452_loan_recovery_receipts.xml" relativeToChangelogFile="true" />
+    <include file="parts/0453_sesion_comite_undo_delete_permissions.xml" relativeToChangelogFile="true" />
     <include file="parts/0454_add_staff_badge_color.xml" relativeToChangelogFile="true" />
 </databaseChangeLog>

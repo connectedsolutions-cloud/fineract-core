@@ -4139,6 +4139,22 @@ public class CommandWrapperBuilder {
         return this;
     }
 
+    public CommandWrapperBuilder undoSesionComite(final Long sessionId) {
+        this.actionName = "UNDO";
+        this.entityName = "SESION_COMITE";
+        this.entityId = sessionId;
+        this.href = "/comite-otorgamiento/" + sessionId;
+        return this;
+    }
+
+    public CommandWrapperBuilder deleteSesionComite(final Long sessionId) {
+        this.actionName = "DELETE";
+        this.entityName = "SESION_COMITE";
+        this.entityId = sessionId;
+        this.href = "/comite-otorgamiento/" + sessionId;
+        return this;
+    }
+
     public CommandWrapperBuilder updateBusinessDate() {
         this.actionName = "UPDATE";
         this.entityName = "BUSINESS_DATE";

@@ -44,6 +44,7 @@ import org.apache.fineract.infrastructure.core.exception.PlatformDataIntegrityEx
 import org.apache.fineract.infrastructure.core.serialization.FromJsonHelper;
 import org.apache.fineract.infrastructure.core.service.DateUtils;
 import org.apache.fineract.infrastructure.security.service.PlatformSecurityContext;
+import org.apache.fineract.portfolio.comite.domain.LoanCommitteeFundingRepository;
 import org.apache.fineract.portfolio.comite.domain.SesionComite;
 import org.apache.fineract.portfolio.comite.domain.SesionComiteRepository;
 import org.apache.fineract.portfolio.comite.exception.SesionComiteNotFoundException;
@@ -68,6 +69,7 @@ public class SesionComiteWritePlatformServiceImpl implements SesionComiteWritePl
     private final LoanRepository loanRepository;
     private final ProcessComiteOtorgamientoLoansService processComiteOtorgamientoLoansService;
     private final FromJsonHelper fromJsonHelper;
+    private final LoanCommitteeFundingRepository loanCommitteeFundingRepository;
 
     @Transactional
     @Override
@@ -455,6 +457,51 @@ public class SesionComiteWritePlatformServiceImpl implements SesionComiteWritePl
             handleDataIntegrityIssues(null, throwable, dve);
             return CommandProcessingResult.empty();
         }
+    }
+
+    @Transactional
+    @Override
+    public CommandProcessingResult undoSession(Long sessionId) {
+        final AppUser currentUser = this.context.authenticatedUser();
+        final Long officeId = currentUser.getOffice().getId();
+        final SesionComite session = this.sesionComiteRepository.findByIdAndOfficeId(sessionId, officeId)
+                .orElseThrow(() -> new SesionComiteNotFoundException(sessionId));
+
+        if (!"started".equals(session.getStatus())) {
+            throw new PlatformDataIntegrityException("error.msg.sesion.comite.cannot.undo",
+                    "Only a started session can be undone. Applied sessions keep their loan approvals.");
+        }
+        session.setStatus("created");
+        session.setSesionStartDate(null);
+        session.setSelection(null);
+        session.setClosingDate(null);
+
+        logSesionComitePayload("undoSession", session);
+        this.sesionComiteRepository.saveAndFlush(session);
+        return new CommandProcessingResultBuilder().withEntityId(sessionId).build();
+    }
+
+    @Transactional
+    @Override
+    public CommandProcessingResult deleteSession(Long sessionId) {
+        final AppUser currentUser = this.context.authenticatedUser();
+        final Long officeId = currentUser.getOffice().getId();
+        final SesionComite session = this.sesionComiteRepository.findByIdAndOfficeId(sessionId, officeId)
+                .orElseThrow(() -> new SesionComiteNotFoundException(sessionId));
+
+        final String status = session.getStatus();
+        if ("applied".equals(status) || "finished".equals(status)) {
+            throw new PlatformDataIntegrityException("error.msg.sesion.comite.cannot.delete",
+                    "An applied session cannot be deleted because its loan approvals remain.");
+        }
+        if (this.loanCommitteeFundingRepository.existsBySessionId(sessionId)) {
+            throw new PlatformDataIntegrityException("error.msg.sesion.comite.cannot.delete.funded",
+                    "This session cannot be deleted because committee funding is recorded against it.");
+        }
+
+        this.sesionComiteRepository.delete(session);
+        this.sesionComiteRepository.flush();
+        return new CommandProcessingResultBuilder().withEntityId(sessionId).build();
     }
 
     private List<Long> getUnanimouslyApprovedLoans(SesionComite session) {

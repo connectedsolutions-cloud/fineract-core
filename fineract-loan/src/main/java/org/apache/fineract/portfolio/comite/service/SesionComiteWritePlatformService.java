@@ -36,4 +36,8 @@ public interface SesionComiteWritePlatformService {
     CommandProcessingResult applySessionApprovals(Long sessionId);
 
     CommandProcessingResult closeSession(Long sessionId);
+
+    CommandProcessingResult undoSession(Long sessionId);
+
+    CommandProcessingResult deleteSession(Long sessionId);
 }

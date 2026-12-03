@@ -155,6 +155,12 @@ public class SesionComiteApiResource {
         } else if ("close".equalsIgnoreCase(commandParam)) {
             context.authenticatedUser().validateHasPermissionTo("start_loan_comittee");
             commandWrapper = new CommandWrapperBuilder().closeSesionComite(sessionId).withJson(apiRequestBodyAsJson).build();
+        } else if ("undo".equalsIgnoreCase(commandParam)) {
+            context.authenticatedUser().validateHasPermissionTo("start_loan_comittee");
+            commandWrapper = new CommandWrapperBuilder().undoSesionComite(sessionId).withJson(apiRequestBodyAsJson).build();
+        } else if ("delete".equalsIgnoreCase(commandParam)) {
+            context.authenticatedUser().validateHasPermissionTo("start_loan_comittee");
+            commandWrapper = new CommandWrapperBuilder().deleteSesionComite(sessionId).withJson(apiRequestBodyAsJson).build();
         } else {
             context.authenticatedUser().validateHasPermissionTo("see_loan_comittee");
             // Default to update for unknown commands
