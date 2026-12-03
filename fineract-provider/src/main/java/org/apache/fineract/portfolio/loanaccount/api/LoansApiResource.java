@@ -251,11 +251,11 @@ public class LoansApiResource {
 
     private static final Set<String> LOAN_DATA_PARAMETERS = new HashSet<>(Arrays.asList("id", "accountNo", "status", "externalId",
             "clientId", "group", "loanProductId", "loanProductName", "loanProductDescription", "isLoanProductLinkedToFloatingRate",
-            "fundId", "fundName", "loanPurposeId", "loanPurposeName", "loanOfficerId", "loanOfficerName", "currency", "principal",
-            "totalOverpaid", "inArrearsTolerance", "termFrequency", "termPeriodFrequencyType", "numberOfRepayments", "repaymentEvery",
-            "interestRatePerPeriod", "annualInterestRate", "repaymentFrequencyType", "transactionProcessingStrategyCode",
-            "transactionProcessingStrategyName", "interestRateFrequencyType", "amortizationType", "interestType",
-            "interestCalculationPeriodType", LoanProductConstants.ALLOW_PARTIAL_PERIOD_INTEREST_CALCUALTION_PARAM_NAME,
+            "disbursalMethodPaymentTypeId", "fundId", "fundName", "loanPurposeId", "loanPurposeName", "loanOfficerId", "loanOfficerName",
+            "currency", "principal", "totalOverpaid", "inArrearsTolerance", "termFrequency", "termPeriodFrequencyType",
+            "numberOfRepayments", "repaymentEvery", "interestRatePerPeriod", "annualInterestRate", "repaymentFrequencyType",
+            "transactionProcessingStrategyCode", "transactionProcessingStrategyName", "interestRateFrequencyType", "amortizationType",
+            "interestType", "interestCalculationPeriodType", LoanProductConstants.ALLOW_PARTIAL_PERIOD_INTEREST_CALCUALTION_PARAM_NAME,
             "expectedFirstRepaymentOnDate", "graceOnPrincipalPayment", "recurringMoratoriumOnPrincipalPeriods", "graceOnInterestPayment",
             "graceOnInterestCharged", "interestChargedFromDate", "timeline", "totalFeeChargesAtDisbursement", "summary",
             "repaymentSchedule", "transactions", "charges", "collateral", "guarantors", "meeting", "productOptions",
@@ -271,8 +271,8 @@ public class LoansApiResource {
             LoanProductConstants.RATES_PARAM_NAME, LoanApiConstants.MULTIDISBURSE_DETAILS_PARAMNAME,
             LoanApiConstants.EMI_AMOUNT_VARIATIONS_PARAMNAME, LoanApiConstants.COLLECTION_PARAMNAME,
             LoanApiConstants.INTEREST_RECOGNITION_ON_DISBURSEMENT_DATE, LoanApiConstants.daysInYearCustomStrategyParameterName,
-            "readyForComite", "readyForComiteLocked", "committeeFundingReadiness", "isFrozen", "frozenOn", "freezeReason", "isBlocked", "blockedOn", "blockReason",
-            "isRestricted", "restrictedOn", "restrictionReason", "accountControlStatus"));
+            "readyForComite", "readyForComiteLocked", "committeeFundingReadiness", "isFrozen", "frozenOn", "freezeReason", "isBlocked",
+            "blockedOn", "blockReason", "isRestricted", "restrictedOn", "restrictionReason", "accountControlStatus"));
 
     private static final Set<String> REPAYMENT_SCHEDULED_DATA_PARAMETERS = new HashSet<>(
             Arrays.asList("id", "clientId", "clientName", "amountToBeRepaid", "status"));

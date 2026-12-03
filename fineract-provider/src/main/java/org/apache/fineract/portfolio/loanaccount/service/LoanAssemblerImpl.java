@@ -294,6 +294,11 @@ public class LoanAssemblerImpl implements LoanAssembler {
             throw new IllegalStateException("No loan application exists for either a client or group (or both).");
         }
 
+        // Preserve the operator's payout method before comité accounting inspects the loan.
+        final Long disbursalMethodPaymentTypeId = command
+                .longValueOfParameterNamed(LoanApiConstants.disbursalMethodPaymentTypeIdParameterName);
+        loanApplication.setDisbursalMethodPaymentType(findPaymentTypeByIdIfProvided(disbursalMethodPaymentTypeId));
+
         loanSchedule.updateLoanSchedule(loanApplication, loanScheduleModel);
 
         copyAdvancedPaymentRulesIfApplicable(transactionProcessingStrategyCode, loanProduct, loanApplication);

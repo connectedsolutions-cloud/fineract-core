@@ -107,11 +107,14 @@ public class ProcessComiteOtorgamientoLoansServiceImpl implements ProcessComiteO
             List<Loan> processedLoans) {
         Loan loan = loanAssembler.assembleFrom(loanId);
 
-        if (loan.getDisbursalMethodPaymentType() == null || !Boolean.TRUE.equals(loan.getDisbursalMethodPaymentType().getIsCashPayment())) {
-            log.debug("[COMTE-DEBUG] processOneLoan skip (not cash) sessionId={} loanId={}", sessionId, loanId);
+        if (loan.isTopup()) {
             return;
         }
-        if (loan.isTopup()) {
+        if (loan.getDisbursalMethodPaymentType() == null) {
+            throw ComiteApplyFailures.failed(List.of(ComiteApplyFailures.disbursalMethodMissing(loan.getAccountNumber(), loanId)));
+        }
+        if (!Boolean.TRUE.equals(loan.getDisbursalMethodPaymentType().getIsCashPayment())) {
+            log.debug("[COMTE-DEBUG] processOneLoan skip (not cash) sessionId={} loanId={}", sessionId, loanId);
             return;
         }
         if (loan.isComitePreProcessed()) {

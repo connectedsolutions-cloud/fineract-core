@@ -43,6 +43,7 @@ public final class ComiteApplyFailures {
     public static final String APPROVAL_AFTER_BUSINESS_DATE = "error.msg.sesion.comite.apply.approval.after.business.date";
     public static final String AMOUNT_ABOVE_REQUESTED = "error.msg.sesion.comite.apply.loan.amount.above.requested";
     public static final String AMOUNT_ABOVE_MAXIMUM = "error.msg.sesion.comite.apply.loan.amount.above.maximum";
+    public static final String DISBURSAL_METHOD_MISSING = "error.msg.sesion.comite.apply.loan.disbursal.method.missing";
     public static final String LOAN_MISSING = "error.msg.sesion.comite.apply.loan.missing";
     public static final String PROCESSING_FAILED = "error.msg.sesion.comite.apply.loan.processing.failed";
     public static final String ACCOUNTING_CUTOFF = "error.msg.sesion.comite.apply.loan.accounting.cutoff";
@@ -65,8 +66,7 @@ public final class ComiteApplyFailures {
 
     public static ApiParameterError alreadyApproved(final String accountNumber, final Long loanId) {
         final String label = label(accountNumber, loanId);
-        final String message = "Loan " + label
-                + " is already approved. Remove it from this session, then apply approvals again.";
+        final String message = "Loan " + label + " is already approved. Remove it from this session, then apply approvals again.";
         return ApiParameterError.generalError(ALREADY_APPROVED, message, label);
     }
 
@@ -108,6 +108,14 @@ public final class ComiteApplyFailures {
         final String message = "Loan " + label + " cannot be approved because the approved amount " + text(approved)
                 + " is higher than the maximum this product allows " + text(maximum) + ".";
         return ApiParameterError.generalError(AMOUNT_ABOVE_MAXIMUM, message, label, text(approved), text(maximum));
+    }
+
+    public static ApiParameterError disbursalMethodMissing(final String accountNumber, final Long loanId) {
+        final String label = label(accountNumber, loanId);
+        return ApiParameterError.generalError(DISBURSAL_METHOD_MISSING,
+                "Loan " + label + " has no saved disbursement method. Select a disbursement method in the loan application, save it, "
+                        + "then apply approvals again.",
+                label);
     }
 
     public static ApiParameterError loanMissing(final Long loanId) {
