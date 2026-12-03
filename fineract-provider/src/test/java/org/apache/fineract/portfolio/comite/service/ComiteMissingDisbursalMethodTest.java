@@ -37,7 +37,6 @@ import org.apache.fineract.portfolio.loanaccount.domain.LoanRepositoryWrapper;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanTransactionRepository;
 import org.apache.fineract.portfolio.loanaccount.service.LoanAssembler;
 import org.apache.fineract.portfolio.loanaccount.service.LoanChargeService;
-import org.apache.fineract.portfolio.loanaccount.service.LoanJournalEntryPoster;
 import org.apache.fineract.portfolio.paymenttype.domain.PaymentType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,7 +68,7 @@ class ComiteMissingDisbursalMethodTest {
     }
 
     @ParameterizedTest
-    @ValueSource(longs = {1, 2, 3, 5, 6, 7, 8})
+    @ValueSource(longs = { 1, 2, 3, 5, 6, 7, 8 })
     void explicitNonCashStillUsesItsSeparateForwardFlow(Long methodId) {
         Loan loan = mock(Loan.class);
         PaymentType bank = mock(PaymentType.class);
@@ -94,15 +93,14 @@ class ComiteMissingDisbursalMethodTest {
         AccountingProcessorHelper accounting = mock(AccountingProcessorHelper.class);
         LoanChargeService charges = mock(LoanChargeService.class);
         LoanTransactionRepository transactions = mock(LoanTransactionRepository.class);
-        LoanJournalEntryPoster journals = mock(LoanJournalEntryPoster.class);
         LoanRepositoryWrapper loans = mock(LoanRepositoryWrapper.class);
         AvailableAtCashierAccountingHelper cashier = mock(AvailableAtCashierAccountingHelper.class);
         LoanCommitteeFundingService funding = mock(LoanCommitteeFundingService.class);
         try {
-            new ProcessComiteOtorgamientoLoansServiceImpl(assembler, accounting, charges, transactions, journals, loans, cashier,
+            new ProcessComiteOtorgamientoLoansServiceImpl(assembler, accounting, charges, transactions, loans, cashier,
                     mock(AccountingCutoffPolicyService.class), funding).process(session, List.of(530L));
         } finally {
-            verifyNoInteractions(accounting, charges, transactions, journals, loans, cashier, funding);
+            verifyNoInteractions(accounting, charges, transactions, loans, cashier, funding);
         }
     }
 }
