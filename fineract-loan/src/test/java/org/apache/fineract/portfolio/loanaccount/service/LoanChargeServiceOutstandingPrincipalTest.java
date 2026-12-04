@@ -59,7 +59,7 @@ class LoanChargeServiceOutstandingPrincipalTest {
 
     private final LoanChargeService underTest = new LoanChargeService(mock(LoanChargeValidator.class),
             mock(LoanTransactionProcessingService.class), mock(LoanLifecycleStateMachine.class), mock(LoanBalanceService.class),
-            mock(DelinquencyReadPlatformService.class));
+            mock(DelinquencyReadPlatformService.class), new AvailableToDisburseNet());
 
     @Test
     void keepsDueDateOnCredesalDailyMoraCharge() {

@@ -36,7 +36,6 @@ import org.apache.fineract.infrastructure.core.domain.ExternalId;
 import org.apache.fineract.infrastructure.core.service.DateUtils;
 import org.apache.fineract.organisation.monetary.domain.MonetaryCurrency;
 import org.apache.fineract.organisation.monetary.domain.Money;
-import org.apache.fineract.organisation.monetary.domain.MoneyHelper;
 import org.apache.fineract.portfolio.charge.domain.Charge;
 import org.apache.fineract.portfolio.charge.domain.ChargeCalculationType;
 import org.apache.fineract.portfolio.charge.domain.ChargePaymentMode;
@@ -62,9 +61,6 @@ import org.apache.fineract.portfolio.loanaccount.domain.SingleLoanChargeRepaymen
 import org.apache.fineract.portfolio.loanaccount.domain.transactionprocessor.MoneyHolder;
 import org.apache.fineract.portfolio.loanaccount.domain.transactionprocessor.TransactionCtx;
 import org.apache.fineract.portfolio.loanaccount.serialization.LoanChargeValidator;
-import org.apache.fineract.portfolio.tax.domain.TaxGroupMappings;
-import org.apache.fineract.portfolio.tax.service.TaxUtils;
-
 @Slf4j
 @RequiredArgsConstructor
 public class LoanChargeService {
@@ -74,6 +70,7 @@ public class LoanChargeService {
     private final LoanLifecycleStateMachine loanLifecycleStateMachine;
     private final LoanBalanceService loanBalanceService;
     private final DelinquencyReadPlatformService delinquencyReadPlatformService;
+    private final AvailableToDisburseNet availableToDisburseNet;
 
     public void recalculateAllCharges(final Loan loan) {
         Set<LoanCharge> charges = loan.getActiveCharges();
@@ -393,36 +390,21 @@ public class LoanChargeService {
         return total;
     }
 
+    public BigDecimal deriveAvailableToDisburseChargesForNetDisbursal(final Loan loan, final LocalDate date) {
+        return availableToDisburseNet.derive(loan, date);
+    }
+
+    public BigDecimal netAfterAvailableToDisburseCharges(final BigDecimal net, final Loan loan, final LocalDate date) {
+        return availableToDisburseNet.netAfter(net, loan, date);
+    }
+
     /**
      * Computes tax for a loan charge using the formula total = chargeBaseAmount * (chargePercentAmount / 100), where
      * chargePercentAmount is the sum of applicable tax percentages from the charge's tax group. Returns charge base
      * amount, tax amount, formula total, and per-component tax split for journal entries.
      */
     public ChargeTaxResult chargeTaxCalculator(final Loan loan, final LoanCharge loanCharge, final LocalDate date) {
-        final BigDecimal chargeBaseAmount = loanCharge.amount();
-        if (chargeBaseAmount == null || chargeBaseAmount.compareTo(BigDecimal.ZERO) <= 0) {
-            return ChargeTaxResult.zero();
-        }
-        final var charge = loanCharge.getCharge();
-        var taxGroup = charge != null ? charge.getTaxGroup() : null;
-        if (taxGroup == null || taxGroup.getTaxGroupMappings() == null || taxGroup.getTaxGroupMappings().isEmpty()) {
-            return ChargeTaxResult.noTax(chargeBaseAmount);
-        }
-        final int scale = loan.getCurrency().getDigitsAfterDecimal();
-        double chargePercentAmount = 0;
-        for (TaxGroupMappings m : taxGroup.getTaxGroupMappings()) {
-            if (m.occursOnDayFromAndUpToAndIncluding(date)) {
-                var pc = m.getTaxComponent().getApplicablePercentage(date);
-                if (pc != null) {
-                    chargePercentAmount += pc.doubleValue();
-                }
-            }
-        }
-        double totalVal = chargeBaseAmount.doubleValue() * (chargePercentAmount / 100.0);
-        BigDecimal total = BigDecimal.valueOf(totalVal).setScale(scale, MoneyHelper.getRoundingMode());
-        BigDecimal taxAmount = total;
-        var taxSplit = TaxUtils.splitTax(chargeBaseAmount, date, taxGroup.getTaxGroupMappings(), scale);
-        return new ChargeTaxResult(chargeBaseAmount, taxAmount, total, taxSplit);
+        return availableToDisburseNet.chargeTax(loan, loanCharge, date);
     }
 
     public void updateLoanCharges(final Loan loan, final Set<LoanCharge> loanCharges) {

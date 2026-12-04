@@ -26,15 +26,8 @@ public class CommitteeDisbursalOverviewService {
         }
         if (loan.isComitePreProcessed()) return null; // Historical ownership cannot be inferred.
         var date = DateUtils.getBusinessLocalDate();
-        BigDecimal deductions = charges.deriveSumTotalChargesDueAtDisbursementForNetDisbursal(loan, date);
-        if (loan.getDisbursalMethodPaymentType() != null && Boolean.TRUE.equals(loan.getDisbursalMethodPaymentType().getIsCashPayment())) {
-            for (var charge : loan.getActiveCharges()) {
-                if (!loan.isProgressiveSchedule() && charge.getChargeTimeType().isAvailableAtCashier()) {
-                    var tax = charges.chargeTaxCalculator(loan, charge, date);
-                    deductions = deductions.add(tax.getChargeBaseAmount()).add(tax.getTaxAmount());
-                }
-            }
-        }
+        BigDecimal deductions = charges.deriveSumTotalChargesDueAtDisbursementForNetDisbursal(loan, date)
+                .add(charges.deriveAvailableToDisburseChargesForNetDisbursal(loan, date));
         return loan.getPrincipal().getAmount().subtract(deductions).max(BigDecimal.ZERO);
     }
 

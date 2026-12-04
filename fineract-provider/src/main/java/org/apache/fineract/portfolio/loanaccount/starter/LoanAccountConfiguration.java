@@ -143,6 +143,7 @@ import org.apache.fineract.portfolio.loanaccount.service.LoanChargeAssembler;
 import org.apache.fineract.portfolio.loanaccount.service.LoanChargePaidByReadService;
 import org.apache.fineract.portfolio.loanaccount.service.LoanChargeReadPlatformService;
 import org.apache.fineract.portfolio.loanaccount.service.LoanChargeReadPlatformServiceImpl;
+import org.apache.fineract.portfolio.loanaccount.service.AvailableToDisburseNet;
 import org.apache.fineract.portfolio.loanaccount.service.LoanChargeService;
 import org.apache.fineract.portfolio.loanaccount.service.LoanChargeWritePlatformService;
 import org.apache.fineract.portfolio.loanaccount.service.LoanChargeWritePlatformServiceImpl;
@@ -365,7 +366,8 @@ public class LoanAccountConfiguration {
             LoanBuyDownFeeBalanceRepository loanBuyDownFeeBalanceRepository,
             @Lazy InterestRefundServiceDelegate interestRefundServiceDelegate, LoanMaximumAmountCalculator loanMaximumAmountCalculator,
             LoanRepaymentScheduleService loanRepaymentScheduleService,
-            org.apache.fineract.infrastructure.security.datascope.DataScopeService dataScopeService) {
+            org.apache.fineract.infrastructure.security.datascope.DataScopeService dataScopeService,
+            AvailableToDisburseNet availableToDisburseNet) {
         return new LoanReadPlatformServiceImpl(jdbcTemplate, context, loanRepositoryWrapper, applicationCurrencyRepository,
                 loanProductReadPlatformService, clientReadPlatformService, groupReadPlatformService, loanDropdownReadPlatformService,
                 fundReadPlatformService, chargeReadPlatformService, codeValueReadPlatformService, calendarReadPlatformService,
@@ -374,7 +376,7 @@ public class LoanAccountConfiguration {
                 delinquencyReadPlatformService, loanTransactionRepository, loanChargePaidByReadService, loanTransactionRelationReadService,
                 loanForeclosureValidator, loanTransactionMapper, loanTransactionProcessingService, loanBalanceService,
                 loanCapitalizedIncomeBalanceRepository, loanBuyDownFeeBalanceRepository, interestRefundServiceDelegate,
-                loanMaximumAmountCalculator, loanRepaymentScheduleService, dataScopeService);
+                loanMaximumAmountCalculator, loanRepaymentScheduleService, dataScopeService, availableToDisburseNet);
     }
 
     @Bean
@@ -528,13 +530,20 @@ public class LoanAccountConfiguration {
     }
 
     @Bean
+    @ConditionalOnMissingBean(AvailableToDisburseNet.class)
+    public AvailableToDisburseNet availableToDisburseNet() {
+        return new AvailableToDisburseNet();
+    }
+
+    @Bean
     @ConditionalOnMissingBean(LoanChargeService.class)
     public LoanChargeService loanChargeService(final LoanChargeValidator loanChargeValidator,
             final LoanTransactionProcessingService loanTransactionProcessingService,
             final LoanLifecycleStateMachine loanLifecycleStateMachine, final LoanBalanceService loanBalanceService,
-            final org.apache.fineract.portfolio.delinquency.service.DelinquencyReadPlatformService delinquencyReadPlatformService) {
+            final org.apache.fineract.portfolio.delinquency.service.DelinquencyReadPlatformService delinquencyReadPlatformService,
+            final AvailableToDisburseNet availableToDisburseNet) {
         return new LoanChargeService(loanChargeValidator, loanTransactionProcessingService, loanLifecycleStateMachine, loanBalanceService,
-                delinquencyReadPlatformService);
+                delinquencyReadPlatformService, availableToDisburseNet);
     }
 
     @Bean

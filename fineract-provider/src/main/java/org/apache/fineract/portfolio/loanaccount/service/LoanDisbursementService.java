@@ -256,8 +256,13 @@ public class LoanDisbursementService {
              */
             boolean refinancingCashierCharge = org.apache.fineract.portfolio.loanaccount.domain.RefinancingOriginationContext.applies(
                     loan.getId()) && charge.getChargeTimeType().isAvailableAtCashier() && !charge.isWaived() && !charge.isFullyPaid();
-            if (isDisbursementCharge || isTrancheDisbursementCharge || refinancingCashierCharge) {
-                if ((totalFeeChargesDueAtDisbursement.isGreaterThanZero() || refinancingCashierCharge)
+            // Committee cash preparation already recognized this fee. Every other disbursal withholds it here.
+            boolean availableToDisburse = !loan.isComitePreProcessed()
+                    && !org.apache.fineract.portfolio.loanaccount.domain.RefinancingOriginationContext.applies(loan.getId())
+                    && charge.getChargeTimeType() != null && charge.getChargeTimeType().isAvailableAtCashier() && !charge.isWaived()
+                    && !charge.isFullyPaid();
+            if (isDisbursementCharge || isTrancheDisbursementCharge || refinancingCashierCharge || availableToDisburse) {
+                if ((totalFeeChargesDueAtDisbursement.isGreaterThanZero() || refinancingCashierCharge || availableToDisburse)
                         && !charge.getChargePaymentMode().isPaymentModeAccountTransfer()) {
                     charge.markAsFullyPaid();
                     // Add "Loan Charge Paid By" details to this transaction

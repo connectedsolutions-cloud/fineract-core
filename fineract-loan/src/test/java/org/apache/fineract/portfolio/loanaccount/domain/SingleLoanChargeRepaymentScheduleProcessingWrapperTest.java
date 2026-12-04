@@ -46,6 +46,7 @@ import org.apache.fineract.portfolio.charge.domain.ChargeTimeType;
 import org.apache.fineract.portfolio.delinquency.service.DelinquencyReadPlatformService;
 import org.apache.fineract.portfolio.loanaccount.serialization.LoanChargeValidator;
 import org.apache.fineract.portfolio.loanaccount.service.LoanBalanceService;
+import org.apache.fineract.portfolio.loanaccount.service.AvailableToDisburseNet;
 import org.apache.fineract.portfolio.loanaccount.service.LoanChargeService;
 import org.apache.fineract.portfolio.loanaccount.service.LoanTransactionProcessingService;
 import org.junit.jupiter.api.AfterAll;
@@ -71,7 +72,7 @@ public class SingleLoanChargeRepaymentScheduleProcessingWrapperTest {
 
     private final LoanChargeService loanChargeService = new LoanChargeService(mock(LoanChargeValidator.class),
             mock(LoanTransactionProcessingService.class), mock(LoanLifecycleStateMachine.class), mock(LoanBalanceService.class),
-            mock(DelinquencyReadPlatformService.class));
+            mock(DelinquencyReadPlatformService.class), new AvailableToDisburseNet());
 
     @BeforeAll
     public static void init() {

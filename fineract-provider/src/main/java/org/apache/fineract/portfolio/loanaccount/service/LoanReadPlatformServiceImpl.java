@@ -206,6 +206,7 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
     private final LoanMaximumAmountCalculator loanMaximumAmountCalculator;
     private final LoanRepaymentScheduleService loanRepaymentScheduleService;
     private final DataScopeService dataScopeService;
+    private final AvailableToDisburseNet availableToDisburseNet;
 
     @Override
     public LoanAccountData retrieveOne(final Long loanId) {
@@ -897,9 +898,13 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
         final ApplicationCurrency appCurrency = applicationCurrencyRepository.findOneWithNotFoundDetection(loan.getCurrency());
         final BigDecimal availableDisbursementAmountWithOverApplied = delinquencyReadPlatformService
                 .calculateAvailableDisbursementAmountWithOverApplied(loan);
+        final LocalDate netDate = loan.getExpectedDisbursedOnLocalDateForTemplate() != null
+                ? loan.getExpectedDisbursedOnLocalDateForTemplate()
+                : DateUtils.getBusinessLocalDate();
+        final BigDecimal netDisbursalAmount = this.availableToDisburseNet.netAfter(loan.getNetDisbursalAmount(), loan, netDate);
         final LoanTransactionData template = LoanTransactionData.loanTransactionDataForDisbursalTemplate(transactionType,
-                loan.getExpectedDisbursedOnLocalDateForTemplate(), loan.getDisburseAmountForTemplate(), loan.getNetDisbursalAmount(),
-                paymentOptions, loan.retriveLastEmiAmount(), loan.getNextPossibleRepaymentDateForRescheduling(), appCurrency.toData(),
+                loan.getExpectedDisbursedOnLocalDateForTemplate(), loan.getDisburseAmountForTemplate(), netDisbursalAmount, paymentOptions,
+                loan.retriveLastEmiAmount(), loan.getNextPossibleRepaymentDateForRescheduling(), appCurrency.toData(),
                 availableDisbursementAmountWithOverApplied);
         template.setDisbursalMethodPaymentTypeId(
                 loan.getDisbursalMethodPaymentType() == null ? null : loan.getDisbursalMethodPaymentType().getId());

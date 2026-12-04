@@ -67,12 +67,14 @@ class CommitteeDisbursalOverviewServiceTest {
     }
 
     @Test
-    void unpreparedNoncashUsesNativeDeductionQuoteWithoutCashierCharges() {
-        Loan l = loan(2, "USD", false, "100");
-        when(funding.findFirstByLoanIdOrderByIdDesc(2L)).thenReturn(Optional.empty());
-        when(l.getPrincipal().getAmount()).thenReturn(new BigDecimal("100"));
-        when(charges.deriveSumTotalChargesDueAtDisbursementForNetDisbursal(eq(l), any())).thenReturn(new BigDecimal("10"));
-        assertEquals(new BigDecimal("90"), service.netAmount(l, 19L));
-        verify(charges, never()).chargeTaxCalculator(any(), any(), any());
+    void everyDisbursalMethodDeductsAvailableToDisburseCharges() {
+        for (Boolean cash : new Boolean[] { true, false, null }) {
+            Loan l = loan(2, "USD", cash, "100");
+            when(funding.findFirstByLoanIdOrderByIdDesc(2L)).thenReturn(Optional.empty());
+            when(l.getPrincipal().getAmount()).thenReturn(new BigDecimal("100"));
+            when(charges.deriveSumTotalChargesDueAtDisbursementForNetDisbursal(eq(l), any())).thenReturn(BigDecimal.ZERO);
+            when(charges.deriveAvailableToDisburseChargesForNetDisbursal(eq(l), any())).thenReturn(new BigDecimal("10"));
+            assertEquals(new BigDecimal("90"), service.netAmount(l, 19L));
+        }
     }
 }

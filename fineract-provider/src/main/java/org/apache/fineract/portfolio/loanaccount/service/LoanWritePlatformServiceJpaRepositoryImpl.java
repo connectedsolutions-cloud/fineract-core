@@ -622,8 +622,10 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
                 throw new GeneralPlatformDomainRuleException("error.msg.loan.refinancing.surplus.charges.changed",
                         "Disbursement charges changed while calculating the retained refinancing proceeds");
             }
-            loan.setNetDisbursalAmount(
-                    committeeNetCash == null ? amountToDisburse.getAmount().subtract(totalDueAtDisbursement) : committeeNetCash);
+            final BigDecimal netBeforeCommitteeCash = amountToDisburse.getAmount().subtract(totalDueAtDisbursement);
+            loan.setNetDisbursalAmount(committeeNetCash == null
+                    ? loanChargeService.netAfterAvailableToDisburseCharges(netBeforeCommitteeCash, loan, actualDisbursementDate)
+                    : committeeNetCash);
 
             loanAccrualsProcessingService.reprocessExistingAccruals(loan, true);
 
