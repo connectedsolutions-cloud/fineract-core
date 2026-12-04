@@ -33,7 +33,15 @@ public interface PendingFlowRepository extends JpaRepository<PendingFlow, Long>,
 
     List<PendingFlow> findByPendingFlowBlueprintIdOrderByCreationDateDesc(Long blueprintId);
 
-    @Query(value = "SELECT DISTINCT f.* FROM m_pending_flow f JOIN m_pending_flow_blueprint b ON b.id=f.pending_flow_blueprint_id JOIN m_pending_step s ON s.pending_flow_id=f.id WHERE b.name='transferencia_efectivo-comite_otrgamiento' AND jsonb_extract_path_text(CAST(s.references AS jsonb),'m_sesiones_comite','id')=CAST(:sessionId AS text) ORDER BY f.id", nativeQuery = true)
-    List<PendingFlow> findCommitteeFundingFlows(@Param("sessionId") Long sessionId);
+    /**
+     * EclipseLink leaves a named parameter inside {@code CAST(:name AS type)} unbound, so Postgres sees a literal colon.
+     * Bind the session id as text and compare it directly.
+     */
+    @Query(value = "SELECT DISTINCT f.* FROM m_pending_flow f JOIN m_pending_flow_blueprint b ON b.id=f.pending_flow_blueprint_id JOIN m_pending_step s ON s.pending_flow_id=f.id WHERE b.name='transferencia_efectivo-comite_otrgamiento' AND jsonb_extract_path_text(CAST(s.references AS jsonb),'m_sesiones_comite','id') = :sessionId ORDER BY f.id", nativeQuery = true)
+    List<PendingFlow> findCommitteeFundingFlowsBySessionText(@Param("sessionId") String sessionId);
+
+    default List<PendingFlow> findCommitteeFundingFlows(Long sessionId) {
+        return findCommitteeFundingFlowsBySessionText(sessionId == null ? null : Long.toString(sessionId));
+    }
 
 }
