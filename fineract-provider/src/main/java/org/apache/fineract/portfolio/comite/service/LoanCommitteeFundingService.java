@@ -90,7 +90,7 @@ public class LoanCommitteeFundingService {
             if (!"READY_AT_CASHIER".equals(op.getReadiness())) {
                 throw rule("funding.not.ready", "Complete the current committee cashier funding before native disbursement");
             }
-            cashCustody.requireAvailable(op);
+            cashCustody.requirePayoutAvailable(op);
         });
     }
 
@@ -102,7 +102,7 @@ public class LoanCommitteeFundingService {
                 throw rule("payout.scope.changed",
                         "Committee custody requires the original full single-disbursement allocation; review changed or tranche payouts");
             }
-            return cashCustody.requireAvailable(op);
+            return cashCustody.requirePayoutAvailable(op);
         }).orElse(null);
     }
 

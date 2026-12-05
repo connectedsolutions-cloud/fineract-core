@@ -118,8 +118,6 @@ import org.apache.fineract.portfolio.savings.domain.SavingsAccountStatusType;
 import org.apache.fineract.portfolio.savings.domain.SavingsAccountTransaction;
 import org.apache.fineract.portfolio.savings.domain.SavingsAccountTransactionRepository;
 import org.apache.fineract.portfolio.savings.exception.PostInterestAsOnDateException;
-import org.apache.fineract.portfolio.savingsaccountparty.domain.SavingsWithdrawalParty;
-import org.apache.fineract.portfolio.savingsaccountparty.service.SavingsWithdrawalPartyService;
 import org.apache.fineract.portfolio.savings.exception.PostInterestAsOnDateException.PostInterestAsOnExceptionType;
 import org.apache.fineract.portfolio.savings.exception.PostInterestClosingDateException;
 import org.apache.fineract.portfolio.savings.exception.SavingsAccountClosingNotAllowedException;
@@ -129,6 +127,8 @@ import org.apache.fineract.portfolio.savings.exception.SavingsExplicitWithholdTa
 import org.apache.fineract.portfolio.savings.exception.SavingsOfficerAssignmentException;
 import org.apache.fineract.portfolio.savings.exception.SavingsOfficerUnassignmentException;
 import org.apache.fineract.portfolio.savings.exception.TransactionUpdateNotAllowedException;
+import org.apache.fineract.portfolio.savingsaccountparty.domain.SavingsWithdrawalParty;
+import org.apache.fineract.portfolio.savingsaccountparty.service.SavingsWithdrawalPartyService;
 import org.apache.fineract.portfolio.transfer.api.TransferApiConstants;
 import org.apache.fineract.useradministration.domain.AppUser;
 import org.apache.fineract.useradministration.domain.AppUserRepositoryWrapper;
@@ -141,6 +141,10 @@ import org.springframework.util.CollectionUtils;
 @Slf4j
 @RequiredArgsConstructor
 public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements SavingsAccountWritePlatformService {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private org.apache.fineract.portfolio.shareaccounts.service.ShareRedemptionSettlementService shareRedemptions;
 
     private final PlatformSecurityContext context;
     private final SavingsAccountDataValidator fromApiJsonDeserializer;
@@ -219,7 +223,10 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
         if (!changes.isEmpty()) {
             final Locale locale = command.extractLocale();
             final DateTimeFormatter fmt = DateTimeFormatter.ofPattern(command.dateFormat()).withLocale(locale);
-            processPostActiveActions(account, fmt, existingTransactionIds, existingReversedTransactionIds);
+            PaymentDetail funding = account.activateWithBalance().isGreaterThanZero()
+                    ? transactionPaymentDetail(account, command, changes, "DEPOSIT", null)
+                    : null;
+            processPostActiveActions(account, fmt, existingTransactionIds, existingReversedTransactionIds, funding);
             this.savingAccountRepositoryWrapper.saveAndFlush(account);
         }
 
@@ -264,6 +271,11 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
     @Override
     public void processPostActiveActions(final SavingsAccount account, final DateTimeFormatter fmt, final Set<Long> existingTransactionIds,
             final Set<Long> existingReversedTransactionIds) {
+        processPostActiveActions(account, fmt, existingTransactionIds, existingReversedTransactionIds, null);
+    }
+
+    private void processPostActiveActions(final SavingsAccount account, final DateTimeFormatter fmt, final Set<Long> existingTransactionIds,
+            final Set<Long> existingReversedTransactionIds, final PaymentDetail funding) {
         getAppUserIfPresent();
 
         final boolean isSavingsInterestPostingAtCurrentPeriodEnd = this.configurationDomainService
@@ -274,7 +286,7 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
         boolean isRegularTransaction = false;
         if (amountForDeposit.isGreaterThanZero()) {
             boolean isAccountTransfer = false;
-            this.savingsAccountDomainService.handleDeposit(account, fmt, account.getActivationDate(), amountForDeposit.getAmount(), null,
+            this.savingsAccountDomainService.handleDeposit(account, fmt, account.getActivationDate(), amountForDeposit.getAmount(), funding,
                     isAccountTransfer, isRegularTransaction, false);
 
             updateExistingTransactionsDetails(account, existingTransactionIds, existingReversedTransactionIds);
@@ -298,8 +310,12 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
 
         CommandProcessingResult result = null;
         for (JsonElement element : savingsArray) {
-            result = deposit(element.getAsJsonObject().get("childAccountId").getAsLong(),
-                    JsonCommand.fromExistingCommand(command, element));
+            final Long childId = element.getAsJsonObject().get("childAccountId").getAsLong();
+            final JsonCommand child = JsonCommand.fromExistingCommand(command, element);
+            result = child.parameterExists("cashierId")
+                    ? org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext.execute(child,
+                            () -> deposit(childId, child))
+                    : deposit(childId, child);
         }
         return result;
     }
@@ -309,12 +325,12 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
     public CommandProcessingResult deposit(final Long savingsId, final JsonCommand command) {
         this.context.authenticatedUser();
 
-        this.savingsAccountTransactionDataValidator.validate(command);
         boolean isGsim = false;
 
         final boolean backdatedTxnsAllowedTill = this.savingAccountAssembler.getPivotConfigStatus();
 
         final SavingsAccount account = this.savingAccountAssembler.assembleFrom(savingsId, backdatedTxnsAllowedTill);
+        this.savingsAccountTransactionDataValidator.validate(command, inheritedPaymentTypeId(account, command, "DEPOSIT", null));
 
         if (account.getGsim() != null) {
             isGsim = true;
@@ -331,14 +347,11 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
         this.savingsAccountTransactionDataValidator.validateTransactionWithPivotDate(transactionDate, account);
 
         final Map<String, Object> changes = new LinkedHashMap<>();
-        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
+        final PaymentDetail paymentDetail = transactionPaymentDetail(account, command, changes, "DEPOSIT", null);
         boolean isAccountTransfer = false;
         boolean isRegularTransaction = true;
         final SavingsAccountTransaction deposit = this.savingsAccountDomainService.handleDeposit(account, fmt, transactionDate,
                 transactionAmount, paymentDetail, isAccountTransfer, isRegularTransaction, backdatedTxnsAllowedTill);
-        if (command.parameterExists("cashierId")) {
-            deposit.setCashierId(command.longValueOfParameterNamed("cashierId"));
-        }
 
         if (isGsim && (deposit.getId() != null)) {
 
@@ -381,8 +394,6 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
     @Override
     public CommandProcessingResult withdrawal(final Long savingsId, final JsonCommand command) {
 
-        this.savingsAccountTransactionDataValidator.validate(command);
-
         boolean isGsim = false;
 
         final LocalDate transactionDate = command.localDateValueOfParameterNamed("transactionDate");
@@ -392,11 +403,12 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
         final DateTimeFormatter fmt = DateTimeFormatter.ofPattern(command.dateFormat()).withLocale(locale);
 
         final Map<String, Object> changes = new LinkedHashMap<>();
-        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
 
         final boolean backdatedTxnsAllowedTill = this.savingAccountAssembler.getPivotConfigStatus();
 
         final SavingsAccount account = this.savingAccountAssembler.assembleFrom(savingsId, backdatedTxnsAllowedTill);
+        this.savingsAccountTransactionDataValidator.validate(command, inheritedPaymentTypeId(account, command, "WITHDRAWAL", null));
+        final PaymentDetail paymentDetail = transactionPaymentDetail(account, command, changes, "WITHDRAWAL", null);
 
         if (account.getGsim() != null) {
             isGsim = true;
@@ -823,6 +835,7 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
     @Override
     public CommandProcessingResult undoTransaction(final Long savingsId, final Long transactionId,
             final boolean allowAccountTransferModification, final boolean sourceAuthoritativeCleanup) {
+        shareRedemptions.assertSavingsCorrectionAllowed(transactionId);
 
         final boolean isSavingsInterestPostingAtCurrentPeriodEnd = this.configurationDomainService
                 .isSavingsInterestPostingAtCurrentPeriodEnd();
@@ -925,6 +938,7 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
 
     @Override
     public CommandProcessingResult adjustSavingsTransaction(final Long savingsId, final Long transactionId, final JsonCommand command) {
+        shareRedemptions.assertSavingsCorrectionAllowed(transactionId);
         context.authenticatedUser();
 
         final boolean isSavingsInterestPostingAtCurrentPeriodEnd = this.configurationDomainService
@@ -948,11 +962,11 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
                     transactionId);
         }
 
-        this.savingsAccountTransactionDataValidator.validate(command);
-
         final LocalDate today = DateUtils.getBusinessLocalDate();
 
         final SavingsAccount account = this.savingAccountAssembler.assembleFrom(savingsId, false);
+        this.savingsAccountTransactionDataValidator.validate(command, inheritedPaymentTypeId(account, command,
+                savingsAccountTransaction.isDeposit() ? "DEPOSIT" : "WITHDRAWAL", savingsAccountTransaction.getPaymentDetail()));
 
         if (account.isNotActive()) {
             throwValidationForActiveStatus(SavingsApiConstants.adjustTransactionAction);
@@ -971,7 +985,8 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
         final LocalDate transactionDate = command.localDateValueOfParameterNamed(SavingsApiConstants.transactionDateParamName);
         final BigDecimal transactionAmount = command.bigDecimalValueOfParameterNamed(SavingsApiConstants.transactionAmountParamName);
         final Map<String, Object> changes = new LinkedHashMap<>();
-        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
+        final PaymentDetail paymentDetail = transactionPaymentDetail(account, command, changes,
+                savingsAccountTransaction.isDeposit() ? "DEPOSIT" : "WITHDRAWAL", savingsAccountTransaction.getPaymentDetail());
 
         final MathContext mc = new MathContext(10, MoneyHelper.getRoundingMode());
         account.undoTransaction(transactionId);
@@ -994,6 +1009,7 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
         } else {
             transaction = account.withdraw(transactionDTO, true, false, relaxingDaysConfigForPivotDate, refNo.toString());
         }
+        transaction.inheritCashierOrigin(savingsAccountTransaction);
         final Long newtransactionId = saveTransactionToGenerateTransactionId(transaction);
         final LocalDate postInterestOnDate = null;
         boolean postReversals = false;
@@ -1122,7 +1138,7 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
 
             final BigDecimal transactionAmount = account.getSummary().getAccountBalance();
 
-            final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
+            final PaymentDetail paymentDetail = transactionPaymentDetail(account, command, changes, "WITHDRAWAL", null);
 
             final boolean isAccountTransfer = false;
             final boolean isRegularTransaction = true;
@@ -2096,5 +2112,20 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
         if (StringUtils.isBlank(reasonForBlock)) {
             throw new PlatformDataIntegrityException("Reason For Block is Mandatory", "error.msg.reason.for.block.mandatory");
         }
+    }
+
+    private Long inheritedPaymentTypeId(SavingsAccount account, JsonCommand command, String operation, PaymentDetail original) {
+        if (command.longValueOfParameterNamed("paymentTypeId") != null) return null;
+        PaymentDetail inherited = original == null ? account.savingsProduct().defaultPaymentDetail(operation) : original;
+        return inherited == null ? null : inherited.getPaymentType().getId();
+    }
+
+    private PaymentDetail transactionPaymentDetail(SavingsAccount account, JsonCommand command, Map<String, Object> changes,
+            String operation, PaymentDetail original) {
+        PaymentDetail inherited = original;
+        if (inherited == null && command.longValueOfParameterNamed("paymentTypeId") == null) {
+            inherited = account.savingsProduct().defaultPaymentDetail(operation);
+        }
+        return paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes, inherited);
     }
 }

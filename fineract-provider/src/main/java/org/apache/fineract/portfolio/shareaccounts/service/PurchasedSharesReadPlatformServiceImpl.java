@@ -52,7 +52,7 @@ public class PurchasedSharesReadPlatformServiceImpl implements PurchasedSharesRe
                     .append("saps.status_enum, saps.type_enum, saps.amount, saps.charge_amount as chargeamount, ")
                     .append("saps.amount_paid as amountPaid, pt.value as paymentTypeName, pd.check_number as checkNumber, ")
                     .append("pd.bank_number as bankNumber, pd.account_number as accountNumber, pd.receipt_number as receiptNumber, ")
-                    .append("saps.cashier_transaction_id as cashierTransactionId ")
+                    .append("saps.cashier_transaction_id as cashierTransactionId, saps.redemption_savings_transaction_id as redemptionSavingsTransactionId, saps.redemption_confirmed_by_user_id as redemptionConfirmedByUserId, (SELECT st.savings_account_id FROM m_savings_account_transaction st WHERE st.id=saps.redemption_savings_transaction_id) as redemptionSavingsAccountId ")
                     .append("from m_share_account_transactions saps ")
                     .append("left join m_payment_detail pd on pd.id = saps.payment_detail_id ")
                     .append("left join m_payment_type pt on pt.id = pd.payment_type_id ");
@@ -80,9 +80,13 @@ public class PurchasedSharesReadPlatformServiceImpl implements PurchasedSharesRe
             final String receiptNumber = rs.getString("receiptNumber");
             final Long cashierTransactionId = JdbcSupport.getLong(rs, "cashierTransactionId");
 
-            return new ShareAccountTransactionData(id, accountId, purchasedDate, numberOfShares, purchasedPrice, statusEnum, typeEnum,
+            var data = new ShareAccountTransactionData(id, accountId, purchasedDate, numberOfShares, purchasedPrice, statusEnum, typeEnum,
                     amount, chargeAmount, amountPaid, paymentTypeName, checkNumber, bankNumber, accountNumber, receiptNumber,
                     cashierTransactionId);
+            data.setRedemptionSavingsAccountId(JdbcSupport.getLong(rs, "redemptionSavingsAccountId"));
+            data.setRedemptionSavingsTransactionId(JdbcSupport.getLong(rs, "redemptionSavingsTransactionId"));
+            data.setRedemptionConfirmedByUserId(JdbcSupport.getLong(rs, "redemptionConfirmedByUserId"));
+            return data;
         }
 
         public String schema() {

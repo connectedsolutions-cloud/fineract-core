@@ -140,6 +140,17 @@ import org.springframework.util.CollectionUtils;
 @SuppressWarnings({ "MemberName" })
 public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long> {
 
+    @Column(name = "reinvestment_source_account_id")
+    protected Long reinvestmentSourceAccountId;
+
+    public Long getReinvestmentSourceAccountId() {
+        return reinvestmentSourceAccountId;
+    }
+
+    public void setReinvestmentSourceAccountId(Long value) {
+        reinvestmentSourceAccountId = value;
+    }
+
     private static final Logger LOG = LoggerFactory.getLogger(SavingsAccount.class);
 
     @Version

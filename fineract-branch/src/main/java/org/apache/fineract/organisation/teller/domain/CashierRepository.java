@@ -31,6 +31,10 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 public interface CashierRepository extends JpaRepository<Cashier, Long>, JpaSpecificationExecutor<Cashier> {
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select c from Cashier c where c.id = :id")
+    java.util.Optional<Cashier> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") Long id);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select c from Cashier c where c.staff.id = :staffId order by c.id")
     java.util.List<Cashier> findByStaffIdForRefinancingUpdate(@org.springframework.data.repository.query.Param("staffId") Long staffId);
 }

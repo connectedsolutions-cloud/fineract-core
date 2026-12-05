@@ -171,24 +171,16 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
             final DateTimeFormatter fmt = DateTimeFormatter.ofPattern(command.dateFormat()).withLocale(locale);
             Money amountForDeposit = account.activateWithBalance().plus(activationChargeAmount);
             if (amountForDeposit.isGreaterThanZero()) {
-                final PortfolioAccountData portfolioAccountData = this.accountAssociationsReadPlatformService
-                        .retriveSavingsLinkedAssociation(savingsId);
-
-                if (portfolioAccountData == null) {
-                    final PaymentDetail paymentDetail = null;
+                final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes,
+                        account.savingsProduct()
+                                .defaultPaymentDetail(account.getReinvestmentSourceAccountId() == null ? "DEPOSIT" : "REINVESTMENT"));
+                if (account.getReinvestmentSourceAccountId() != null)
+                    org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext
+                            .internalSettlement(() -> this.depositAccountDomainService.handleFDDeposit(account, fmt,
+                                    account.getActivationDate(), amountForDeposit.getAmount(), paymentDetail));
+                else
                     this.depositAccountDomainService.handleFDDeposit(account, fmt, account.getActivationDate(),
                             amountForDeposit.getAmount(), paymentDetail);
-                } else {
-                    final SavingsAccount fromSavingsAccount = null;
-                    boolean isRegularTransaction = false;
-                    final boolean isExceptionForBalanceCheck = false;
-                    final AccountTransferDTO accountTransferDTO = new AccountTransferDTO(account.getActivationDate(),
-                            amountForDeposit.getAmount(), PortfolioAccountType.SAVINGS, PortfolioAccountType.SAVINGS,
-                            portfolioAccountData.getId(), account.getId(), "Account Transfer", locale, fmt, null, null, null, null, null,
-                            AccountTransferType.ACCOUNT_TRANSFER.getValue(), null, null, ExternalId.empty(), null, account,
-                            fromSavingsAccount, isRegularTransaction, isExceptionForBalanceCheck);
-                    this.accountTransfersWritePlatformService.transferFunds(accountTransferDTO);
-                }
                 final boolean isInterestTransfer = false;
                 final LocalDate postInterestOnDate = null;
                 if (activationChargeAmount.isGreaterThanZero()) {
@@ -304,7 +296,9 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
                         .retriveSavingsLinkedAssociation(savingsId);
                 if (portfolioAccountData == null) {
                     this.depositAccountDomainService.handleRDDeposit(account, fmt, account.getActivationDate(),
-                            amountForDeposit.getAmount(), null, isRegularTransaction);
+                            amountForDeposit.getAmount(), this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command,
+                                    changes, account.savingsProduct().defaultPaymentDetail("DEPOSIT")),
+                            isRegularTransaction);
                 } else {
                     final boolean isExceptionForBalanceCheck = false;
                     final SavingsAccount fromSavingsAccount = null;
@@ -390,7 +384,9 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
         final BigDecimal transactionAmount = command.bigDecimalValueOfParameterNamed("transactionAmount");
 
         final Map<String, Object> changes = new LinkedHashMap<>();
-        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
+        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes,
+                command.longValueOfParameterNamed("paymentTypeId") == null ? account.savingsProduct().defaultPaymentDetail("DEPOSIT")
+                        : null);
         final SavingsAccountTransaction deposit = this.depositAccountDomainService.handleFDDeposit(account, fmt, transactionDate,
                 transactionAmount, paymentDetail);
 
@@ -447,7 +443,9 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
         final BigDecimal transactionAmount = command.bigDecimalValueOfParameterNamed("transactionAmount");
 
         final Map<String, Object> changes = new LinkedHashMap<>();
-        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
+        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes,
+                command.longValueOfParameterNamed("paymentTypeId") == null ? account.savingsProduct().defaultPaymentDetail("DEPOSIT")
+                        : null);
         final SavingsAccountTransaction deposit = this.depositAccountDomainService.handleRDDeposit(account, fmt, transactionDate,
                 transactionAmount, paymentDetail, isRegularTransaction);
 
@@ -482,9 +480,11 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
         final DateTimeFormatter fmt = DateTimeFormatter.ofPattern(command.dateFormat()).withLocale(locale);
 
         final Map<String, Object> changes = new LinkedHashMap<>();
-        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
 
         final SavingsAccount account = this.depositAccountAssembler.assembleFrom(savingsId, depositAccountType);
+        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes,
+                command.longValueOfParameterNamed("paymentTypeId") == null ? account.savingsProduct().defaultPaymentDetail("WITHDRAWAL")
+                        : null);
 
         checkClientOrGroupActive(account);
 
@@ -736,7 +736,11 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
         final LocalDate transactionDate = command.localDateValueOfParameterNamed(SavingsApiConstants.transactionDateParamName);
         final BigDecimal transactionAmount = command.bigDecimalValueOfParameterNamed(SavingsApiConstants.transactionAmountParamName);
         final Map<String, Object> changes = new LinkedHashMap<>();
-        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
+        PaymentDetail inherited = savingsAccountTransaction.getPaymentDetail();
+        if (inherited == null && command.longValueOfParameterNamed("paymentTypeId") == null) {
+            inherited = account.savingsProduct().defaultPaymentDetail(savingsAccountTransaction.isDeposit() ? "DEPOSIT" : "WITHDRAWAL");
+        }
+        final PaymentDetail paymentDetail = paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes, inherited);
 
         final MathContext mc = new MathContext(10, MoneyHelper.getRoundingMode());
         account.undoTransaction(transactionId);
@@ -753,6 +757,7 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
                     paymentDetail, null, accountType);
             transaction = account.withdraw(transactionDTO, true, false, relaxingDaysConfigForPivotDate, refNo.toString());
         }
+        transaction.inheritCashierOrigin(savingsAccountTransaction);
         final Long newtransactionId = saveTransactionToGenerateTransactionId(transaction);
         boolean isInterestTransfer = false;
         final LocalDate postInterestOnDate = null;
@@ -864,6 +869,10 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
         final RecurringDepositAccount account = (RecurringDepositAccount) this.depositAccountAssembler.assembleFrom(savingsId,
                 DepositAccountType.RECURRING_DEPOSIT);
         checkClientOrGroupActive(account);
+        if (account.isActive() && !DateUtils.isAfter(account.maturityDate(), DateUtils.getBusinessLocalDate())) {
+            account.updateMaturityStatus(configurationDomainService.isSavingsInterestPostingAtCurrentPeriodEnd(),
+                    configurationDomainService.retrieveFinancialYearBeginningMonth(), false);
+        }
 
         this.depositAccountDomainService.handleRDAccountClosure(account, paymentDetail, user, command, changes);
 
@@ -1454,8 +1463,10 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
                         payActivationCharge(reinvestAccount);
                         amountForDeposit = amountForDeposit.plus(activationChargeAmount);
                     }
-                    this.depositAccountDomainService.handleFDDeposit(reinvestAccount, fmt, rolloverDate, amountForDeposit.getAmount(),
-                            null);
+                    final BigDecimal renewedAmount = amountForDeposit.getAmount();
+                    org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext
+                            .internalSettlement(() -> this.depositAccountDomainService.handleFDDeposit(reinvestAccount, fmt, rolloverDate,
+                                    renewedAmount, reinvestAccount.savingsProduct().defaultPaymentDetail("REINVESTMENT")));
                 }
             }
         } else if (depositAccountType.isRecurringDeposit()) {

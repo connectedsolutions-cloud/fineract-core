@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+ <changeSet id="0462-loan-refund-projection-catalog" author="credesal" dbms="postgresql"><validCheckSum>9:d0080136925cdc7114ff0aadc1b8f422</validCheckSum><sql><![CDATA[
+INSERT INTO r_enum_value(enum_name,enum_id,enum_message_property,enum_value,enum_type)
+VALUES ('loan_transaction_type_enum',20,'loanTransactionType.creditBalanceRefund','CREDIT_BALANCE_REFUND',FALSE),
+       ('loan_transaction_type_enum',21,'loanTransactionType.merchantIssuedRefund','MERCHANT_ISSUED_REFUND',FALSE),
+       ('loan_transaction_type_enum',22,'loanTransactionType.payoutRefund','PAYOUT_REFUND',FALSE)
+ON CONFLICT (enum_name,enum_id) DO NOTHING;
+ ]]></sql></changeSet>
+</databaseChangeLog>

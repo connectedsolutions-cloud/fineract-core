@@ -29,4 +29,10 @@ public interface PaymentDetailWritePlatformService {
     PaymentDetail createPaymentDetail(JsonCommand command, Map<String, Object> changes);
 
     PaymentDetail persistPaymentDetail(PaymentDetail paymentDetail);
+
+    PaymentDetail createAndPersistPaymentDetailOrDefault(JsonCommand command, Map<String, Object> changes, String operation);
+
+    PaymentDetail defaultPaymentDetail(String operation);
+
+    PaymentDetail createAndPersistPaymentDetail(JsonCommand command, Map<String, Object> changes, PaymentDetail inherited);
 }

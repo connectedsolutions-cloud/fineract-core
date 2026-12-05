@@ -129,6 +129,10 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class LoanAccountDomainServiceJpa implements LoanAccountDomainService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private org.apache.fineract.portfolio.paymentdetail.service.PaymentDetailWritePlatformService internalRefundPaymentDetails;
+
     private final LoanAssembler loanAccountAssembler;
     private final LoanRepositoryWrapper loanRepositoryWrapper;
     private final LoanTransactionRepository loanTransactionRepository;
@@ -286,12 +290,12 @@ public class LoanAccountDomainServiceJpa implements LoanAccountDomainService {
                     txnExternalId);
         } else {
             newRepaymentTransaction = LoanTransaction.repaymentType(repaymentTransactionType,
-                    historicalOffice == null ? loan.getOffice() : historicalOffice, repaymentAmount,
-                    paymentDetail, transactionDate, txnExternalId, chargeRefundChargeType);
+                    historicalOffice == null ? loan.getOffice() : historicalOffice, repaymentAmount, paymentDetail, transactionDate,
+                    txnExternalId, chargeRefundChargeType);
         }
         org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonServicingGuard.transaction(loan, newRepaymentTransaction);
-        newRepaymentTransaction.setBalloonPaymentOperationId(
-                org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonRepaymentContext.current());
+        newRepaymentTransaction
+                .setBalloonPaymentOperationId(org.apache.fineract.portfolio.loanaccount.domain.balloon.BalloonRepaymentContext.current());
         if (sourceExactAllocation != null) {
             newRepaymentTransaction.markAsSourceExactAllocation(sourceExactAllocation, feeChargeExternalId, transientChargeAllocation);
         }
@@ -548,7 +552,9 @@ public class LoanAccountDomainServiceJpa implements LoanAccountDomainService {
         businessEventNotifierService.notifyPreBusinessEvent(new LoanRefundPreBusinessEvent(loan));
 
         final Money refundAmount = Money.of(loan.getCurrency(), transactionAmount);
-        final LoanTransaction newRefundTransaction = LoanTransaction.refund(loan.getOffice(), refundAmount, paymentDetail, transactionDate,
+        final PaymentDetail refundDetail = paymentDetail != null ? paymentDetail
+                : internalRefundPaymentDetails.defaultPaymentDetail("INTERNAL_TRANSFER");
+        final LoanTransaction newRefundTransaction = LoanTransaction.refund(loan.getOffice(), refundAmount, refundDetail, transactionDate,
                 txnExternalId);
         final boolean allowTransactionsOnHoliday = this.configurationDomainService.allowTransactionsOnHolidayEnabled();
         final List<Holiday> holidays = this.holidayRepository.findByOfficeIdAndGreaterThanDate(loan.getOfficeId(), transactionDate,
@@ -751,7 +757,8 @@ public class LoanAccountDomainServiceJpa implements LoanAccountDomainService {
         loanAccrualsProcessingService.processAccrualsOnInterestRecalculation(loan, loan.isInterestBearingAndInterestRecalculationEnabled(),
                 true);
 
-        journalEntryPoster.postJournalEntriesForLoanTransaction(newRefundTransaction, false, false);
+        journalEntryPoster.postJournalEntriesForLoanTransaction(newRefundTransaction,
+                org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext.isInternalSettlement(), false);
         businessEventNotifierService.notifyPostBusinessEvent(new LoanBalanceChangedBusinessEvent(loan));
         businessEventNotifierService.notifyPostBusinessEvent(new LoanRefundPostBusinessEvent(newRefundTransaction));
 

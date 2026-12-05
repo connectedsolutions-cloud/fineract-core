@@ -50,6 +50,7 @@ public class ReprocessLoanTransactionsServiceImpl implements ReprocessLoanTransa
 
     private final LoanAccountService loanAccountService;
     private final LoanAccountTransfersService loanAccountTransfersService;
+    private final org.apache.fineract.organisation.teller.service.LoanCashierMovementService cashierMovements;
     private final ReplayedTransactionBusinessEventService replayedTransactionBusinessEventService;
     private final LoanTransactionProcessingService loanTransactionProcessingService;
     private final InterestScheduleModelRepositoryWrapper interestScheduleModelRepositoryWrapper;
@@ -133,6 +134,7 @@ public class ReprocessLoanTransactionsServiceImpl implements ReprocessLoanTransa
             final LoanTransaction oldTransaction = change.getOldTransaction();
             if (newTransaction.isNotReversed()) {
                 loanAccountService.saveLoanTransactionWithDataIntegrityViolationChecks(newTransaction);
+                cashierMovements.replay(oldTransaction, newTransaction);
 
                 // Create journal entries for new transaction
                 loanJournalEntryPoster.postJournalEntriesForLoanTransaction(newTransaction, false, false);

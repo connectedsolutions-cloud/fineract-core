@@ -118,6 +118,10 @@ import org.springframework.util.CollectionUtils;
 @Slf4j
 public class JournalEntryWritePlatformServiceJpaRepositoryImpl implements JournalEntryWritePlatformService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private org.apache.fineract.organisation.teller.service.ProductCashierMovementService productCashierMovements;
+
     private final GLClosureRepository glClosureRepository;
     private final GLAccountRepository glAccountRepository;
     private final JournalEntryRepository glJournalEntryRepository;
@@ -582,6 +586,10 @@ public class JournalEntryWritePlatformServiceJpaRepositoryImpl implements Journa
         this.helper.alignSourceExactLoanExpectedMaturity(loanId, expectedMaturityDate);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private org.apache.fineract.organisation.teller.service.LoanSettlementMovementService loanSettlementMovements;
+
     @Transactional
     @Override
     public void createJournalEntriesForLoan(final AccountingBridgeDataDTO accountingBridgeData) {
@@ -629,6 +637,7 @@ public class JournalEntryWritePlatformServiceJpaRepositoryImpl implements Journa
                 return;
             }
         }
+        this.loanSettlementMovements.route(accountingBridgeData);
         final boolean cashBasedAccountingEnabled = accountingBridgeData.isCashBasedAccountingEnabled();
         final boolean upfrontAccrualBasedAccountingEnabled = accountingBridgeData.isUpfrontAccrualBasedAccountingEnabled();
         final boolean periodicAccrualBasedAccountingEnabled = accountingBridgeData.isPeriodicAccrualBasedAccountingEnabled();
@@ -653,6 +662,7 @@ public class JournalEntryWritePlatformServiceJpaRepositoryImpl implements Journa
     @Transactional
     @Override
     public void createJournalEntriesForSavings(final Map<String, Object> accountingBridgeData) {
+        productCashierMovements.savings(accountingBridgeData);
 
         final boolean cashBasedAccountingEnabled = (Boolean) accountingBridgeData.get("cashBasedAccountingEnabled");
         final boolean accrualBasedAccountingEnabled = (Boolean) accountingBridgeData.get("accrualBasedAccountingEnabled");
@@ -943,6 +953,7 @@ public class JournalEntryWritePlatformServiceJpaRepositoryImpl implements Journa
 
     @Override
     public void createJournalEntriesForClientTransactions(Map<String, Object> accountingBridgeData) {
+        productCashierMovements.client(((Number) accountingBridgeData.get("id")).longValue());
         final ClientTransactionDTO clientTransactionDTO = this.helper.populateClientTransactionDtoFromMap(accountingBridgeData);
         if (cutoffPolicyService.shouldGenerateAccounting(clientTransactionDTO.getTransactionDate())) {
             accountingProcessorForClientTransactions.createJournalEntriesForClientTransaction(clientTransactionDTO);

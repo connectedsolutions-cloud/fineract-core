@@ -219,6 +219,10 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
         account.setClosedOnDate(closedDate);
         final Integer onAccountClosureId = command.integerValueOfParameterNamed(onAccountClosureIdParamName);
         final DepositAccountOnClosureType onClosureType = DepositAccountOnClosureType.fromInt(onAccountClosureId);
+        if (onClosureType.isWithdarwDeposit())
+            throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                    "error.msg.fixed.deposit.payout.savings.required",
+                    "Select transfer to savings; cash and bank payments are performed from savings");
         if (onClosureType.isReinvest()) {
             FixedDepositAccount reinvestedDeposit = account.reInvest(account.getAccountBalance());
             this.depositAccountAssembler.assignSavingAccountHelpers(reinvestedDeposit);
@@ -226,14 +230,19 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
                     isSavingsInterestPostingAtCurrentPeriodEnd, financialYearBeginningMonth);
             this.savingsAccountRepository.save(reinvestedDeposit);
             autoGenerateAccountNumber(reinvestedDeposit);
-            final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
-                    paymentDetail, false, isRegularTransaction);
+            final SavingsAccountTransaction withdrawal = org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext
+                    .internalSettlement(() -> this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
+                            closurePaymentDetail(account, paymentDetail, command, changes, "REINVESTMENT"), false, isRegularTransaction));
             savingsTransactionId = withdrawal.getId();
         } else if (onClosureType.isTransferToSavings()) {
             final Long toSavingsId = command.longValueOfParameterNamed(toSavingsAccountIdParamName);
             final String transferDescription = command.stringValueOfParameterNamed(transferDescriptionParamName);
             final SavingsAccount toSavingsAccount = this.depositAccountAssembler.assembleFrom(toSavingsId,
                     DepositAccountType.SAVINGS_DEPOSIT);
+            if (!account.clientId().equals(toSavingsAccount.clientId())
+                    || !account.getCurrency().getCode().equals(toSavingsAccount.getCurrency().getCode()) || !toSavingsAccount.isActive())
+                throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                        "error.msg.fixed.deposit.payout.destination", "Choose active savings for the same client and currency");
             final boolean isExceptionForBalanceCheck = false;
             final AccountTransferDTO accountTransferDTO = new AccountTransferDTO(closedDate, account.getAccountBalance(),
                     PortfolioAccountType.SAVINGS, PortfolioAccountType.SAVINGS, null, null, transferDescription, locale, fmt, null, null,
@@ -244,7 +253,7 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
             postJournalEntries(account, existingTransactionIds, existingReversedTransactionIds, isAccountTransfer);
         } else {
             final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
-                    paymentDetail, false, isRegularTransaction);
+                    closurePaymentDetail(account, paymentDetail, command, changes, "WITHDRAWAL"), false, isRegularTransaction);
             savingsTransactionId = withdrawal.getId();
         }
 
@@ -281,6 +290,10 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
         }
         account.setClosedOnDate(closedDate);
         final DepositAccountOnClosureType onClosureType = DepositAccountOnClosureType.fromInt(onAccountClosureId);
+        if (onClosureType.isWithdarwDeposit())
+            throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                    "error.msg.fixed.deposit.payout.savings.required",
+                    "Select transfer to savings; cash and bank payments are performed from savings");
         if (onClosureType.isReinvest()) {
             BigDecimal reInvestAmount;
             if (onClosureType.isReinvestPrincipal()) {
@@ -295,8 +308,9 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
 
             this.savingsAccountRepository.save(reinvestedDeposit);
             autoGenerateAccountNumber(reinvestedDeposit);
-            final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, reInvestAmount, paymentDetail,
-                    false, isRegularTransaction);
+            final SavingsAccountTransaction withdrawal = org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext
+                    .internalSettlement(() -> this.handleWithdrawal(account, fmt, closedDate, reInvestAmount,
+                            closurePaymentDetail(account, paymentDetail, null, changes, "REINVESTMENT"), false, isRegularTransaction));
             savingsTransactionId = withdrawal.getId();
 
             // Both reinvestment modes end this native term. The replacement
@@ -312,6 +326,10 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
         } else if (onClosureType.isTransferToSavings()) {
             final SavingsAccount toSavingsAccount = this.depositAccountAssembler.assembleFrom(toSavingsId,
                     DepositAccountType.SAVINGS_DEPOSIT);
+            if (!account.clientId().equals(toSavingsAccount.clientId())
+                    || !account.getCurrency().getCode().equals(toSavingsAccount.getCurrency().getCode()) || !toSavingsAccount.isActive())
+                throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                        "error.msg.fixed.deposit.payout.destination", "Choose active savings for the same client and currency");
             final boolean isExceptionForBalanceCheck = false;
             final AccountTransferDTO accountTransferDTO = new AccountTransferDTO(closedDate, account.getAccountBalance(),
                     PortfolioAccountType.SAVINGS, PortfolioAccountType.SAVINGS, null, null, transferDescription, null, fmt, null, null,
@@ -323,7 +341,7 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
             account.updateOnAccountClosureStatus(onClosureType);
         } else {
             final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
-                    paymentDetail, false, isRegularTransaction);
+                    closurePaymentDetail(account, paymentDetail, null, changes, "WITHDRAWAL"), false, isRegularTransaction);
             savingsTransactionId = withdrawal.getId();
         }
 
@@ -387,8 +405,9 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
             this.savingsAccountRepository.save(reinvestedDeposit);
             autoGenerateAccountNumber(reinvestedDeposit);
 
-            final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
-                    paymentDetail, false, isRegularTransaction);
+            final SavingsAccountTransaction withdrawal = org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext
+                    .internalSettlement(() -> this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
+                            closurePaymentDetail(account, paymentDetail, command, changes, "REINVESTMENT"), false, isRegularTransaction));
             savingsTransactionId = withdrawal.getId();
 
         } else if (onClosureType.isTransferToSavings()) {
@@ -405,7 +424,7 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
             updateAlreadyPostedTransactions(existingTransactionIds, account);
         } else {
             final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
-                    paymentDetail, false, isRegularTransaction);
+                    closurePaymentDetail(account, paymentDetail, command, changes, "WITHDRAWAL"), false, isRegularTransaction);
             savingsTransactionId = withdrawal.getId();
         }
 
@@ -494,7 +513,7 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
             updateAlreadyPostedTransactions(existingTransactionIds, account);
         } else {
             final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
-                    paymentDetail, false, isRegularTransaction);
+                    closurePaymentDetail(account, paymentDetail, command, changes, "WITHDRAWAL"), false, isRegularTransaction);
             savingsTransactionId = withdrawal.getId();
         }
 
@@ -550,7 +569,7 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
             updateAlreadyPostedTransactions(existingTransactionIds, account);
         } else {
             final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
-                    paymentDetail, false, isRegularTransaction);
+                    closurePaymentDetail(account, paymentDetail, command, changes, "WITHDRAWAL"), false, isRegularTransaction);
             savingsTransactionId = withdrawal.getId();
         }
 
@@ -587,5 +606,13 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
                 break;
             }
         }
+    }
+
+    private PaymentDetail closurePaymentDetail(SavingsAccount account, PaymentDetail supplied, JsonCommand command,
+            Map<String, Object> changes, String operation) {
+        if (supplied != null) return supplied;
+        PaymentDetail inherited = account.savingsProduct().defaultPaymentDetail(operation);
+        return inherited == null || command == null ? inherited
+                : PaymentDetail.generatePaymentDetail(inherited.getPaymentType(), command, changes);
     }
 }

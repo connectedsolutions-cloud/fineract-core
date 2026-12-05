@@ -90,6 +90,11 @@ public class SavingsAccountTransactionDataValidator {
     }
 
     public void validate(final JsonCommand command) {
+        validate(command, null);
+    }
+
+    public void validate(final JsonCommand command, final Long inheritedPaymentTypeId) {
+
         final String json = command.json();
 
         if (StringUtils.isBlank(json)) {
@@ -113,9 +118,10 @@ public class SavingsAccountTransactionDataValidator {
         baseDataValidator.reset().parameter(transactionAmountParamName).value(transactionAmount).notNull().positiveAmount();
 
         final Integer paymentType = this.fromApiJsonHelper.extractIntegerWithLocaleNamed(paymentTypeIdParamName, element);
-        baseDataValidator.reset().parameter(paymentTypeIdParamName).value(paymentType).notNull();
+        baseDataValidator.reset().parameter(paymentTypeIdParamName)
+                .value(paymentType == null ? (Object) inheritedPaymentTypeId : paymentType).notNull();
 
-        validatePaymentTypeDetails(baseDataValidator, element);
+        validatePaymentTypeDetails(baseDataValidator, element, inheritedPaymentTypeId);
 
         throwExceptionIfValidationWarningsExist(dataValidationErrors);
     }
@@ -243,16 +249,29 @@ public class SavingsAccountTransactionDataValidator {
                     .failWithCodeNoParameterAddedToErrorCode("account.is.in.blocked.state");
         }
 
-        validatePaymentTypeDetails(baseDataValidator, element);
+        Long inheritedPaymentTypeId = null;
+        if (command.longValueOfParameterNamed(paymentTypeIdParamName) == null
+                && command.booleanPrimitiveValueOfParameterNamed(withdrawBalanceParamName)) {
+            var detail = account.savingsProduct().defaultPaymentDetail("WITHDRAWAL");
+            inheritedPaymentTypeId = detail == null ? null : detail.getPaymentType().getId();
+        }
+        validatePaymentTypeDetails(baseDataValidator, element, inheritedPaymentTypeId);
 
         throwExceptionIfValidationWarningsExist(dataValidationErrors);
     }
 
     private void validatePaymentTypeDetails(final DataValidatorBuilder baseDataValidator, JsonElement element) {
+        validatePaymentTypeDetails(baseDataValidator, element, null);
+    }
+
+    private void validatePaymentTypeDetails(final DataValidatorBuilder baseDataValidator, JsonElement element,
+            Long inheritedPaymentTypeId) {
+
         // Validate all string payment detail fields for max length
         boolean checkPaymentTypeDetails = false;
         final Integer paymentTypeId = this.fromApiJsonHelper.extractIntegerWithLocaleNamed(paymentTypeIdParamName, element);
-        baseDataValidator.reset().parameter(paymentTypeIdParamName).value(paymentTypeId).ignoreIfNull().integerGreaterThanZero();
+        baseDataValidator.reset().parameter(paymentTypeIdParamName)
+                .value(paymentTypeId == null ? (Object) inheritedPaymentTypeId : paymentTypeId).ignoreIfNull().integerGreaterThanZero();
         final Set<String> paymentDetailParameters = new HashSet<>(Arrays.asList(transactionAccountNumberParamName, checkNumberParamName,
                 routingCodeParamName, receiptNumberParamName, bankNumberParamName));
         for (final String paymentDetailParameterName : paymentDetailParameters) {
@@ -264,7 +283,8 @@ public class SavingsAccountTransactionDataValidator {
             }
         }
         if (checkPaymentTypeDetails) {
-            baseDataValidator.reset().parameter(paymentTypeIdParamName).value(paymentTypeId).notBlank().integerGreaterThanZero();
+            baseDataValidator.reset().parameter(paymentTypeIdParamName)
+                    .value(paymentTypeId == null ? (Object) inheritedPaymentTypeId : paymentTypeId).notBlank().integerGreaterThanZero();
         }
 
     }

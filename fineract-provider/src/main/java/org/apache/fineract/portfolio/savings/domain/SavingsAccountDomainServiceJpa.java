@@ -51,6 +51,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SavingsAccountDomainServiceJpa implements SavingsAccountDomainService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private SavingsAccountAssembler payoutSavingsAssembler;
+
     private final PlatformSecurityContext context;
     private final SavingsAccountRepositoryWrapper savingsAccountRepository;
     private final SavingsAccountTransactionRepository savingsAccountTransactionRepository;
@@ -83,6 +87,12 @@ public class SavingsAccountDomainServiceJpa implements SavingsAccountDomainServi
     public SavingsAccountTransaction handleWithdrawal(final SavingsAccount account, final DateTimeFormatter fmt,
             final LocalDate transactionDate, final BigDecimal transactionAmount, final PaymentDetail paymentDetail,
             final SavingsTransactionBooleanValues transactionBooleanValues, final boolean backdatedTxnsAllowedTill) {
+        if (account.depositAccountType().getValue() == 200 && !transactionBooleanValues.isAccountTransfer()
+                && !org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext.isInternalSettlement()
+                && !org.apache.fineract.portfolio.paymentdetail.service.PaymentDefaultsContext.isSuppressed())
+            throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                    "error.msg.fixed.deposit.payout.savings.required",
+                    "Fixed-deposit proceeds must be credited to savings before cash or bank delivery");
         context.authenticatedUser();
         account.validateForAccountBlock();
         account.validateForDebitBlock();
@@ -106,7 +116,10 @@ public class SavingsAccountDomainServiceJpa implements SavingsAccountDomainServi
 
         Integer accountType = null;
         final SavingsAccountTransactionDTO transactionDTO = new SavingsAccountTransactionDTO(fmt, transactionDate, transactionAmount,
-                paymentDetail, null, accountType);
+                transactionBooleanValues.isAccountTransfer() && paymentDetail == null
+                        ? account.savingsProduct().defaultPaymentDetail("INTERNAL_TRANSFER")
+                        : paymentDetail,
+                null, accountType);
         UUID refNo = UUID.randomUUID();
         final SavingsAccountTransaction withdrawal = account.withdraw(transactionDTO, transactionBooleanValues.isApplyWithdrawFee(),
                 backdatedTxnsAllowedTill, relaxingDaysConfigForPivotDate, refNo.toString());
@@ -262,7 +275,9 @@ public class SavingsAccountDomainServiceJpa implements SavingsAccountDomainServi
 
         Integer accountType = null;
         final SavingsAccountTransactionDTO transactionDTO = new SavingsAccountTransactionDTO(fmt, transactionDate, transactionAmount,
-                paymentDetail, null, accountType);
+                isAccountTransfer && paymentDetail == null ? account.savingsProduct().defaultPaymentDetail("INTERNAL_TRANSFER")
+                        : paymentDetail,
+                null, accountType);
         UUID refNo = UUID.randomUUID();
         final SavingsAccountTransaction deposit = account.deposit(transactionDTO, savingsAccountTransactionType, backdatedTxnsAllowedTill,
                 relaxingDaysConfigForPivotDate, refNo.toString());
@@ -304,13 +319,15 @@ public class SavingsAccountDomainServiceJpa implements SavingsAccountDomainServi
     @Override
     public SavingsAccountTransaction handleDividendPayout(final SavingsAccount account, final LocalDate transactionDate,
             final BigDecimal transactionAmount, final boolean backdatedTxnsAllowedTill) {
+        payoutSavingsAssembler.setHelpers(account);
         final DateTimeFormatter fmt = null;
-        final PaymentDetail paymentDetail = null;
+        final PaymentDetail paymentDetail = account.savingsProduct().defaultPaymentDetail("INTERNAL_TRANSFER");
         final boolean isAccountTransfer = false;
         final boolean isRegularTransaction = true;
         final SavingsAccountTransactionType savingsAccountTransactionType = SavingsAccountTransactionType.DIVIDEND_PAYOUT;
-        return handleDeposit(account, fmt, transactionDate, transactionAmount, paymentDetail, isAccountTransfer, isRegularTransaction,
-                savingsAccountTransactionType, backdatedTxnsAllowedTill);
+        return org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext
+                .internalSettlement(() -> handleDeposit(account, fmt, transactionDate, transactionAmount, paymentDetail, isAccountTransfer,
+                        isRegularTransaction, savingsAccountTransactionType, backdatedTxnsAllowedTill));
     }
 
     private void updateExistingTransactionsDetails(SavingsAccount account, Set<Long> existingTransactionIds,
