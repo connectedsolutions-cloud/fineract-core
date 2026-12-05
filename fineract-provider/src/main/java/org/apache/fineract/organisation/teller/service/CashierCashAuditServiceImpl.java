@@ -152,9 +152,10 @@ public class CashierCashAuditServiceImpl implements CashierCashAuditService {
     static String classifyCustody(String operation, String instrument, boolean reversed) {
         if (reversed) return "REVERSED";
         if ("CHEQUE".equals(instrument)) return "NON_CASH";
+        if (operation == null) return "UNVERIFIED";
         return switch (operation) {
-            case "DISBURSEMENT" -> "CASH_OUT";
-            case "REPAYMENT", "RECOVERY_REPAYMENT" -> "CASH_IN";
+            case "DISBURSEMENT", "REFUND", "REFUND_FOR_ACTIVE_LOAN", "CREDIT_BALANCE_REFUND" -> "CASH_OUT";
+            case "REPAYMENT", "RECOVERY_REPAYMENT", "PAYOUT_REFUND", "MERCHANT_ISSUED_REFUND" -> "CASH_IN";
             default -> "UNVERIFIED";
         };
     }

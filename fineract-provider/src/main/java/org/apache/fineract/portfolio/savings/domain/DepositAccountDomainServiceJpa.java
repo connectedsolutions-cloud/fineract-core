@@ -219,6 +219,10 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
         account.setClosedOnDate(closedDate);
         final Integer onAccountClosureId = command.integerValueOfParameterNamed(onAccountClosureIdParamName);
         final DepositAccountOnClosureType onClosureType = DepositAccountOnClosureType.fromInt(onAccountClosureId);
+        if (onClosureType.isWithdarwDeposit())
+            throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                    "error.msg.fixed.deposit.payout.savings.required",
+                    "Select transfer to savings; cash and bank payments are performed from savings");
         if (onClosureType.isReinvest()) {
             FixedDepositAccount reinvestedDeposit = account.reInvest(account.getAccountBalance());
             this.depositAccountAssembler.assignSavingAccountHelpers(reinvestedDeposit);
@@ -235,6 +239,10 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
             final String transferDescription = command.stringValueOfParameterNamed(transferDescriptionParamName);
             final SavingsAccount toSavingsAccount = this.depositAccountAssembler.assembleFrom(toSavingsId,
                     DepositAccountType.SAVINGS_DEPOSIT);
+            if (!account.clientId().equals(toSavingsAccount.clientId())
+                    || !account.getCurrency().getCode().equals(toSavingsAccount.getCurrency().getCode()) || !toSavingsAccount.isActive())
+                throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                        "error.msg.fixed.deposit.payout.destination", "Choose active savings for the same client and currency");
             final boolean isExceptionForBalanceCheck = false;
             final AccountTransferDTO accountTransferDTO = new AccountTransferDTO(closedDate, account.getAccountBalance(),
                     PortfolioAccountType.SAVINGS, PortfolioAccountType.SAVINGS, null, null, transferDescription, locale, fmt, null, null,
@@ -282,6 +290,10 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
         }
         account.setClosedOnDate(closedDate);
         final DepositAccountOnClosureType onClosureType = DepositAccountOnClosureType.fromInt(onAccountClosureId);
+        if (onClosureType.isWithdarwDeposit())
+            throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                    "error.msg.fixed.deposit.payout.savings.required",
+                    "Select transfer to savings; cash and bank payments are performed from savings");
         if (onClosureType.isReinvest()) {
             BigDecimal reInvestAmount;
             if (onClosureType.isReinvestPrincipal()) {
@@ -314,6 +326,10 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
         } else if (onClosureType.isTransferToSavings()) {
             final SavingsAccount toSavingsAccount = this.depositAccountAssembler.assembleFrom(toSavingsId,
                     DepositAccountType.SAVINGS_DEPOSIT);
+            if (!account.clientId().equals(toSavingsAccount.clientId())
+                    || !account.getCurrency().getCode().equals(toSavingsAccount.getCurrency().getCode()) || !toSavingsAccount.isActive())
+                throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                        "error.msg.fixed.deposit.payout.destination", "Choose active savings for the same client and currency");
             final boolean isExceptionForBalanceCheck = false;
             final AccountTransferDTO accountTransferDTO = new AccountTransferDTO(closedDate, account.getAccountBalance(),
                     PortfolioAccountType.SAVINGS, PortfolioAccountType.SAVINGS, null, null, transferDescription, null, fmt, null, null,

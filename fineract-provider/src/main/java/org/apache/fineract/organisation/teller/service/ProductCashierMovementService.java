@@ -87,7 +87,7 @@ public class ProductCashierMovementService {
             if (type == 200) for (var charge : account.charges())
                 if (charge.isSavingsActivation()) activation = activation.add(charge.getAmount(account.getCurrency()).getAmount());
             internal = account.getReinvestmentSourceAccountId() != null
-                    || (type != 100 && associations.retriveSavingsLinkedAssociation(accountId) != null);
+                    || (type == 300 && associations.retriveSavingsLinkedAssociation(accountId) != null);
             activationOperation = account.getReinvestmentSourceAccountId() != null ? "REINVESTMENT"
                     : internal ? "INTERNAL_TRANSFER" : "DEPOSIT";
         } else {

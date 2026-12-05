@@ -26,6 +26,16 @@ async function flow(name, url) {
     waitUntil: "networkidle2",
     timeout: 60000,
   });
+  if(name === "fixed_cash_bank") {
+    await page.waitForSelector('input[formcontrolname="closedOnDate"]');
+    await page.$eval('mat-datepicker-toggle button',e=>e.click());
+    await page.waitForSelector('.mat-calendar-body-today');
+    await page.$eval('.mat-calendar-body-today',e=>e.closest('button').click());
+    await page.waitForSelector('mat-select[formcontrolname="toSavingsAccountId"]');
+    if(await page.$("mifosx-payment-method-field") || await page.$("mifosx-loan-cashier-notice"))throw Error("FD payout must credit savings without external cashier/bank controls");
+    await page.screenshot({path:process.env.CASHIER_VALIDATION_DIR+"/fd-savings-bridge.png"});
+    report.checks["ui.fixed_cash_bank"]={result:"passed",route:url,mandatorySavingsBridge:true,externalDeliveryOwnedBySavings:true};return;
+  }
   await page.waitForSelector("mifosx-payment-method-field mat-select");
   const select =
     'mifosx-payment-method-field mat-select[formcontrolname="paymentTypeId"]';
@@ -215,10 +225,9 @@ async function flow(name, url) {
       () =>
         document
           .querySelector("mifosx-payment-method-field mat-select")
-          ?.getAttribute("aria-disabled") === "true",
+          ?.getAttribute("aria-disabled") === "false",
     );
-    if (await page.$("mifosx-loan-cashier-notice"))
-      throw Error("Linked activation requests external custody");
+    await page.waitForSelector("mifosx-loan-cashier-notice mat-select");
     await (
       await page.$("mifosx-payment-method-field")
     ).screenshot({
@@ -231,7 +240,7 @@ async function flow(name, url) {
       result: "passed",
       externalSavingsAndFdSelectable: true,
       zeroRdNoCustody: true,
-      linkedFundingLocked: true,
+      linkedPayoutAccountDoesNotFundPurchase: true,
     };
     report.result =
       Object.values(report.checks).every((x) => x.result === "passed") &&

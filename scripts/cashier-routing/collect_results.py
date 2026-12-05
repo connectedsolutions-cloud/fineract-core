@@ -33,13 +33,22 @@ with connect('fineract_tenants') as d:
 assert {r['identifier'] for r in tenants} == {'default', 'sandbox'}, tenants
 out = []
 fixture = json.loads((output / 'native.json').read_text())
+assert fixture['result'] == 'passed' and fixture['temporaryUsersDisabled'], 'Native acceptance or fixture cleanup failed'
 for tenant in tenants:
     with connect(tenant['schema_name']) as d:
 
         def n(sql, args=()):
             return next(iter(d.execute(sql, args).fetchone().values()))
-        migrations = {r['id']: r['n'] for r in d.execute("SELECT id,count(*) n FROM databasechangelog WHERE id IN ('0459-product-cashier-movement','0460-savings-funding-source-snapshot') GROUP BY id")}
-        assert len(migrations) == 2 and set(migrations.values()) == {1}
+        migrations = {r['id']: r['n'] for r in d.execute("SELECT id,count(*) n FROM databasechangelog WHERE id IN ('0459-product-cashier-movement','0460-savings-funding-source-snapshot','0461-loan-refund-funding-source','0462-loan-refund-projection-catalog','0463-align-native-loan-refund-enums','0464-share-redemption-savings-bridge') GROUP BY id")}
+        assert len(migrations) == 6 and set(migrations.values()) == {1}
+        assert n("SELECT count(*) FROM pg_constraint WHERE contype='f' AND conrelid='m_loan_transaction'::regclass AND pg_get_constraintdef(oid) ~ '(funding_bank_account_id|funding_source_gl_account_id)'") == 2
+        assert n("SELECT count(*) FROM r_enum_value WHERE enum_name='loan_transaction_type_enum' AND (enum_id,enum_value) IN ((20,'CREDIT_BALANCE_REFUND'),(21,'MERCHANT_ISSUED_REFUND'),(22,'PAYOUT_REFUND'))") == 3
+        assert n("SELECT count(*) FROM r_enum_value WHERE enum_name='loan_transaction_type_enum' AND (enum_id,enum_value) IN ((23,'MERCHANT_ISSUED_REFUND'),(24,'PAYOUT_REFUND'))") == 0
+        assert n("SELECT count(*) FROM pg_constraint WHERE contype='f' AND conrelid='m_share_account_transactions'::regclass AND pg_get_constraintdef(oid) ~ '(redemption_savings_transaction_id|redemption_clearing_gl_account_id|redemption_confirmed_by_user_id)'") == 3
+        assert n('SELECT count(*) FROM m_share_account_transactions sh JOIN m_savings_account_transaction tx ON tx.id=sh.redemption_savings_transaction_id WHERE NOT tx.internal_settlement OR NOT tx.cashier_routing_evaluated OR tx.cashier_id IS NOT NULL OR tx.funding_bank_account_id IS NOT NULL OR tx.amount<>sh.amount') == 0
+        assert n("SELECT count(*) FROM m_share_account_transactions sh WHERE sh.redemption_savings_transaction_id IS NOT NULL AND sh.redemption_clearing_gl_account_id IS NOT NULL AND (SELECT COALESCE(sum(je.amount),0) FROM acc_gl_journal_entry je WHERE je.type_enum=1 AND (je.share_transaction_id=sh.id OR je.savings_transaction_id=sh.redemption_savings_transaction_id))<>2*sh.amount+COALESCE(sh.charge_amount,0)") == 0
+
+        assert n('SELECT count(*) FROM m_loan_cashier_movement m JOIN m_loan_transaction tx ON tx.id=m.transaction_id WHERE NOT tx.cashier_routing_evaluated OR tx.cashier_id IS DISTINCT FROM m.cashier_id OR tx.funding_bank_account_id IS NOT NULL OR tx.internal_settlement') == 0
         assert n("SELECT count(*) FROM pg_constraint WHERE contype='f' AND conrelid='m_savings_account_transaction'::regclass AND pg_get_constraintdef(oid) ~ '(funding_bank_account_id|funding_source_gl_account_id|cashier_original_transaction_id)'") == 3
         assert n('SELECT count(*) FROM m_savings_cashier_movement m JOIN m_savings_account_transaction tx ON tx.id=m.transaction_id WHERE NOT tx.cashier_routing_evaluated OR tx.cashier_id IS DISTINCT FROM m.cashier_id OR tx.funding_bank_account_id IS NOT NULL OR tx.internal_settlement') == 0
         assert n('SELECT count(*) FROM m_savings_account_transaction tx WHERE tx.funding_bank_account_id IS NOT NULL AND (NOT tx.cashier_routing_evaluated OR tx.cashier_id IS NOT NULL OR tx.internal_settlement OR tx.funding_source_gl_account_id IS NULL)') == 0
@@ -57,11 +66,25 @@ for tenant in tenants:
         out.append({**tenant, 'migrations': migrations, 'sourceIntegrity': 'passed', 'bankBalances':balances})
 result = output / 'results.json'
 data = json.loads(result.read_text())
-data['checks'].update({'db.registered_tenants': {'result': 'passed', 'tenants': out}, 'db.source_fk_consistency': {'result': 'passed', 'validatedForeignKeys': 3, 'duplicateCustody': 0, 'internalBankLinks': 0}})
+data['checks'].update({'db.registered_tenants': {'result': 'passed', 'tenants': out}, 'db.source_fk_consistency': {'result': 'passed', 'validatedForeignKeys': 8, 'duplicateCustody': 0, 'internalBankLinks': 0}})
 ui = json.loads((output / 'ui.json').read_text())
 assert ui['result'] == 'passed' and (not ui['errors']) and (ui['tag'] == data['tag']), 'Rendered and native evidence must use the same synthetic cohort'
 data['checks'].update({k: v for (k, v) in ui['checks'].items() if k in {c for r in contract.contract() for c in r['checks']}})
+if all(data['checks'].get(name,{}).get('result')=='passed' for name in ['live.share_redemption_cash','live.share_redemption_noncash','live.share_redemption_undo','live.share_redemption_delegation']): data['checks']['review.share_settlement_owner']={'result':'passed','authority':'User decision December 5: share/FD payouts credit savings; funding stays direct; recurring unchanged','mechanism':'Native internal share credit and ordinary savings delivery owners verified in this cohort'}
+loan_ui_path = output / 'loan-ui.json'
+if loan_ui_path.is_file():
+    loan_ui = json.loads(loan_ui_path.read_text())
+    assert loan_ui['result'] == 'passed' and not loan_ui['errors'] and loan_ui['tag'] == data['tag']
+    data['checks'].update(loan_ui['checks'])
+jest_path = output / 'frontend-jest.json'
+if jest_path.is_file():
+    jest = json.loads(jest_path.read_text())
+    assert jest['success']
+    tests = [t for suite in jest['testResults'] for t in suite['assertionResults'] if t['status'] == 'passed' and 'preserves delegated selection, native recovery command and refreshes after success' in t['fullName']]
+    assert len(tests) == 1
+    data['checks']['ui.recovery_refresh'] = {'result':'passed','test':tests[0]['fullName'],'evidence':str(jest_path),'scope':'Component submission test; no extra financial posting'}
 mapping = {'unit.generated_methods': ('portfolio.savings.domain.PaymentDefaultsTest', 'generatedInterestAndFeesResolveNoncashDetails'), 'unit.accounting_fee_owner': ('organisation.teller.service.ProductCashierMovementServiceTest', 'accountingFeeCannotCollectAgainEvenWithCashDetails'), 'unit.legacy_correction_guard': ('organisation.teller.service.ProductCashierMovementServiceTest', 'ambiguousLegacyCustodyCannotSilentlyMoveToTheCorrectingUser'), 'unit.source_exact_snapshot': ('organisation.teller.service.ProductCashierMovementServiceTest', 'sourceExactImportDoesNotInventOrEvaluateCustody'), 'unit.source_exact_bank': ('portfolio.treasury.service.TreasuryProductRoutingTest', 'sourceExactImportDoesNotInventBankCustody')}
+mapping['unit.loan_refund_projection'] = ('organisation.teller.service.LoanSettlementMovementServiceTest','refundProjectionKeepsDirectionsAndChequeSeparation')
 (output / 'junit').mkdir(exist_ok=True)
 for (name, (klass, test)) in mapping.items():
     path = root / 'fineract-provider/build/test-results/test' / ('TEST-org.apache.fineract.' + klass + '.xml')

@@ -83,6 +83,23 @@ public class AccountingProcessorHelper {
     @org.springframework.context.annotation.Lazy
     private org.apache.fineract.portfolio.savings.domain.SavingsAccountTransactionRepository fundingTransactions;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private org.apache.fineract.portfolio.loanaccount.domain.LoanTransactionRepository refundTransactions;
+
+    private GLAccount loanTransactionAccount(Long loanId, Long product, int kind, Long method, String transactionId) {
+        if (kind == CashAccountsForLoan.FUND_SOURCE.getValue() && refundTransactions != null && transactionId != null) {
+            String id = transactionId.startsWith(LOAN_TRANSACTION_IDENTIFIER)
+                    ? transactionId.substring(LOAN_TRANSACTION_IDENTIFIER.length())
+                    : transactionId;
+            if (id.matches("[0-9]+")) {
+                var tx = refundTransactions.findById(Long.valueOf(id)).orElse(null);
+                if (tx != null && tx.getFundingSourceGlAccountId() != null) return getGLAccountById(tx.getFundingSourceGlAccountId());
+            }
+        }
+        return getLinkedGLAccountForLoan(loanId, product, kind, method);
+    }
+
     private GLAccount savingsTransactionAccount(Long product, int kind, Long method, String transactionId) {
         if (kind == CashAccountsForSavings.SAVINGS_REFERENCE.getValue() && fundingTransactions != null && transactionId != null) {
             String id = transactionId.startsWith(SAVINGS_TRANSACTION_IDENTIFIER)
@@ -94,6 +111,24 @@ public class AccountingProcessorHelper {
             }
         }
         return getLinkedGLAccountForSavingsProduct(product, kind, method);
+    }
+
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager shareSettlementEntityManager;
+
+    private GLAccount shareTransactionAccount(Long product, int kind, Long method, String transactionId) {
+        if (kind == CashAccountsForShares.SHARES_REFERENCE.getValue() && transactionId != null) {
+            String id = transactionId.startsWith(SHARE_TRANSACTION_IDENTIFIER)
+                    ? transactionId.substring(SHARE_TRANSACTION_IDENTIFIER.length())
+                    : transactionId;
+            if (id.matches("[0-9]+")) {
+                var transaction = shareSettlementEntityManager
+                        .find(org.apache.fineract.portfolio.shareaccounts.domain.ShareAccountTransaction.class, Long.valueOf(id));
+                if (transaction != null && transaction.getRedemptionClearingGlAccountId() != null)
+                    return getGLAccountById(transaction.getRedemptionClearingGlAccountId());
+            }
+        }
+        return getLinkedGLAccountForShareProduct(product, kind, method);
     }
 
     public static final String LOAN_TRANSACTION_IDENTIFIER = "L";
@@ -625,15 +660,15 @@ public class AccountingProcessorHelper {
             LocalDate transactionDate, String dimensions) {
         splitAccountsHolder.forEach(journalItemHolder -> {
             if (MathUtil.isGreaterThanZero(journalItemHolder.getAmount())) {
-                final GLAccount account = getLinkedGLAccountForLoan(loanId, loanProductId, journalItemHolder.getAccountType(),
-                        paymentTypeId);
+                final GLAccount account = loanTransactionAccount(loanId, loanProductId, journalItemHolder.getAccountType(), paymentTypeId,
+                        transactionId);
                 createDebitJournalEntryForLoan(office, currencyCode, account, loanId, transactionId, transactionDate,
                         journalItemHolder.getAmount(), dimensions);
             }
         });
         if (MathUtil.isGreaterThanZero(totalAccountHolder.getAmount())) {
-            final GLAccount totalAccount = getLinkedGLAccountForLoan(loanId, loanProductId, totalAccountHolder.getAccountType(),
-                    paymentTypeId);
+            final GLAccount totalAccount = loanTransactionAccount(loanId, loanProductId, totalAccountHolder.getAccountType(), paymentTypeId,
+                    transactionId);
             createCreditJournalEntryForLoan(office, currencyCode, totalAccount, loanId, transactionId, transactionDate,
                     totalAccountHolder.getAmount(), dimensions);
         }
@@ -676,8 +711,8 @@ public class AccountingProcessorHelper {
     private void createJournalEntriesForLoan(final Office office, final String currencyCode, final int accountTypeToDebitId,
             final int accountTypeToCreditId, final Long loanProductId, final Long paymentTypeId, final Long loanId,
             final String transactionId, final LocalDate transactionDate, final BigDecimal amount, final String dimensions) {
-        final GLAccount debitAccount = getLinkedGLAccountForLoan(loanId, loanProductId, accountTypeToDebitId, paymentTypeId);
-        final GLAccount creditAccount = getLinkedGLAccountForLoan(loanId, loanProductId, accountTypeToCreditId, paymentTypeId);
+        final GLAccount debitAccount = loanTransactionAccount(loanId, loanProductId, accountTypeToDebitId, paymentTypeId, transactionId);
+        final GLAccount creditAccount = loanTransactionAccount(loanId, loanProductId, accountTypeToCreditId, paymentTypeId, transactionId);
         createDebitJournalEntryForLoan(office, currencyCode, debitAccount, loanId, transactionId, transactionDate, amount, dimensions);
         createCreditJournalEntryForLoan(office, currencyCode, creditAccount, loanId, transactionId, transactionDate, amount, dimensions);
     }
@@ -685,7 +720,7 @@ public class AccountingProcessorHelper {
     private void createJournalEntriesForLoan(final Office office, final String currencyCode, final int accountTypeToDebitId,
             final GLAccount creditAccount, final Long loanProductId, final Long paymentTypeId, final Long loanId,
             final String transactionId, final LocalDate transactionDate, final BigDecimal amount, final String dimensions) {
-        final GLAccount debitAccount = getLinkedGLAccountForLoan(loanId, loanProductId, accountTypeToDebitId, paymentTypeId);
+        final GLAccount debitAccount = loanTransactionAccount(loanId, loanProductId, accountTypeToDebitId, paymentTypeId, transactionId);
         createDebitJournalEntryForLoan(office, currencyCode, debitAccount, loanId, transactionId, transactionDate, amount, dimensions);
         createCreditJournalEntryForLoan(office, currencyCode, creditAccount, loanId, transactionId, transactionDate, amount, dimensions);
     }
@@ -855,7 +890,7 @@ public class AccountingProcessorHelper {
     public void createDebitJournalEntryForLoan(final Office office, final String currencyCode, final int accountMappingTypeId,
             final Long loanProductId, final Long paymentTypeId, final Long loanId, final String transactionId,
             final LocalDate transactionDate, final BigDecimal amount, final String dimensions) {
-        final GLAccount account = getLinkedGLAccountForLoan(loanId, loanProductId, accountMappingTypeId, paymentTypeId);
+        final GLAccount account = loanTransactionAccount(loanId, loanProductId, accountMappingTypeId, paymentTypeId, transactionId);
         createDebitJournalEntryForLoan(office, currencyCode, account, loanId, transactionId, transactionDate, amount, dimensions);
     }
 
@@ -996,7 +1031,7 @@ public class AccountingProcessorHelper {
     public void createCreditJournalEntryForLoan(final Office office, final String currencyCode, final int accountMappingTypeId,
             final Long loanProductId, final Long paymentTypeId, final Long loanId, final String transactionId,
             final LocalDate transactionDate, final BigDecimal amount, final String dimensions) {
-        final GLAccount account = getLinkedGLAccountForLoan(loanId, loanProductId, accountMappingTypeId, paymentTypeId);
+        final GLAccount account = loanTransactionAccount(loanId, loanProductId, accountMappingTypeId, paymentTypeId, transactionId);
         createCreditJournalEntryForLoan(office, currencyCode, loanId, transactionId, transactionDate, amount, account, dimensions);
     }
 
@@ -1154,14 +1189,14 @@ public class AccountingProcessorHelper {
     public void createDebitJournalEntryForShares(final Office office, final String currencyCode, final int accountTypeToDebitId,
             final Long shareProductId, final Long paymentTypeId, final Long shareAccountId, final String transactionId,
             final LocalDate transactionDate, final BigDecimal amount) {
-        final GLAccount debitAccount = getLinkedGLAccountForShareProduct(shareProductId, accountTypeToDebitId, paymentTypeId);
+        final GLAccount debitAccount = shareTransactionAccount(shareProductId, accountTypeToDebitId, paymentTypeId, transactionId);
         createDebitJournalEntryForShares(office, currencyCode, debitAccount, shareAccountId, transactionId, transactionDate, amount);
     }
 
     public void createCreditJournalEntryForShares(final Office office, final String currencyCode, final int accountTypeToCreditId,
             final Long shareProductId, final Long paymentTypeId, final Long shareAccountId, final String transactionId,
             final LocalDate transactionDate, final BigDecimal amount) {
-        final GLAccount creditAccount = getLinkedGLAccountForShareProduct(shareProductId, accountTypeToCreditId, paymentTypeId);
+        final GLAccount creditAccount = shareTransactionAccount(shareProductId, accountTypeToCreditId, paymentTypeId, transactionId);
         createCreditJournalEntryForShares(office, currencyCode, creditAccount, shareAccountId, transactionId, transactionDate, amount);
     }
 

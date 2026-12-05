@@ -41,6 +41,19 @@ public class TreasuryProductLinkService {
         return bank;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.apache.fineract.portfolio.loanaccount.domain.LoanTransactionRepository loanTransactions;
+
+    public TreasuryBankAccount resolveLoanBank(Long productId, Long methodId) {
+        var gl = accountingProcessorHelper.getLinkedGLAccountForLoanProduct(productId, CashAccountsForLoan.FUND_SOURCE.getValue(),
+                methodId);
+        var bank = bankAccountRepository.findByGlAccountId(gl.getId()).orElse(null);
+        if (bank != null && !bank.isActive())
+            throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                    "error.msg.treasury.bank.inactive", "The mapped treasury bank is inactive");
+        return bank;
+    }
+
     @Transactional
     public void recordSavings(SavingsDTO savings) {
         if (org.apache.fineract.portfolio.paymentdetail.service.PaymentDefaultsContext.isSuppressed()) return;
@@ -100,7 +113,11 @@ public class TreasuryProductLinkService {
         }
         for (LoanTransactionDTO transaction : loan.getNewLoanTransactions()) {
             if (transaction.isAccountTransfer() || transaction.getTransactionId() == null || transaction.getTransactionType() == null
-                    || !transaction.getTransactionType().isRepayment()) {
+                    || !(transaction.getTransactionType().isRepayment() || transaction.getTransactionType().isRefund()
+                            || transaction.getTransactionType().isRefundForActiveLoans()
+                            || transaction.getTransactionType().isCreditBalanceRefund() || transaction.getTransactionType().isPayoutRefund()
+                            || transaction.getTransactionType().isMerchantIssuedRefund()
+                            || transaction.getTransactionType().isRecoveryRepayment())) {
                 continue;
             }
             Long entityId = Long.valueOf(transaction.getTransactionId());
@@ -109,16 +126,32 @@ public class TreasuryProductLinkService {
                 treasuryMovementService.reverseNative(TreasuryMovementService.LINK_LOAN, entityId);
                 continue;
             }
-            GLAccount fundSource = accountingProcessorHelper.getLinkedGLAccountForLoanProduct(loan.getLoanProductId(),
-                    CashAccountsForLoan.FUND_SOURCE.getValue(), transaction.getPaymentTypeId());
-            TreasuryBankAccount bank = bankFor(fundSource);
+            boolean refund = transaction.getTransactionType().isRefund() || transaction.getTransactionType().isRefundForActiveLoans()
+                    || transaction.getTransactionType().isCreditBalanceRefund() || transaction.getTransactionType().isPayoutRefund()
+                    || transaction.getTransactionType().isMerchantIssuedRefund();
+            boolean payout = transaction.getTransactionType().isRefund() || transaction.getTransactionType().isRefundForActiveLoans()
+                    || transaction.getTransactionType().isCreditBalanceRefund();
+            var nativeTx = loanTransactions == null ? null : loanTransactions.findById(entityId).orElse(null);
+            if (nativeTx != null && nativeTx.isInternalSettlement()) continue;
+            TreasuryBankAccount bank;
+            if ((refund || transaction.getTransactionType().isRecoveryRepayment()) && nativeTx != null
+                    && nativeTx.isCashierRoutingEvaluated())
+                bank = nativeTx.getFundingBankAccountId() == null ? null
+                        : bankAccountRepository.findById(nativeTx.getFundingBankAccountId()).orElse(null);
+            else {
+                GLAccount fundSource = accountingProcessorHelper.getLinkedGLAccountForLoanProduct(loan.getLoanProductId(),
+                        CashAccountsForLoan.FUND_SOURCE.getValue(), transaction.getPaymentTypeId());
+                bank = bankFor(fundSource);
+            }
             if (bank == null) {
                 continue;
             }
             BigDecimal amount = transaction.getAmount();
-            treasuryMovementService.recordNative(TreasuryMovementService.TYPE_LOAN_REPAYMENT, TreasuryMovementService.DIRECTION_DEBIT,
-                    bank.getId(), transaction.getOfficeId(), amount, loan.getCurrencyCode(), transaction.getTransactionDate(),
-                    journalTransactionId, TreasuryMovementService.LINK_LOAN, entityId, "Loan repayment " + loan.getLoanId());
+            treasuryMovementService.recordNative(
+                    refund ? (payout ? "loan_customer_refund" : "loan_returned_funds") : TreasuryMovementService.TYPE_LOAN_REPAYMENT,
+                    payout ? TreasuryMovementService.DIRECTION_CREDIT : TreasuryMovementService.DIRECTION_DEBIT, bank.getId(),
+                    transaction.getOfficeId(), amount, loan.getCurrencyCode(), transaction.getTransactionDate(), journalTransactionId,
+                    TreasuryMovementService.LINK_LOAN, entityId, "Loan repayment " + loan.getLoanId());
         }
     }
 

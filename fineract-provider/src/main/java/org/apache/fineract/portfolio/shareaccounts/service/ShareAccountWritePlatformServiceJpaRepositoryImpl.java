@@ -64,6 +64,10 @@ import org.springframework.orm.jpa.JpaSystemException;
 @RequiredArgsConstructor
 public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareAccountWritePlatformService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private ShareRedemptionSettlementService redemptionSettlement;
+
     private final ShareAccountDataSerializer accountDataSerializer;
 
     private final ShareAccountRepositoryWrapper shareAccountRepository;
@@ -143,7 +147,8 @@ public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareA
             final ShareAccountTransactionEnumData typeEnum = new ShareAccountTransactionEnumData(type.longValue(), null, null);
             transactionDto.put("status", statusEnum);
             transactionDto.put("type", typeEnum);
-            if (transaction.isPurchaseRejectedTransaction() || transaction.isRedeemTransaction()) {
+            if (transaction.isPurchaseRejectedTransaction()
+                    || (transaction.isRedeemTransaction() && transaction.getRedemptionConfirmedByUserId() == null)) {
                 BigDecimal amount = transaction.amount();
                 if (transaction.chargeAmount() != null) {
                     amount = amount.add(transaction.chargeAmount());
@@ -192,6 +197,7 @@ public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareA
             // since we are reverting all journal entries we need to add journal
             // entries for application request
             if (changes.containsKey("reversalIds")) {
+                redemptionSettlement.assertShareCorrectionAllowed(accountId);
                 ArrayList<Long> reversalIds = (ArrayList<Long>) changes.get("reversalIds");
                 this.journalEntryWritePlatformService.revertShareAccountJournalEntries(reversalIds, transactionDate);
                 changes.remove("reversalIds");
@@ -283,6 +289,7 @@ public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareA
 
     @Override
     public CommandProcessingResult rejectShareAccount(Long accountId, JsonCommand jsonCommand) {
+        redemptionSettlement.assertShareCorrectionAllowed(accountId);
         try {
             ShareAccount account = this.shareAccountRepository.findOneWithNotFoundDetection(accountId);
             Map<String, Object> changes = this.accountDataSerializer.validateAndReject(jsonCommand, account);
@@ -302,7 +309,8 @@ public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareA
                     journalEntryTransactions.add(transaction.getId());
                 }
             }
-            this.journalEntryWritePlatformService.revertShareAccountJournalEntries(journalEntryTransactions, DateUtils.getBusinessLocalDate());
+            this.journalEntryWritePlatformService.revertShareAccountJournalEntries(journalEntryTransactions,
+                    DateUtils.getBusinessLocalDate());
             return new CommandProcessingResultBuilder() //
                     .withCommandId(jsonCommand.commandId()) //
                     .withEntityId(accountId) //
@@ -316,6 +324,7 @@ public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareA
 
     @Override
     public CommandProcessingResult undoApproveShareAccount(Long accountId, JsonCommand jsonCommand) {
+        redemptionSettlement.assertShareCorrectionAllowed(accountId);
         try {
             ShareAccount account = this.shareAccountRepository.findOneWithNotFoundDetection(accountId);
             Map<String, Object> changes = this.accountDataSerializer.validateAndUndoApprove(jsonCommand, account);
@@ -440,6 +449,7 @@ public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareA
     public CommandProcessingResult redeemShares(Long accountId, JsonCommand jsonCommand) {
         try {
             ShareAccount account = this.shareAccountRepository.findOneWithNotFoundDetection(accountId);
+            redemptionSettlement.prepare(account);
             Map<String, Object> changes = this.accountDataSerializer.validateAndRedeemShares(jsonCommand, account);
             if (!changes.isEmpty()) {
                 this.shareAccountRepository.saveAndFlush(account);
@@ -456,6 +466,7 @@ public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareA
 
                 Set<ShareAccountTransaction> transactions = new HashSet<>();
                 transactions.add(transaction);
+                redemptionSettlement.settle(account, transaction);
                 createJournalEntriesForShares(account, transactions);
                 changes.clear();
                 changes.put(ShareAccountApiConstants.requestedshares_paramname, transaction.getId());
@@ -476,6 +487,7 @@ public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareA
     public CommandProcessingResult closeShareAccount(Long accountId, JsonCommand jsonCommand) {
         try {
             ShareAccount account = this.shareAccountRepository.findOneWithNotFoundDetection(accountId);
+            redemptionSettlement.prepare(account);
             Map<String, Object> changes = this.accountDataSerializer.validateAndClose(jsonCommand, account);
             if (!changes.isEmpty()) {
                 this.shareAccountRepository.saveAndFlush(account);
@@ -490,6 +502,7 @@ public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareA
                 transaction = account.getShareAccountTransaction(transaction);
                 Set<ShareAccountTransaction> transactions = new HashSet<>();
                 transactions.add(transaction);
+                redemptionSettlement.settle(account, transaction);
                 createJournalEntriesForShares(account, transactions);
                 changes.clear();
                 changes.put(ShareAccountApiConstants.requestedshares_paramname, transaction.getId());
@@ -510,7 +523,8 @@ public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareA
     public CommandProcessingResult markShareAccountPaid(Long accountId, JsonCommand jsonCommand) {
         final PaymentDetail paymentDetail = this.paymentDetailAssembler.fetchPaymentDetail(jsonCommand.parsedJson().getAsJsonObject());
         final LocalDate transactionDate = paymentDate(jsonCommand);
-        final CommandProcessingResult result = this.shareAccountPaymentService.recordChannelPayment(accountId, transactionDate, paymentDetail);
+        final CommandProcessingResult result = this.shareAccountPaymentService.recordChannelPayment(accountId, transactionDate,
+                paymentDetail);
         saveNote(accountId, jsonCommand);
         final ShareAccount account = this.shareAccountRepository.findOneWithNotFoundDetection(accountId);
         createJournalEntriesForShares(account, account.getChargeTransactions());
@@ -533,6 +547,7 @@ public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareA
 
     @Override
     public CommandProcessingResult undoShareAccountPayment(Long accountId, JsonCommand jsonCommand) {
+        redemptionSettlement.assertShareCorrectionAllowed(accountId);
         final CommandProcessingResult result = this.shareAccountPaymentService.undoPayment(accountId, paymentDate(jsonCommand));
         saveNote(accountId, jsonCommand);
         return result;

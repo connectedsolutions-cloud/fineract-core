@@ -171,31 +171,16 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
             final DateTimeFormatter fmt = DateTimeFormatter.ofPattern(command.dateFormat()).withLocale(locale);
             Money amountForDeposit = account.activateWithBalance().plus(activationChargeAmount);
             if (amountForDeposit.isGreaterThanZero()) {
-                final PortfolioAccountData portfolioAccountData = this.accountAssociationsReadPlatformService
-                        .retriveSavingsLinkedAssociation(savingsId);
-
-                if (portfolioAccountData == null) {
-                    final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command,
-                            changes, account.savingsProduct()
-                                    .defaultPaymentDetail(account.getReinvestmentSourceAccountId() == null ? "DEPOSIT" : "REINVESTMENT"));
-                    if (account.getReinvestmentSourceAccountId() != null)
-                        org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext
-                                .internalSettlement(() -> this.depositAccountDomainService.handleFDDeposit(account, fmt,
-                                        account.getActivationDate(), amountForDeposit.getAmount(), paymentDetail));
-                    else
-                        this.depositAccountDomainService.handleFDDeposit(account, fmt, account.getActivationDate(),
-                                amountForDeposit.getAmount(), paymentDetail);
-                } else {
-                    final SavingsAccount fromSavingsAccount = null;
-                    boolean isRegularTransaction = false;
-                    final boolean isExceptionForBalanceCheck = false;
-                    final AccountTransferDTO accountTransferDTO = new AccountTransferDTO(account.getActivationDate(),
-                            amountForDeposit.getAmount(), PortfolioAccountType.SAVINGS, PortfolioAccountType.SAVINGS,
-                            portfolioAccountData.getId(), account.getId(), "Account Transfer", locale, fmt, null, null, null, null, null,
-                            AccountTransferType.ACCOUNT_TRANSFER.getValue(), null, null, ExternalId.empty(), null, account,
-                            fromSavingsAccount, isRegularTransaction, isExceptionForBalanceCheck);
-                    this.accountTransfersWritePlatformService.transferFunds(accountTransferDTO);
-                }
+                final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes,
+                        account.savingsProduct()
+                                .defaultPaymentDetail(account.getReinvestmentSourceAccountId() == null ? "DEPOSIT" : "REINVESTMENT"));
+                if (account.getReinvestmentSourceAccountId() != null)
+                    org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext
+                            .internalSettlement(() -> this.depositAccountDomainService.handleFDDeposit(account, fmt,
+                                    account.getActivationDate(), amountForDeposit.getAmount(), paymentDetail));
+                else
+                    this.depositAccountDomainService.handleFDDeposit(account, fmt, account.getActivationDate(),
+                            amountForDeposit.getAmount(), paymentDetail);
                 final boolean isInterestTransfer = false;
                 final LocalDate postInterestOnDate = null;
                 if (activationChargeAmount.isGreaterThanZero()) {

@@ -846,8 +846,9 @@ public class LoanTransactionValidatorImpl implements LoanTransactionValidator {
             throw new InvalidJsonException();
         }
 
-        final Set<String> transactionParameters = new HashSet<>(Arrays.asList("transactionDate", "transactionAmount", "externalId", "note",
-                "locale", "dateFormat", "paymentTypeId", "accountNumber", "checkNumber", "routingCode", "receiptNumber", "bankNumber"));
+        final Set<String> transactionParameters = new HashSet<>(
+                Arrays.asList("transactionDate", "transactionAmount", "externalId", "note", "locale", "dateFormat", "paymentTypeId",
+                        "accountNumber", "checkNumber", "routingCode", "receiptNumber", "bankNumber", "cashierId"));
 
         final Type typeOfMap = new TypeToken<Map<String, Object>>() {}.getType();
         this.fromApiJsonHelper.checkForUnsupportedParameters(typeOfMap, json, transactionParameters);
@@ -1210,8 +1211,8 @@ public class LoanTransactionValidatorImpl implements LoanTransactionValidator {
                     LoanApiConstants.disbursementNetDisbursalAmountParameterName));
         } else {
             disbursementParameters = new HashSet<>(Arrays.asList("actualDisbursementDate", "externalId", "note", "locale", "dateFormat",
-                    "paymentTypeId", "cashierId", "accountNumber", "checkNumber", "routingCode", "receiptNumber", "bankNumber", "adjustRepaymentDate",
-                    LoanApiConstants.principalDisbursedParameterName, LoanApiConstants.fixedEmiAmountParameterName,
+                    "paymentTypeId", "cashierId", "accountNumber", "checkNumber", "routingCode", "receiptNumber", "bankNumber",
+                    "adjustRepaymentDate", LoanApiConstants.principalDisbursedParameterName, LoanApiConstants.fixedEmiAmountParameterName,
                     LoanApiConstants.postDatedChecks, LoanApiConstants.disbursementNetDisbursalAmountParameterName));
         }
         disbursementParameters.add(LoanApiConstants.applyRefinancingSurplusAsRepayment);

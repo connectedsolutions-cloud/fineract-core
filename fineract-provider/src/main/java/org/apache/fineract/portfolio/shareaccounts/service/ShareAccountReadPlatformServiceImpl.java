@@ -53,9 +53,9 @@ import org.apache.fineract.portfolio.products.service.ShareProductReadPlatformSe
 import org.apache.fineract.portfolio.savings.DepositAccountType;
 import org.apache.fineract.portfolio.savings.data.SavingsAccountData;
 import org.apache.fineract.portfolio.savings.service.SavingsAccountReadPlatformService;
+import org.apache.fineract.portfolio.shareaccounts.data.ApprovedShareCollectionData;
 import org.apache.fineract.portfolio.shareaccounts.data.ShareAccountApplicationTimelineData;
 import org.apache.fineract.portfolio.shareaccounts.data.ShareAccountChargeData;
-import org.apache.fineract.portfolio.shareaccounts.data.ApprovedShareCollectionData;
 import org.apache.fineract.portfolio.shareaccounts.data.ShareAccountData;
 import org.apache.fineract.portfolio.shareaccounts.data.ShareAccountDividendData;
 import org.apache.fineract.portfolio.shareaccounts.data.ShareAccountStatusEnumData;
@@ -451,7 +451,7 @@ public class ShareAccountReadPlatformServiceImpl implements ShareAccountReadPlat
             StringBuilder buff = new StringBuilder().append(
                     "saps.id as purchasedId, saps.account_id as accountId, saps.transaction_date as transactionDate, saps.total_shares as purchasedShares, saps.unit_price as unitPrice, ")
                     .append("saps.status_enum as purchaseStatus, saps.type_enum as purchaseType, saps.amount as amount, saps.charge_amount as chargeamount, ")
-                    .append("saps.amount_paid as amountPaid ");
+                    .append("saps.amount_paid as amountPaid, saps.redemption_savings_transaction_id as redemptionSavingsTransactionId, saps.redemption_confirmed_by_user_id as redemptionConfirmedByUserId, (SELECT st.savings_account_id FROM m_savings_account_transaction st WHERE st.id=saps.redemption_savings_transaction_id) as redemptionSavingsAccountId ");
 
             schema = buff.toString();
         }
@@ -470,8 +470,12 @@ public class ShareAccountReadPlatformServiceImpl implements ShareAccountReadPlat
             final BigDecimal amount = JdbcSupport.getBigDecimalDefaultToNullIfZero(rs, "amount");
             final BigDecimal chargeAmount = JdbcSupport.getBigDecimalDefaultToNullIfZero(rs, "chargeamount");
             final BigDecimal amountPaid = JdbcSupport.getBigDecimalDefaultToNullIfZero(rs, "amountPaid");
-            return new ShareAccountTransactionData(id, accountId, transactionDate, numberOfShares, purchasedPrice, statusEnum, typeEnum,
+            var data = new ShareAccountTransactionData(id, accountId, transactionDate, numberOfShares, purchasedPrice, statusEnum, typeEnum,
                     amount, chargeAmount, amountPaid);
+            data.setRedemptionSavingsAccountId(JdbcSupport.getLong(rs, "redemptionSavingsAccountId"));
+            data.setRedemptionSavingsTransactionId(JdbcSupport.getLong(rs, "redemptionSavingsTransactionId"));
+            data.setRedemptionConfirmedByUserId(JdbcSupport.getLong(rs, "redemptionConfirmedByUserId"));
+            return data;
         }
 
         public String schema() {

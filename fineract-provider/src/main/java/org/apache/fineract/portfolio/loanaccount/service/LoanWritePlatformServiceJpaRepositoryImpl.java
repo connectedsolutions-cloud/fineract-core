@@ -1410,23 +1410,24 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
         }
 
         final PaymentDetail paymentDetail = (repaymentTransactionType == LoanTransactionType.REPAYMENT
-                || repaymentTransactionType == LoanTransactionType.RECOVERY_REPAYMENT)
+                || repaymentTransactionType == LoanTransactionType.RECOVERY_REPAYMENT
+                || repaymentTransactionType == LoanTransactionType.PAYOUT_REFUND
+                || repaymentTransactionType == LoanTransactionType.MERCHANT_ISSUED_REFUND)
                         ? this.paymentDetailWritePlatformService.createAndPersistPaymentDetailOrDefault(command, changes, "EXTERNAL")
                         : this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
         final Boolean isHolidayValidationDone = false;
         final HolidayDetailDTO holidayDetailDto = null;
         boolean isAccountTransfer = false;
 
-        final var cashierSelection = repaymentTransactionType == LoanTransactionType.REPAYMENT
-                || repaymentTransactionType == LoanTransactionType.RECOVERY_REPAYMENT
-                        ? loanCashierMovements.prepare(loan, paymentDetail, command.longValueOfParameterNamed("cashierId"), transactionDate,
-                                false)
-                        : null;
+        final var cashierSelection = repaymentTransactionType == LoanTransactionType.REPAYMENT && !isRecoveryRepayment
+                ? loanCashierMovements.prepare(loan, paymentDetail, command.longValueOfParameterNamed("cashierId"), transactionDate, false)
+                : null;
         LoanTransaction loanTransaction = this.loanAccountDomainService.makeRepayment(repaymentTransactionType, loan, transactionDate,
                 transactionAmount, paymentDetail, noteText, txnExternalId, isRecoveryRepayment, chargeRefundChargeType, isAccountTransfer,
                 holidayDetailDto, isHolidayValidationDone);
         loanTransactionRepository.saveAndFlush(loanTransaction);
-        loanCashierMovements.capture(cashierSelection, loanTransaction, loanTransaction.getAmount());
+        if (repaymentTransactionType == LoanTransactionType.REPAYMENT && !isRecoveryRepayment)
+            loanCashierMovements.capture(cashierSelection, loanTransaction, loanTransaction.getAmount());
         loanTransactionRepository.saveAndFlush(loanTransaction);
         loan = loanTransaction.getLoan();
         this.loanAccountDomainService.updateAndSaveLoanCollateralTransactionsForIndividualAccounts(loan, loanTransaction);
@@ -3626,7 +3627,8 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
             changes.put("note", noteText);
         }
 
-        final PaymentDetail paymentDetail = null;
+        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetailOrDefault(command, changes,
+                "EXTERNAL");
 
         final CommandProcessingResultBuilder commandProcessingResultBuilder = new CommandProcessingResultBuilder();
 

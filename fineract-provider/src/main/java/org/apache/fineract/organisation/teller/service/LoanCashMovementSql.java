@@ -30,7 +30,17 @@ final class LoanCashMovementSql {
     static String cashOnly(String tx, String enumAlias) {
         // Preparation charge payments and repayment-at-disbursement are deductions, not physical receipts.
         return " AND NOT " + preparation(tx) + " AND " + enumAlias
-                + ".enum_value IN ('REPAYMENT','RECOVERY_REPAYMENT','DISBURSEMENT','CHARGE_PAYMENT') ";
+                + ".enum_value IN ('REPAYMENT','RECOVERY_REPAYMENT','DISBURSEMENT','CHARGE_PAYMENT','REFUND','REFUND_FOR_ACTIVE_LOAN','CREDIT_BALANCE_REFUND','PAYOUT_REFUND','MERCHANT_ISSUED_REFUND') "
+                + refundEligibility(tx, enumAlias);
+    }
+
+    /** Newly covered refund types must never acquire historical staff-inferred custody. */
+    static String refundEligibility(String tx, String e) {
+        return " AND (" + e
+                + ".enum_value NOT IN ('REFUND','REFUND_FOR_ACTIVE_LOAN','CREDIT_BALANCE_REFUND','PAYOUT_REFUND','MERCHANT_ISSUED_REFUND') OR ("
+                + tx
+                + ".cashier_routing_evaluated=TRUE AND EXISTS (SELECT 1 FROM m_loan_cashier_movement refund_movement WHERE refund_movement.transaction_id="
+                + tx + ".id))) ";
     }
 
     static String funded(String tx) {

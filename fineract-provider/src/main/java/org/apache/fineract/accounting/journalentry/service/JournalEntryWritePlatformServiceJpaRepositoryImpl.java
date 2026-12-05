@@ -586,6 +586,10 @@ public class JournalEntryWritePlatformServiceJpaRepositoryImpl implements Journa
         this.helper.alignSourceExactLoanExpectedMaturity(loanId, expectedMaturityDate);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private org.apache.fineract.organisation.teller.service.LoanSettlementMovementService loanSettlementMovements;
+
     @Transactional
     @Override
     public void createJournalEntriesForLoan(final AccountingBridgeDataDTO accountingBridgeData) {
@@ -633,6 +637,7 @@ public class JournalEntryWritePlatformServiceJpaRepositoryImpl implements Journa
                 return;
             }
         }
+        this.loanSettlementMovements.route(accountingBridgeData);
         final boolean cashBasedAccountingEnabled = accountingBridgeData.isCashBasedAccountingEnabled();
         final boolean upfrontAccrualBasedAccountingEnabled = accountingBridgeData.isUpfrontAccrualBasedAccountingEnabled();
         final boolean periodicAccrualBasedAccountingEnabled = accountingBridgeData.isPeriodicAccrualBasedAccountingEnabled();

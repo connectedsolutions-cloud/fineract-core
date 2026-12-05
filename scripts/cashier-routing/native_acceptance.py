@@ -9,7 +9,11 @@ from pathlib import Path
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--confirm-local-sandbox', action='store_true', required=True)
 p.add_argument('--output-dir', type=Path, required=True)
+p.add_argument('--savings-bridge-only', action='store_true')
+p.add_argument('--loan-settlements-only', action='store_true', help='Run only native loan refund/recovery settlement acceptance')
 a = p.parse_args()
+loan_settlements_only = a.loan_settlements_only
+savings_bridge_only = a.savings_bridge_only
 output = a.output_dir.resolve()
 output.mkdir(parents=True, exist_ok=True)
 from pathlib import Path
@@ -277,6 +281,16 @@ def termclose(kind, mature, bank):
         transact(a, 'deposit', 20, method=bank_method, kind=kind, date=yesterday if mature else today)
     if mature and kind == 'fixeddeposit':
         api(f'{kind}accounts/{a}?command=processMaturity', {'applyMaturityInstruction': False})
+    if kind == 'fixeddeposit':
+        destination=new_account()
+        before=state()[0]
+        api(f'{kind}accounts/{a}?command='+('close' if mature else 'prematureClose'),dict(closedOnDate=today,onAccountClosureId=200,toSavingsAccountId=destination,**loc))
+        source(latest(a,2)['id'],internal=True);credit=latest(destination,1);source(credit['id'],internal=True);assert state()[0]==before
+        r=transact(destination,'withdrawal',float(credit['amount']),method=bank_method if bank else cash)
+        source(r['id'],ids['bank'] if bank else None)
+        if bank:bank_link(r['id'],ids['bank'],'credit');assert state()[0]==before
+        else:snapshot(r['id'],'root',direction='OUT');assert state()[0]==before-r['amount']
+        return
     body = {'closedOnDate': today, 'onAccountClosureId': 100, 'paymentTypeId': bank_method if bank else cash, **loc}
     if not bank:
         body['cashierId'] = ids['cashier']
@@ -539,13 +553,11 @@ def run_extra():
     def linked():
         a = new_account()
         transact(a, 'deposit', 200, method=bank_method)
-        before = state()[0]
-        n = term('fixeddeposit', linked=a)
-        r = latest(n, 1)
-        source(r['id'], internal=True)
-        assert scalar('SELECT count(*) FROM m_treasury_movement_link WHERE link_type=%s AND entity_id=%s', ('savings_transaction', r['id'])) == 0
-        assert state()[0] == before
-    check('live.fd_linked_funding', linked)
+        balance=scalar('SELECT account_balance_derived FROM m_savings_account WHERE id=%s',(a,))
+        before=state()[0];n=term('fixeddeposit',linked=a)
+        r=latest(n,1);source(r['id']);snapshot(r['id'],'cashier',direction='IN')
+        assert state()[0]==before+100 and scalar('SELECT account_balance_derived FROM m_savings_account WHERE id=%s',(a,))==balance
+    check('live.fd_direct_funding', linked)
 
     def generated():
         a = new_account(date=yesterday)
@@ -761,11 +773,174 @@ def race():
     passed('live.closed_original_session', transactionId=receipt['id'])
     report['raceResult'] = 'passed'
     save()
+def loan_settlement_cases():
+    """Native loan owners: no synthetic cashier or GL postings are created by this driver."""
+    g=report['gls']
+    body=dict(name=tag+'Loan',shortName='L'+tag[-3:],description=tag,currencyCode='USD',digitsAfterDecimal=2,inMultiplesOf=1,principal=100,numberOfRepayments=1,repaymentEvery=1,repaymentFrequencyType=2,interestRatePerPeriod=0,interestRateFrequencyType=2,amortizationType=1,interestType=0,interestCalculationPeriodType=1,transactionProcessingStrategyCode='mifos-standard-strategy',daysInYearType=365,daysInMonthType=30,isInterestRecalculationEnabled=False,accountingRule=2,fundSourceAccountId=ids['source_gl'],loanPortfolioAccountId=g[1],transfersInSuspenseAccountId=g[1],interestOnLoanAccountId=g[4],incomeFromFeeAccountId=g[4],incomeFromPenaltyAccountId=g[4],incomeFromRecoveryAccountId=g[4],writeOffAccountId=g[5],overpaymentLiabilityAccountId=g[2],paymentChannelToFundSourceMappings=[dict(paymentTypeId=bank_method,fundSourceAccountId=ids['bank_gl'])],locale='en')
+    product=make('settlement_loan_product','loanproducts',body)
+    cheque=next(x['id'] for x in api('paymenttypes') if x.get('codeName')=='CREDESAL_CHEQUE_AJENO')
+    def loan(client=None):
+        n=make('loan_'+str(len(ids)),'loans',dict(clientId=client or ids['client'],productId=product,loanType='individual',principal=100,loanTermFrequency=1,loanTermFrequencyType=2,numberOfRepayments=1,repaymentEvery=1,repaymentFrequencyType=2,interestRatePerPeriod=0,interestType=0,interestCalculationPeriodType=1,amortizationType=1,transactionProcessingStrategyCode='mifos-standard-strategy',expectedDisbursementDate=today,submittedOnDate=today,disbursalMethodPaymentTypeId=internal,charges=[],**loc))
+        api(f'loans/{n}?command=approve',dict(approvedOnDate=today,approvedLoanAmount=100,**loc))
+        api(f'loans/{n}?command=disburse',dict(actualDisbursementDate=today,transactionAmount=100,paymentTypeId=internal,**loc))
+        return n
+    def post(n,command,amount,method,actor='cashier',selected=None):
+        payload=dict(transactionDate=today,transactionAmount=amount,paymentTypeId=method,**loc)
+        if selected is not None:payload['cashierId']=selected
+        r=api(f'loans/{n}/transactions?command={command}',payload,actor=actor)
+        t=r.get('subResourceId') or r['resourceId']
+        row=db.execute('SELECT * FROM m_loan_transaction WHERE id=%s',(t,)).fetchone()
+        assert row and row['payment_detail_id'] and row['cashier_routing_evaluated']
+        totals=db.execute('SELECT type_enum,sum(amount) n FROM acc_gl_journal_entry WHERE loan_transaction_id=%s GROUP BY type_enum',(t,)).fetchall()
+        d={x['type_enum']:x['n'] for x in totals};assert d.get(1)==d.get(2) and d.get(1,0)>0
+        return t
+    def overpaid(client=None):
+        n=loan(client);post(n,'repayment',110,internal,actor='root');return n
+    def linked(t,actor,instrument,direction):
+        row=db.execute('SELECT * FROM m_loan_cashier_movement WHERE transaction_id=%s',(t,)).fetchone()
+        assert row and row['cashier_id']==ids['cashier'] and row['session_staff_id']==ids['staff']
+        assert row['confirmed_by_user_id']==ids['user_'+actor] and row['confirmed_by_other_operator']==(actor!='cashier')
+        assert row['instrument']==instrument
+        entries=[x for x in state()[1]['cashierTransactions']['pageItems'] if x.get('entityType')=='loans' and x.get('id')==t]
+        assert len(entries)==1 and entries[0]['confirmedByOtherOperator']==(actor!='cashier')
+        return row
+    for method,instrument,name in [(cash,'CASH','cash'),(cheque,'CHEQUE','cheque')]:
+        n=overpaid();before=state()[0];t=post(n,'creditBalanceRefund',10,method);linked(t,'cashier',instrument,'OUT');assert state()[0]==before-(10 if instrument=='CASH' else 0)
+        passed('live.loan_refund_'+name,transactionId=t)
+        if instrument=='CASH':
+            before=state()[0]
+            api(f'loans/{n}/transactions/{t}',dict(transactionDate=today,transactionAmount=0,**loc),actor='cashier')
+            assert scalar('SELECT is_reversed FROM m_loan_transaction WHERE id=%s',(t,)) and state()[0]==before+10
+            passed('live.loan_refund_undo',transactionId=t)
+    n=overpaid();before=state()[0];t=post(n,'creditBalanceRefund',10,cash,'delegate',ids['cashier']);linked(t,'delegate','CASH','OUT');assert state()[0]==before-10
+    passed('live.loan_refund_delegation',transactionId=t)
+    n=overpaid();before=state()[0];bank_before=scalar('SELECT balance FROM m_treasury_bank_account WHERE id=%s',(ids['bank'],));t=post(n,'creditBalanceRefund',10,bank_method,'root');row=db.execute('SELECT * FROM m_loan_transaction WHERE id=%s',(t,)).fetchone();assert row['funding_bank_account_id']==ids['bank'] and row['cashier_id'] is None and state()[0]==before
+    assert scalar('SELECT balance FROM m_treasury_bank_account WHERE id=%s',(ids['bank'],))==bank_before-10
+    assert scalar("SELECT count(*) FROM m_treasury_movement_link WHERE link_type='loan_transaction' AND entity_id=%s",(t,))==1
+    passed('live.loan_refund_noncash',transactionId=t)
+    api('loanproducts/'+str(product),dict(paymentChannelToFundSourceMappings=[dict(paymentTypeId=bank_method,fundSourceAccountId=ids['bank2_gl'])],locale='en'),'PUT')
+    api(f'loans/{n}/transactions/{t}',dict(transactionDate=today,transactionAmount=0,**loc))
+    assert scalar('SELECT balance FROM m_treasury_bank_account WHERE id=%s',(ids['bank'],))==bank_before
+    assert scalar('SELECT count(*) FROM acc_gl_journal_entry WHERE loan_transaction_id=%s AND account_id=%s',(t,ids['bank2_gl']))==0
+    passed('live.loan_refund_mapping_change',transactionId=t)
+    n=loan();api(f'loans/{n}/transactions?command=writeoff',dict(transactionDate=today,**loc));before=state()[0];t=post(n,'recoverypayment',10,cash,'delegate',ids['cashier']);linked(t,'delegate','CASH','IN');assert state()[0]==before+10
+    passed('live.recovery_delegated',transactionId=t)
+    # Isolated office with no session proves the original allow-without-custody policy.
+    office=make('settlement_no_session_office','offices',dict(name=tag+'NoTill',parentId=1,openingDate=today,**loc))
+    client=make('settlement_no_session_client','clients',dict(officeId=office,legalFormId=1,firstname='Synthetic',lastname=tag,active=True,activationDate=today,**loc))
+    for kind in ['refund','recovery']:
+        n=overpaid(client) if kind=='refund' else loan(client)
+        if kind=='recovery':api(f'loans/{n}/transactions?command=writeoff',dict(transactionDate=today,**loc))
+        before=state()[0];t=post(n,'creditBalanceRefund' if kind=='refund' else 'recoverypayment',10,cash,'root')
+        assert not scalar('SELECT count(*) FROM m_loan_cashier_movement WHERE transaction_id=%s',(t,)) and state()[0]==before
+        passed('live.loan_refund_no_session' if kind=='refund' else 'live.recovery_no_session',transactionId=t)
+
+    # Broader variants use the same native owner but distinct accounting directions.
+    n=loan();post(n,'repayment',20,internal,'root');before=state()[0]
+    t=post(n,'refundByCash',5,cash);linked(t,'cashier','CASH','OUT');assert state()[0]==before-5
+    case('active_loan_cash_refund',transactionId=t)
+    before=state()[0];savings_before=scalar('SELECT account_balance_derived FROM m_savings_account WHERE id=%s',(ids['savings'],))
+    api('accounttransfers/refundByTransfer',dict(fromOfficeId=ids['office'],fromClientId=ids['client'],fromAccountType=1,fromAccountId=n,toOfficeId=ids['office'],toClientId=ids['client'],toAccountType=2,toAccountId=ids['savings'],transferDate=today,transferAmount=5,transferDescription=tag+' internal refund',**loc))
+    r=db.execute('SELECT * FROM m_loan_transaction WHERE loan_id=%s AND transaction_type_enum=18 AND internal_settlement=TRUE ORDER BY id DESC LIMIT 1',(n,)).fetchone()
+    assert r and r['payment_detail_id'] and r['cashier_id'] is None and r['funding_bank_account_id'] is None and state()[0]==before
+    assert scalar('SELECT account_balance_derived FROM m_savings_account WHERE id=%s',(ids['savings'],))==savings_before+5
+    case('active_refund_to_savings',transactionId=r['id'])
+    n=loan();api(f'loans/{n}/transactions?command=writeoff',dict(transactionDate=today,**loc));before=state()[0]
+    bank_before=scalar('SELECT balance FROM m_treasury_bank_account WHERE id=%s',(ids['bank2'],))
+    t=post(n,'recoverypayment',7,bank_method,'root');assert state()[0]==before and scalar('SELECT balance FROM m_treasury_bank_account WHERE id=%s',(ids['bank2'],))==bank_before+7
+    assert scalar('SELECT funding_bank_account_id FROM m_loan_transaction WHERE id=%s',(t,))==ids['bank2']
+    assert scalar("SELECT count(*) FROM m_treasury_movement_link WHERE link_type='loan_transaction' AND entity_id=%s",(t,))==1
+    case('recovery_bank_receipt',transactionId=t)
+    for command in ['merchantIssuedRefund','payoutRefund']:
+        n=loan();before=state()[0];t=post(n,command,5,cash);linked(t,'cashier','CASH','IN');assert state()[0]==before+5
+        case('returned_funds_'+command,transactionId=t)
+    for actor,grant in [('recovery_only','RECOVERYPAYMENT_LOAN'),('repayment_only','REPAYMENT_LOAN')]:
+        role=make('role_'+actor,'roles',dict(name=tag+actor,description='Synthetic native recovery permission proof'))
+        api(f'roles/{role}/permissions',dict(permissions={grant:True,'READ_LOAN':True,'READ_CLIENT':True}),'PUT')
+        user(actor,ids['office'],roles=[role])
+    n=loan();api(f'loans/{n}/transactions?command=writeoff',dict(transactionDate=today,**loc))
+    denied=reject(f'loans/{n}/transactions?command=recoverypayment',dict(transactionDate=today,transactionAmount=5,paymentTypeId=cash,cashierId=ids['cashier'],**loc),actor='repayment_only');assert denied['status']==403
+    t=post(n,'recoverypayment',5,cash,'recovery_only',ids['cashier']);linked(t,'recovery_only','CASH','IN')
+    case('native_recovery_permission_scope',transactionId=t,recoveryOnlyAccepted=True,repaymentOnlyRejected=True)
+    ids['ui_refund_loan']=overpaid()
+    ids['ui_recovery_loan']=loan()
+    api(f"loans/{ids['ui_recovery_loan']}/transactions?command=writeoff",dict(transactionDate=today,**loc))
+    save()
+
+def share_bridge_cases():
+    g=report['gls']
+    receipt_method=make('share_receipt_method','paymenttypes',dict(name=tag+'VaultReceipt',isCashPayment=False,position=98))
+    product=make('share_product','products/share',dict(name=tag+'Shares',shortName='S'+tag[-3:],description=tag,currencyCode='USD',digitsAfterDecimal=2,inMultiplesOf=1,totalShares=10000,sharesIssued=10000,unitPrice=10,minimumShares=1,nominalShares=10,maximumShares=1000,allowDividendCalculationForInactiveClients=False,accountingRule=2,minimumActivePeriodForDividends=1,minimumactiveperiodFrequencyType=0,shareReferenceId=ids['source_gl'],shareSuspenseId=g[2],shareEquityId=g[3],incomeFromFeeAccountId=g[4],locale='en'))
+    def shares(fee=None):
+        destination=new_account()
+        body=dict(clientId=ids['client'],productId=product,savingsAccountId=destination,submittedDate=today,applicationDate=today,requestedShares=10,externalId=tag+'Share'+str(len(ids)),**loc)
+        if fee:body['charges']=[dict(chargeId=fee,amount=5)]
+        a=make('share_'+str(len(ids)),'accounts/share',body)
+        api(f'accounts/share/{a}?command=approve',dict(approvedDate=today,**loc))
+        before=scalar('SELECT account_balance_derived FROM m_savings_account WHERE id=%s',(destination,))
+        api(f'accounts/share/{a}?command=markaspaid',dict(transactionDate=today,paymentTypeId=receipt_method,receiptNumber=tag+' receipt',**loc))
+        assert scalar('SELECT account_balance_derived FROM m_savings_account WHERE id=%s',(destination,))==before
+        return a,destination
+    def redeem(a,destination,actor='delegate',units=4):
+        before=state()[0];balance=scalar('SELECT account_balance_derived FROM m_savings_account WHERE id=%s',(destination,));bank_before=scalar('SELECT sum(balance) FROM m_treasury_bank_account WHERE id IN (%s,%s)',(ids['bank'],ids['bank2']))
+        api(f'accounts/share/{a}?command=redeemshares',dict(requestedDate=today,requestedShares=units,**loc),actor=actor)
+        row=db.execute('SELECT * FROM m_share_account_transactions WHERE account_id=%s AND redemption_savings_transaction_id IS NOT NULL ORDER BY id DESC LIMIT 1',(a,)).fetchone();assert row
+        credit=db.execute('SELECT * FROM m_savings_account_transaction WHERE id=%s',(row['redemption_savings_transaction_id'],)).fetchone()
+        view=api(f'accounts/share/{a}');item=next(t for t in view['purchasedShares'] if t['id']==row['id']);assert item['redemptionSavingsTransactionId']==row['redemption_savings_transaction_id'] and item['redemptionSavingsAccountId']==destination and item['redemptionConfirmedByUserId']==ids['user_'+actor]
+        assert credit['savings_account_id']==destination and credit['amount']==row['amount'] and credit['payment_detail_id'] and credit['internal_settlement'] and credit['cashier_routing_evaluated'] and credit['cashier_id'] is None and credit['funding_bank_account_id'] is None
+        assert row['redemption_confirmed_by_user_id']==ids['user_'+actor] and row['payment_detail_id'] is not None
+        assert scalar('SELECT account_balance_derived FROM m_savings_account WHERE id=%s',(destination,))==balance+row['amount']
+        assert state()[0]==before and scalar('SELECT sum(balance) FROM m_treasury_bank_account WHERE id IN (%s,%s)',(ids['bank'],ids['bank2']))==bank_before
+        assert scalar('SELECT count(*) FROM m_savings_cashier_movement WHERE transaction_id=%s',(credit['id'],))==0
+        totals=db.execute('SELECT type_enum,sum(amount) n FROM acc_gl_journal_entry WHERE share_transaction_id=%s OR savings_transaction_id=%s GROUP BY type_enum',(row['id'],credit['id'])).fetchall();tot={x['type_enum']:x['n'] for x in totals};assert tot.get(1)==tot.get(2) and tot.get(1,0)>0
+        assert scalar('SELECT sum(CASE type_enum WHEN 1 THEN amount ELSE -amount END) FROM acc_gl_journal_entry WHERE (share_transaction_id=%s OR savings_transaction_id=%s) AND account_id=%s',(row['id'],credit['id'],row['redemption_clearing_gl_account_id']))==0
+        return row,credit
+    a,destination=shares();row,credit=redeem(a,destination)
+    before=state()[0];r=transact(destination,'withdrawal',10,method=cash,actor='delegate');snapshot(r['id'],'delegate',direction='OUT');assert state()[0]==before-10
+    passed('live.share_redemption_cash',shareId=a,redemptionId=row['id'],savingsTransactionId=credit['id'],deliveryTransactionId=r['id'])
+    passed('live.share_redemption_delegation',redemptionConfirmer=ids['user_delegate'],deliveryConfirmer=ids['user_delegate'],sessionEmployee=ids['staff'])
+    error=reject(f'savingsaccounts/{destination}/transactions/{credit["id"]}?command=undo',{},actor='root');assert any('share.redemption.correction' in e['code'] for e in error['errors'])
+    assert not scalar('SELECT is_reversed FROM m_savings_account_transaction WHERE id=%s',(credit['id'],))
+    api(f'savingsaccounts/{destination}/transactions/{r["id"]}?command=undo',{},actor='root');assert state()[0]==before
+    passed('live.share_redemption_undo',independentBridgeUndoRejected=True,deliveryUndoRestoresCash=True)
+    a,destination=shares();row,credit=redeem(a,destination)
+    before=state()[0];bank_before=scalar('SELECT balance FROM m_treasury_bank_account WHERE id=%s',(ids['bank'],));r=transact(destination,'withdrawal',10,method=bank_method);source(r['id'],ids['bank']);bank_link(r['id'],ids['bank'],'credit');assert state()[0]==before and scalar('SELECT balance FROM m_treasury_bank_account WHERE id=%s',(ids['bank'],))==bank_before-10
+    passed('live.share_redemption_noncash',redemptionId=row['id'],deliveryTransactionId=r['id'])
+    fee=make('share_redemption_fee','charges',dict(name=tag+'RedeemFee',currencyCode='USD',amount=5,chargeAppliesTo=4,chargeTimeType=15,chargeCalculationType=1,active=True,locale='en'))
+    a,destination=shares(fee);row,credit=redeem(a,destination,units=10);assert row['amount']==95 and row['charge_amount']==5 and credit['amount']==95
+    case('share_net_fee_credit',redemptionId=row['id'],netAmount='95',fee='5')
+    a,destination=shares();api(f'savingsaccounts/{destination}?command=close',dict(closedOnDate=today,**loc));count=scalar('SELECT count(*) FROM m_share_account_transactions WHERE account_id=%s',(a,));error=reject(f'accounts/share/{a}?command=redeemshares',dict(requestedDate=today,requestedShares=1,**loc),actor='root');assert scalar('SELECT count(*) FROM m_share_account_transactions WHERE account_id=%s',(a,))==count
+    case('share_invalid_destination_rollback',shareId=a)
+    n=term('fixeddeposit',method=bank_method)
+    count=scalar('SELECT count(*) FROM m_savings_account_transaction WHERE savings_account_id=%s',(n,));before=state()[0]
+    error=reject(f'fixeddepositaccounts/{n}?command=prematureClose',dict(closedOnDate=today,onAccountClosureId=100,paymentTypeId=cash,cashierId=ids['cashier'],**loc),actor='root')
+    assert any('payout.savings.required' in e['code'] for e in error['errors']) and state()[0]==before and scalar('SELECT count(*) FROM m_savings_account_transaction WHERE savings_account_id=%s',(n,))==count
+    passed('live.fd_direct_payout_rejected',accountId=n)
+    a,destination=shares();before=state()[0]
+    api(f'accounts/share/{a}?command=close',dict(closedDate=today,**loc))
+    credit=latest(destination,1);source(credit['id'],internal=True);assert credit['amount']==100 and state()[0]==before
+    assert scalar('SELECT count(*) FROM m_share_account_transactions WHERE account_id=%s AND redemption_savings_transaction_id=%s',(a,credit['id']))==1
+    case('share_close_savings_credit',savingsTransactionId=credit['id'])
+    ids['share_ui'],ids['share_ui_savings']=shares();ui_row,ui_credit=redeem(ids['share_ui'],ids['share_ui_savings'],actor='root',units=1);ids['share_ui_credit']=ui_credit['id'];save()
+
 try:
-    run()
-    run_extra()
-    cases()
-    race()
+    if savings_bridge_only:
+        setup()
+        share_bridge_cases()
+        for mature in (False,True):
+            for bank in (False,True):
+                termclose('fixeddeposit',mature,bank)
+                passed('live.fd_'+('maturity' if mature else 'premature')+'_'+('bank' if bank else 'cash'))
+    elif loan_settlements_only:
+        setup()
+        loan_settlement_cases()
+    else:
+        run()
+        run_extra()
+        cases()
+        loan_settlement_cases()
+        share_bridge_cases()
+        race()
     report['result'] = 'passed' if all((v['result'] == 'passed' for (k, v) in results['checks'].items() if k.startswith('live.'))) else 'failed'
 except Exception as e:
     report['result'] = 'failed'

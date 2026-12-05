@@ -511,9 +511,10 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             sqlBuilder.append(" loan_txn.id as txn_id, COALESCE(loan_txn.cashier_id, c.id) as cashier_id, ");
             sqlBuilder.append(" case ");
             sqlBuilder.append(
-                    "     when renum.enum_value in ('REPAYMENT_AT_DISBURSEMENT','REPAYMENT', 'RECOVERY_REPAYMENT', 'CHARGE_PAYMENT') ");
+                    "     when renum.enum_value in ('REPAYMENT_AT_DISBURSEMENT','REPAYMENT', 'RECOVERY_REPAYMENT', 'CHARGE_PAYMENT', 'PAYOUT_REFUND', 'MERCHANT_ISSUED_REFUND') ");
             sqlBuilder.append("         then 103 ");
-            sqlBuilder.append("     when renum.enum_value in ('DISBURSEMENT', 'WAIVE_INTEREST', 'WRITEOFF', 'WAIVE_CHARGES') ");
+            sqlBuilder.append(
+                    "     when renum.enum_value in ('DISBURSEMENT', 'WAIVE_INTEREST', 'WRITEOFF', 'WAIVE_CHARGES', 'REFUND', 'REFUND_FOR_ACTIVE_LOAN', 'CREDIT_BALANCE_REFUND') ");
             sqlBuilder.append("         then 104 ");
             sqlBuilder.append("     else ");
             sqlBuilder.append("         107 ");
@@ -687,9 +688,10 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             sqlBuilder.append("    select loan_txn.id as txn_id, c.id as cashier_id, ");
             sqlBuilder.append("    case ");
             sqlBuilder.append(
-                    "        when renum.enum_value in ('REPAYMENT_AT_DISBURSEMENT','REPAYMENT', 'RECOVERY_REPAYMENT', 'CHARGE_PAYMENT') ");
+                    "        when renum.enum_value in ('REPAYMENT_AT_DISBURSEMENT','REPAYMENT', 'RECOVERY_REPAYMENT', 'CHARGE_PAYMENT', 'PAYOUT_REFUND', 'MERCHANT_ISSUED_REFUND') ");
             sqlBuilder.append("            then 103 ");
-            sqlBuilder.append("        when renum.enum_value in ('DISBURSEMENT', 'WAIVE_INTEREST', 'WRITEOFF', 'WAIVE_CHARGES') ");
+            sqlBuilder.append(
+                    "        when renum.enum_value in ('DISBURSEMENT', 'WAIVE_INTEREST', 'WRITEOFF', 'WAIVE_CHARGES', 'REFUND', 'REFUND_FOR_ACTIVE_LOAN', 'CREDIT_BALANCE_REFUND') ");
             sqlBuilder.append("            then 104 ");
             sqlBuilder.append("        else ");
             sqlBuilder.append("            107 ");

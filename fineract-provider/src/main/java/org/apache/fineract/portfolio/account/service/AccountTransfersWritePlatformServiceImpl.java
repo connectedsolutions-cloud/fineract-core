@@ -109,7 +109,7 @@ public class AccountTransfersWritePlatformServiceImpl implements AccountTransfer
         final Integer toAccountTypeId = command.integerValueSansLocaleOfParameterNamed(toAccountTypeParamName);
         final PortfolioAccountType toAccountType = PortfolioAccountType.fromInt(toAccountTypeId);
 
-        final PaymentDetail paymentDetail = null;
+        final PaymentDetail paymentDetail = refundPaymentDetails.defaultPaymentDetail("INTERNAL_TRANSFER");
         Long fromSavingsAccountId = null;
         Long transferDetailId = null;
         boolean isInterestTransfer = false;
@@ -208,6 +208,10 @@ public class AccountTransfersWritePlatformServiceImpl implements AccountTransfer
 
         return builder.build();
     }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private org.apache.fineract.portfolio.paymentdetail.service.PaymentDetailWritePlatformService refundPaymentDetails;
 
     @Override
     @Transactional
@@ -575,7 +579,7 @@ public class AccountTransfersWritePlatformServiceImpl implements AccountTransfer
         final Locale locale = command.extractLocale();
         final DateTimeFormatter fmt = DateTimeFormatter.ofPattern(command.dateFormat()).withLocale(locale);
 
-        final PaymentDetail paymentDetail = null;
+        final PaymentDetail paymentDetail = refundPaymentDetails.defaultPaymentDetail("INTERNAL_TRANSFER");
         Long transferTransactionId = null;
 
         final Long fromLoanAccountId = command.longValueOfParameterNamed(fromAccountIdParamName);
@@ -593,8 +597,9 @@ public class AccountTransfersWritePlatformServiceImpl implements AccountTransfer
 
         ExternalId externalId = externalIdFactory.create();
 
-        final LoanTransaction loanRefundTransaction = this.loanAccountDomainService.makeRefundForActiveLoan(fromLoanAccountId,
-                new CommandProcessingResultBuilder(), transactionDate, transactionAmount, paymentDetail, null, externalId);
+        final LoanTransaction loanRefundTransaction = org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext
+                .internalSettlement(() -> this.loanAccountDomainService.makeRefundForActiveLoan(fromLoanAccountId,
+                        new CommandProcessingResultBuilder(), transactionDate, transactionAmount, paymentDetail, null, externalId));
 
         final Long toSavingsAccountId = command.longValueOfParameterNamed(toAccountIdParamName);
         final SavingsAccount toSavingsAccount = this.savingsAccountAssembler.assembleFrom(toSavingsAccountId, backdatedTxnsAllowedTill);

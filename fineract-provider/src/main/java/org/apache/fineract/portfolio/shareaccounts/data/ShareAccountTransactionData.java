@@ -29,6 +29,13 @@ import org.apache.fineract.infrastructure.core.jersey.serializer.legacy.JsonLoca
 @JsonLocalDateArrayFormat
 public class ShareAccountTransactionData implements Serializable {
 
+    @lombok.Setter
+    private Long redemptionSavingsAccountId;
+    @lombok.Setter
+    private Long redemptionSavingsTransactionId;
+    @lombok.Setter
+    private Long redemptionConfirmedByUserId;
+
     private final Long id;
 
     private final Long accountId;
@@ -64,8 +71,8 @@ public class ShareAccountTransactionData implements Serializable {
     public ShareAccountTransactionData(final Long id, final Long accountId, final LocalDate purchasedDate, final Long numberOfShares,
             final BigDecimal purchasedPrice, final EnumOptionData status, final EnumOptionData type, final BigDecimal amount,
             final BigDecimal chargeAmount, final BigDecimal amountPaid) {
-        this(id, accountId, purchasedDate, numberOfShares, purchasedPrice, status, type, amount, chargeAmount, amountPaid, null, null,
-                null, null, null, null);
+        this(id, accountId, purchasedDate, numberOfShares, purchasedPrice, status, type, amount, chargeAmount, amountPaid, null, null, null,
+                null, null, null);
     }
 
     public ShareAccountTransactionData(final Long id, final Long accountId, final LocalDate purchasedDate, final Long numberOfShares,

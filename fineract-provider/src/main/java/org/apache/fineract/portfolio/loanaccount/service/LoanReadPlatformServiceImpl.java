@@ -2027,10 +2027,12 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
         final Collection<PaymentTypeData> paymentOptions = this.paymentTypeReadPlatformService.retrieveAllPaymentTypes();
         BigDecimal outstandingLoanBalance = null;
         final BigDecimal unrecognizedIncomePortion = null;
-        return LoanTransactionData.builder().type(transactionType).amount(loan.getTotalWrittenOff())
-                .netDisbursalAmount(loan.getNetDisbursalAmount()).unrecognizedIncomePortion(unrecognizedIncomePortion)
-                .paymentTypeOptions(paymentOptions).externalId(ExternalId.empty()).outstandingLoanBalance(outstandingLoanBalance)
-                .manuallyReversed(false).loanId(loanId).externalLoanId(loan.getExternalId()).build();
+        return LoanTransactionData.builder().type(transactionType)
+                .currency(this.applicationCurrencyRepository.findOneWithNotFoundDetection(loan.getCurrency()).toData())
+                .date(DateUtils.getBusinessLocalDate()).amount(loan.getTotalWrittenOff()).netDisbursalAmount(loan.getNetDisbursalAmount())
+                .unrecognizedIncomePortion(unrecognizedIncomePortion).paymentTypeOptions(paymentOptions).externalId(ExternalId.empty())
+                .outstandingLoanBalance(outstandingLoanBalance).manuallyReversed(false).loanId(loanId).externalLoanId(loan.getExternalId())
+                .build();
 
     }
 
