@@ -79,6 +79,23 @@ import org.springframework.dao.DataAccessException;
 @RequiredArgsConstructor
 public class AccountingProcessorHelper {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private org.apache.fineract.portfolio.savings.domain.SavingsAccountTransactionRepository fundingTransactions;
+
+    private GLAccount savingsTransactionAccount(Long product, int kind, Long method, String transactionId) {
+        if (kind == CashAccountsForSavings.SAVINGS_REFERENCE.getValue() && fundingTransactions != null && transactionId != null) {
+            String id = transactionId.startsWith(SAVINGS_TRANSACTION_IDENTIFIER)
+                    ? transactionId.substring(SAVINGS_TRANSACTION_IDENTIFIER.length())
+                    : transactionId;
+            if (id.matches("[0-9]+")) {
+                var tx = fundingTransactions.findById(Long.valueOf(id)).orElse(null);
+                if (tx != null && tx.getFundingSourceGlAccountId() != null) return getGLAccountById(tx.getFundingSourceGlAccountId());
+            }
+        }
+        return getLinkedGLAccountForSavingsProduct(product, kind, method);
+    }
+
     public static final String LOAN_TRANSACTION_IDENTIFIER = "L";
     public static final String SAVINGS_TRANSACTION_IDENTIFIER = "S";
     public static final String CLIENT_TRANSACTION_IDENTIFIER = "C";
@@ -676,8 +693,8 @@ public class AccountingProcessorHelper {
     private void createJournalEntriesForSavings(final Office office, final String currencyCode, final int accountTypeToDebitId,
             final int accountTypeToCreditId, final Long savingsProductId, final Long paymentTypeId, final Long savingsId,
             final String transactionId, final LocalDate transactionDate, final BigDecimal amount) {
-        final GLAccount debitAccount = getLinkedGLAccountForSavingsProduct(savingsProductId, accountTypeToDebitId, paymentTypeId);
-        final GLAccount creditAccount = getLinkedGLAccountForSavingsProduct(savingsProductId, accountTypeToCreditId, paymentTypeId);
+        final GLAccount debitAccount = savingsTransactionAccount(savingsProductId, accountTypeToDebitId, paymentTypeId, transactionId);
+        final GLAccount creditAccount = savingsTransactionAccount(savingsProductId, accountTypeToCreditId, paymentTypeId, transactionId);
         createDebitJournalEntryForSavings(office, currencyCode, debitAccount, savingsId, transactionId, transactionDate, amount);
         createCreditJournalEntryForSavings(office, currencyCode, creditAccount, savingsId, transactionId, transactionDate, amount);
     }
@@ -824,14 +841,14 @@ public class AccountingProcessorHelper {
     private void createDebitJournalEntriesForSavings(final Office office, final String currencyCode, final int accountTypeToDebitId,
             final Long savingsProductId, final Long paymentTypeId, final Long savingsId, final String transactionId,
             final LocalDate transactionDate, final BigDecimal amount) {
-        final GLAccount debitAccount = getLinkedGLAccountForSavingsProduct(savingsProductId, accountTypeToDebitId, paymentTypeId);
+        final GLAccount debitAccount = savingsTransactionAccount(savingsProductId, accountTypeToDebitId, paymentTypeId, transactionId);
         createDebitJournalEntryForSavings(office, currencyCode, debitAccount, savingsId, transactionId, transactionDate, amount);
     }
 
     private void createCreditJournalEntriesForSavings(final Office office, final String currencyCode, final int accountTypeToCreditId,
             final Long savingsProductId, final Long paymentTypeId, final Long savingsId, final String transactionId,
             final LocalDate transactionDate, final BigDecimal amount) {
-        final GLAccount creditAccount = getLinkedGLAccountForSavingsProduct(savingsProductId, accountTypeToCreditId, paymentTypeId);
+        final GLAccount creditAccount = savingsTransactionAccount(savingsProductId, accountTypeToCreditId, paymentTypeId, transactionId);
         createCreditJournalEntryForSavings(office, currencyCode, creditAccount, savingsId, transactionId, transactionDate, amount);
     }
 
@@ -1026,11 +1043,11 @@ public class AccountingProcessorHelper {
             loanTransactionId = Long.parseLong(transactionId);
             modifiedTransactionId = LOAN_TRANSACTION_IDENTIFIER + transactionId;
         }
-        for (var split : org.apache.fineract.portfolio.loanaccount.balloon.BalloonJournalRouting.split(
-                loanTransactionId, account, JournalEntryType.CREDIT, amount)) {
-            final JournalEntry journalEntry = JournalEntry.createNew(office, null, split.account(), currencyCode, modifiedTransactionId, manualEntry,
-                    transactionDate, JournalEntryType.CREDIT, split.amount(), null, PortfolioProductType.LOAN.getValue(), loanId, null,
-                    loanTransactionId, null, null, null, dimensions);
+        for (var split : org.apache.fineract.portfolio.loanaccount.balloon.BalloonJournalRouting.split(loanTransactionId, account,
+                JournalEntryType.CREDIT, amount)) {
+            final JournalEntry journalEntry = JournalEntry.createNew(office, null, split.account(), currencyCode, modifiedTransactionId,
+                    manualEntry, transactionDate, JournalEntryType.CREDIT, split.amount(), null, PortfolioProductType.LOAN.getValue(),
+                    loanId, null, loanTransactionId, null, null, null, dimensions);
             persistJournalEntry(journalEntry);
         }
     }
@@ -1064,11 +1081,11 @@ public class AccountingProcessorHelper {
             loanTransactionId = Long.parseLong(transactionId);
             modifiedTransactionId = LOAN_TRANSACTION_IDENTIFIER + transactionId;
         }
-        for (var split : org.apache.fineract.portfolio.loanaccount.balloon.BalloonJournalRouting.split(
-                loanTransactionId, account, JournalEntryType.DEBIT, amount)) {
-            final JournalEntry journalEntry = JournalEntry.createNew(office, null, split.account(), currencyCode, modifiedTransactionId, manualEntry,
-                    transactionDate, JournalEntryType.DEBIT, split.amount(), null, PortfolioProductType.LOAN.getValue(), loanId, null,
-                    loanTransactionId, null, null, null, dimensions);
+        for (var split : org.apache.fineract.portfolio.loanaccount.balloon.BalloonJournalRouting.split(loanTransactionId, account,
+                JournalEntryType.DEBIT, amount)) {
+            final JournalEntry journalEntry = JournalEntry.createNew(office, null, split.account(), currencyCode, modifiedTransactionId,
+                    manualEntry, transactionDate, JournalEntryType.DEBIT, split.amount(), null, PortfolioProductType.LOAN.getValue(),
+                    loanId, null, loanTransactionId, null, null, null, dimensions);
             persistJournalEntry(journalEntry);
         }
     }

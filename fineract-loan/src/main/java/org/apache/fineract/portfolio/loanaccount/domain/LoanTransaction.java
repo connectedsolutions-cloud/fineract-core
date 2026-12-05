@@ -207,6 +207,12 @@ public class LoanTransaction extends AbstractAuditableWithUTCDateTimeCustom<Long
     @Column(name = "cashier_id", nullable = true)
     private Long cashierId;
 
+    /** Prevents later staff-based inference after a native command explicitly found no open session. */
+    @Setter
+    @Column(name = "cashier_routing_evaluated", nullable = false)
+    private boolean cashierRoutingEvaluated;
+
+
     protected LoanTransaction() {}
 
     public static LoanTransaction incomePosting(final Loan loan, final Office office, final LocalDate dateOf, final BigDecimal amount,
@@ -405,6 +411,8 @@ public class LoanTransaction extends AbstractAuditableWithUTCDateTimeCustom<Long
                 loanTransaction.reversed, loanTransaction.paymentDetail, loanTransaction.externalId);
 
         newTransaction.balloonPaymentOperationId = loanTransaction.balloonPaymentOperationId;
+        newTransaction.cashierId = loanTransaction.cashierId;
+        newTransaction.cashierRoutingEvaluated = loanTransaction.cashierRoutingEvaluated;
 
         if (LoanTransactionType.CHARGE_PAYMENT.equals(loanTransaction.getTypeOf())
                 || LoanTransactionType.REPAYMENT_AT_DISBURSEMENT.equals(loanTransaction.getTypeOf())) {

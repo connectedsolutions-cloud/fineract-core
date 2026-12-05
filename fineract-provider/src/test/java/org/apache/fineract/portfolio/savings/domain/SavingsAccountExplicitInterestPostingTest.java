@@ -114,6 +114,13 @@ class SavingsAccountExplicitInterestPostingTest {
 
     private SavingsAccount savingsAccount(final DepositAccountType depositAccountType) {
         final SavingsAccount account = new SavingsAccount();
+        final SavingsProduct product = new SavingsProduct();
+        final var profile = new org.apache.fineract.portfolio.paymentdetail.domain.PaymentDefaultsProfile();
+        final var internal = new org.apache.fineract.portfolio.paymenttype.domain.PaymentType("Internal", "", false, 1L, "INTERNAL", true);
+        for (String operation : org.apache.fineract.portfolio.paymentdetail.service.PaymentDefaultsService.OPERATIONS)
+            profile.setMethod(operation, internal);
+        product.initializePaymentDefaults(profile);
+        ReflectionTestUtils.setField(account, "product", product);
         ReflectionTestUtils.setField(account, "depositType", depositAccountType.getValue());
         ReflectionTestUtils.setField(account, "currency", new MonetaryCurrency("USD", 2, 1));
         return account;

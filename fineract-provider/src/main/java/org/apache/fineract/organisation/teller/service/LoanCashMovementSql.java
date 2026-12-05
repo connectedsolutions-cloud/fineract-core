@@ -41,10 +41,11 @@ final class LoanCashMovementSql {
 
     static String amount(String tx, String enumAlias) {
         // The allocation is the net cash funded, including the withholding of charge tax.
-        return "CASE WHEN " + enumAlias + ".enum_value='DISBURSEMENT' THEN COALESCE((SELECT funding.amount "
+        return "COALESCE((SELECT movement.amount FROM m_loan_cashier_movement movement WHERE movement.transaction_id=" + tx
+                + ".id), CASE WHEN " + enumAlias + ".enum_value='DISBURSEMENT' THEN COALESCE((SELECT funding.amount "
                 + "FROM m_loan_committee_funding funding WHERE funding.loan_id=" + tx + ".loan_id " + "AND funding.cashier_id=" + tx
                 + ".cashier_id AND funding.cashier_receipt_id IS NOT NULL " + "AND funding.ready_date <= " + tx
                 + ".transaction_date AND funding.reversed=FALSE " + "ORDER BY funding.id DESC LIMIT 1), " + tx + ".amount) ELSE " + tx
-                + ".amount END";
+                + ".amount END)";
     }
 }

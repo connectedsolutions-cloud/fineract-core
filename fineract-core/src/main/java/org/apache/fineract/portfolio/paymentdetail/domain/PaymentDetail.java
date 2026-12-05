@@ -61,11 +61,26 @@ public class PaymentDetail extends AbstractPersistableCustom<Long> {
 
     public static PaymentDetail generatePaymentDetail(final PaymentType paymentType, final JsonCommand command,
             final Map<String, Object> changes) {
-        final String accountNumber = command.stringValueOfParameterNamed(PaymentDetailConstants.accountNumberParamName);
-        final String checkNumber = command.stringValueOfParameterNamed(PaymentDetailConstants.checkNumberParamName);
-        final String routingCode = command.stringValueOfParameterNamed(PaymentDetailConstants.routingCodeParamName);
-        final String receiptNumber = command.stringValueOfParameterNamed(PaymentDetailConstants.receiptNumberParamName);
-        final String bankNumber = command.stringValueOfParameterNamed(PaymentDetailConstants.bankNumberParamName);
+        return generatePaymentDetail(paymentType, command, changes, null);
+    }
+
+    public static PaymentDetail generatePaymentDetail(final PaymentType paymentType, final JsonCommand command,
+            final Map<String, Object> changes, final PaymentDetail original) {
+        boolean inherit = original != null && original.getPaymentType() != null && (original.getPaymentType() == paymentType
+                || paymentType.getId() != null && paymentType.getId().equals(original.getPaymentType().getId()));
+
+        final String accountNumber = inherit && !command.parameterExists(PaymentDetailConstants.accountNumberParamName)
+                ? original.accountNumber
+                : command.stringValueOfParameterNamed(PaymentDetailConstants.accountNumberParamName);
+        final String checkNumber = inherit && !command.parameterExists(PaymentDetailConstants.checkNumberParamName) ? original.checkNumber
+                : command.stringValueOfParameterNamed(PaymentDetailConstants.checkNumberParamName);
+        final String routingCode = inherit && !command.parameterExists(PaymentDetailConstants.routingCodeParamName) ? original.routingCode
+                : command.stringValueOfParameterNamed(PaymentDetailConstants.routingCodeParamName);
+        final String receiptNumber = inherit && !command.parameterExists(PaymentDetailConstants.receiptNumberParamName)
+                ? original.receiptNumber
+                : command.stringValueOfParameterNamed(PaymentDetailConstants.receiptNumberParamName);
+        final String bankNumber = inherit && !command.parameterExists(PaymentDetailConstants.bankNumberParamName) ? original.bankNumber
+                : command.stringValueOfParameterNamed(PaymentDetailConstants.bankNumberParamName);
 
         if (StringUtils.isNotBlank(accountNumber)) {
             changes.put(PaymentDetailConstants.accountNumberParamName, accountNumber);

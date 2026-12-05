@@ -48,6 +48,8 @@ import org.apache.fineract.organisation.monetary.domain.MonetaryCurrency;
 import org.apache.fineract.organisation.monetary.domain.Money;
 import org.apache.fineract.organisation.office.domain.Office;
 import org.apache.fineract.portfolio.paymentdetail.domain.PaymentDetail;
+import org.apache.fineract.portfolio.paymentdetail.service.PaymentDefaultsContext;
+import org.apache.fineract.portfolio.paymentdetail.service.PaymentDefaultsService;
 import org.apache.fineract.portfolio.savings.SavingsAccountTransactionType;
 import org.apache.fineract.portfolio.savings.data.SavingsAccountTransactionEnumData;
 import org.apache.fineract.portfolio.savings.domain.interest.EndOfDayBalance;
@@ -141,6 +143,59 @@ public final class SavingsAccountTransaction extends AbstractAuditableWithUTCDat
 
     @Column(name = "cashier_id", nullable = true)
     private Long cashierId;
+    @Column(name = "cashier_routing_evaluated", nullable = false)
+    private boolean cashierRoutingEvaluated;
+    @Column(name = "cashier_original_transaction_id")
+    private Long cashierOriginalTransactionId;
+    @Column(name = "funding_bank_account_id")
+    private Long fundingBankAccountId;
+    @Column(name = "funding_source_gl_account_id")
+    private Long fundingSourceGlAccountId;
+    @Column(name = "internal_settlement", nullable = false)
+    private boolean internalSettlement;
+
+    public Long getFundingBankAccountId() {
+        return fundingBankAccountId;
+    }
+
+    public void setFundingBankAccountId(Long value) {
+        fundingBankAccountId = value;
+    }
+
+    public Long getFundingSourceGlAccountId() {
+        return fundingSourceGlAccountId;
+    }
+
+    public void setFundingSourceGlAccountId(Long value) {
+        fundingSourceGlAccountId = value;
+    }
+
+    public boolean isInternalSettlement() {
+        return internalSettlement;
+    }
+
+    public void setInternalSettlement(boolean value) {
+        internalSettlement = value;
+    }
+
+    public boolean isCashierRoutingEvaluated() {
+        return cashierRoutingEvaluated;
+    }
+
+    public void setCashierRoutingEvaluated(boolean value) {
+        cashierRoutingEvaluated = value;
+    }
+
+    public Long getCashierOriginalTransactionId() {
+        return cashierOriginalTransactionId;
+    }
+
+    public void inheritCashierOrigin(SavingsAccountTransaction original) {
+        cashierOriginalTransactionId = original.getId();
+        fundingBankAccountId = original.fundingBankAccountId;
+        fundingSourceGlAccountId = original.fundingSourceGlAccountId;
+        internalSettlement = original.internalSettlement;
+    }
 
     SavingsAccountTransaction() {}
 
@@ -154,6 +209,11 @@ public final class SavingsAccountTransaction extends AbstractAuditableWithUTCDat
         this.amount = amount;
         this.reversed = isReversed;
         this.paymentDetail = paymentDetail;
+        String operation = SavingsAccountTransactionType.fromInt(typeOf).name();
+        if (this.paymentDetail == null && savingsAccount != null && !PaymentDefaultsContext.isSuppressed()
+                && PaymentDefaultsService.OPERATIONS.contains(operation)) {
+            this.paymentDetail = savingsAccount.savingsProduct().defaultPaymentDetail(operation);
+        }
         this.createdDateToRemove = null; // #audit backward compatibility deprecated
         this.submittedOnDate = DateUtils.getBusinessLocalDate();
         this.isManualTransaction = isManualTransaction;
@@ -344,6 +404,7 @@ public final class SavingsAccountTransaction extends AbstractAuditableWithUTCDat
                 accountTransaction.paymentDetail, accountTransaction.typeOf, accountTransaction.getTransactionDate(),
                 accountTransaction.amount, accountTransaction.reversed, accountTransaction.isManualTransaction,
                 accountTransaction.lienTransaction, accountTransaction.refNo);
+        copy.inheritCashierOrigin(accountTransaction);
         accountTransaction.taxDetails.forEach(
                 detail -> copy.taxDetails.add(new SavingsAccountTransactionTaxDetails(copy, detail.getTaxComponent(), detail.getAmount())));
         return copy;

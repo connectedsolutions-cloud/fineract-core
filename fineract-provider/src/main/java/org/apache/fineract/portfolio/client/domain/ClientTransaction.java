@@ -95,6 +95,24 @@ public class ClientTransaction extends AbstractAuditableWithUTCDateTimeCustom<Lo
 
     @Column(name = "cashier_id", nullable = true)
     private Long cashierId;
+    @Column(name = "cashier_routing_evaluated", nullable = false)
+    private boolean cashierRoutingEvaluated;
+
+    public boolean isCashierRoutingEvaluated() {
+        return cashierRoutingEvaluated;
+    }
+
+    public void setCashierRoutingEvaluated(boolean value) {
+        cashierRoutingEvaluated = value;
+    }
+
+    public PaymentDetail getPaymentDetail() {
+        return paymentDetail;
+    }
+
+    public BigDecimal getCashierAmount() {
+        return amount;
+    }
 
     @Transient
     private OrganisationCurrency currency;
@@ -130,6 +148,10 @@ public class ClientTransaction extends AbstractAuditableWithUTCDateTimeCustom<Lo
         this.externalId = externalId;
         this.currencyCode = currencyCode;
         this.submittedOnDate = DateUtils.getBusinessLocalDate();
+    }
+
+    public void setPaymentDetail(PaymentDetail detail) {
+        this.paymentDetail = detail;
     }
 
     public void reverse() {

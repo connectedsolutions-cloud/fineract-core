@@ -132,7 +132,8 @@ public class CommandSourceService {
     @Transactional
     public CommandProcessingResult processCommand(NewCommandSourceHandler handler, JsonCommand command, CommandSource commandSource,
             AppUser user, boolean isApprovedByChecker) {
-        final CommandProcessingResult result = handler.processCommand(command);
+        final CommandProcessingResult result = org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext.execute(command,
+                () -> handler.processCommand(command));
 
         String permission = commandSource.getPermissionCode();
         boolean isMakerChecker = configurationDomainService.isMakerCheckerEnabledForTask(permission);

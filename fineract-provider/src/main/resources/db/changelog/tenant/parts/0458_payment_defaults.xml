@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.3.xsd">
+ <changeSet id="0458-payment-defaults" author="credesal">
+  <createTable tableName="m_payment_defaults_profile"><column name="id" type="BIGINT"><constraints primaryKey="true" nullable="false"/></column></createTable>
+  <insert tableName="m_payment_defaults_profile"><column name="id" valueNumeric="1"/></insert>
+  <createTable tableName="m_payment_type_default">
+   <column name="profile_id" type="BIGINT"><constraints nullable="false" references="m_payment_defaults_profile(id)" foreignKeyName="fk_payment_defaults_profile"/></column>
+   <column name="operation" type="VARCHAR(40)"><constraints nullable="false"/></column>
+   <column name="payment_type_id" type="BIGINT"><constraints nullable="false" references="m_payment_type(id)" foreignKeyName="fk_payment_defaults_method"/></column>
+  </createTable>
+  <addPrimaryKey tableName="m_payment_type_default" columnNames="profile_id,operation" constraintName="pk_payment_type_default"/>
+  <createTable tableName="m_savings_product_payment_default">
+   <column name="product_id" type="BIGINT"><constraints nullable="false" references="m_savings_product(id)" foreignKeyName="fk_product_payment_default_product"/></column>
+   <column name="operation" type="VARCHAR(40)"><constraints nullable="false"/></column>
+   <column name="payment_type_id" type="BIGINT"><constraints nullable="false" references="m_payment_type(id)" foreignKeyName="fk_product_payment_default_method"/></column>
+  </createTable>
+  <addPrimaryKey tableName="m_savings_product_payment_default" columnNames="product_id,operation" constraintName="pk_product_payment_default"/>
+  <addColumn tableName="m_savings_product"><column name="payment_defaults_profile_id" type="BIGINT" defaultValueNumeric="1"><constraints nullable="false" references="m_payment_defaults_profile(id)" foreignKeyName="fk_savings_product_payment_profile"/></column></addColumn>
+  <sql><![CDATA[
+   INSERT INTO m_payment_type (value,description,is_cash_payment,order_position,code_name,is_system_defined)
+   SELECT 'Movimiento interno / Internal entry','Account entries without physical money handover',false,900,'CREDESAL_INTERNAL_ENTRY',true
+   WHERE NOT EXISTS (SELECT 1 FROM m_payment_type WHERE code_name='CREDESAL_INTERNAL_ENTRY');
+   INSERT INTO m_payment_type (value,description,is_cash_payment,order_position,code_name,is_system_defined)
+   SELECT 'Efectivo / Cash','Default external cash handover',true,1,'CREDESAL_DEFAULT_CASH',true
+   WHERE NOT EXISTS (SELECT 1 FROM m_payment_type WHERE code_name='CREDESAL_DEFAULT_CASH');
+  ]]></sql>
+  <sql>INSERT INTO m_payment_type_default(profile_id,operation,payment_type_id) SELECT 1,'EXTERNAL',MIN(id) FROM m_payment_type WHERE code_name='CREDESAL_DEFAULT_CASH'</sql>
+  <sql>INSERT INTO m_payment_type_default(profile_id,operation,payment_type_id) SELECT 1,'DEPOSIT',MIN(id) FROM m_payment_type WHERE code_name='CREDESAL_DEFAULT_CASH'</sql>
+  <sql>INSERT INTO m_payment_type_default(profile_id,operation,payment_type_id) SELECT 1,'WITHDRAWAL',MIN(id) FROM m_payment_type WHERE code_name='CREDESAL_DEFAULT_CASH'</sql>
+  <sql>INSERT INTO m_payment_type_default(profile_id,operation,payment_type_id) SELECT 1,'INTEREST_POSTING',MIN(id) FROM m_payment_type WHERE code_name='CREDESAL_INTERNAL_ENTRY'</sql>
+  <sql>INSERT INTO m_payment_type_default(profile_id,operation,payment_type_id) SELECT 1,'WITHDRAWAL_FEE',MIN(id) FROM m_payment_type WHERE code_name='CREDESAL_INTERNAL_ENTRY'</sql>
+  <sql>INSERT INTO m_payment_type_default(profile_id,operation,payment_type_id) SELECT 1,'ANNUAL_FEE',MIN(id) FROM m_payment_type WHERE code_name='CREDESAL_INTERNAL_ENTRY'</sql>
+  <sql>INSERT INTO m_payment_type_default(profile_id,operation,payment_type_id) SELECT 1,'WAIVE_CHARGES',MIN(id) FROM m_payment_type WHERE code_name='CREDESAL_INTERNAL_ENTRY'</sql>
+  <sql>INSERT INTO m_payment_type_default(profile_id,operation,payment_type_id) SELECT 1,'PAY_CHARGE',MIN(id) FROM m_payment_type WHERE code_name='CREDESAL_INTERNAL_ENTRY'</sql>
+  <sql>INSERT INTO m_payment_type_default(profile_id,operation,payment_type_id) SELECT 1,'OVERDRAFT_INTEREST',MIN(id) FROM m_payment_type WHERE code_name='CREDESAL_INTERNAL_ENTRY'</sql>
+  <sql>INSERT INTO m_payment_type_default(profile_id,operation,payment_type_id) SELECT 1,'REINVESTMENT',MIN(id) FROM m_payment_type WHERE code_name='CREDESAL_INTERNAL_ENTRY'</sql>
+  <sql>INSERT INTO m_payment_type_default(profile_id,operation,payment_type_id) SELECT 1,'CLIENT_WAIVER',MIN(id) FROM m_payment_type WHERE code_name='CREDESAL_INTERNAL_ENTRY'</sql>
+  <sql>INSERT INTO m_payment_type_default(profile_id,operation,payment_type_id) SELECT 1,'INTERNAL_TRANSFER',MIN(id) FROM m_payment_type WHERE code_name='CREDESAL_INTERNAL_ENTRY'</sql>
+ </changeSet>
+</databaseChangeLog>

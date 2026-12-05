@@ -1210,7 +1210,7 @@ public class LoanTransactionValidatorImpl implements LoanTransactionValidator {
                     LoanApiConstants.disbursementNetDisbursalAmountParameterName));
         } else {
             disbursementParameters = new HashSet<>(Arrays.asList("actualDisbursementDate", "externalId", "note", "locale", "dateFormat",
-                    "paymentTypeId", "accountNumber", "checkNumber", "routingCode", "receiptNumber", "bankNumber", "adjustRepaymentDate",
+                    "paymentTypeId", "cashierId", "accountNumber", "checkNumber", "routingCode", "receiptNumber", "bankNumber", "adjustRepaymentDate",
                     LoanApiConstants.principalDisbursedParameterName, LoanApiConstants.fixedEmiAmountParameterName,
                     LoanApiConstants.postDatedChecks, LoanApiConstants.disbursementNetDisbursalAmountParameterName));
         }
@@ -1248,7 +1248,7 @@ public class LoanTransactionValidatorImpl implements LoanTransactionValidator {
     protected Set<String> getRepaymentParameters() {
         return new HashSet<>(Arrays.asList("transactionDate", "transactionAmount", "externalId", "note", "locale", "dateFormat",
                 "paymentTypeId", "accountNumber", "checkNumber", "routingCode", "receiptNumber", "bankNumber", "loanId",
-                "numberOfRepayments", "interestRefundCalculation", "balloonId", "balloonQuoteHash"));
+                "numberOfRepayments", "interestRefundCalculation", "balloonId", "balloonQuoteHash", "cashierId"));
     }
 
     @Override

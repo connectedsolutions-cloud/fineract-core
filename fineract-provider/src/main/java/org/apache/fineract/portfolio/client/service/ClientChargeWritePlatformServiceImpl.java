@@ -69,6 +69,9 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class ClientChargeWritePlatformServiceImpl implements ClientChargeWritePlatformService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.apache.fineract.organisation.teller.service.ProductCashierMovementService productCashierMovements;
+
     private final ChargeRepositoryWrapper chargeRepository;
     private final ClientRepositoryWrapper clientRepository;
     private final ClientChargeDataValidator clientChargeDataValidator;
@@ -153,13 +156,11 @@ public class ClientChargeWritePlatformServiceImpl implements ClientChargeWritePl
 
             // create Payment Transaction
             final Map<String, Object> changes = new LinkedHashMap<>();
-            final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
+            final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetailOrDefault(command,
+                    changes, "EXTERNAL");
 
             ClientTransaction clientTransaction = ClientTransaction.payCharge(client, client.getOffice(), paymentDetail, transactionDate,
                     chargePaid, clientCharge.getCurrency().getCode(), transactionExternalId);
-            if (command.parameterExists("cashierId")) {
-                clientTransaction.setCashierId(command.longValueOfParameterNamed("cashierId"));
-            }
             this.clientTransactionRepository.saveAndFlush(clientTransaction);
             invoiceService.createDraftForClientTransactionIfMissing(clientTransaction.getId());
 
@@ -205,7 +206,9 @@ public class ClientChargeWritePlatformServiceImpl implements ClientChargeWritePl
             // create Waiver Transaction
             ClientTransaction clientTransaction = ClientTransaction.waiver(client, client.getOffice(), transactionDate, waivedAmount,
                     clientCharge.getCurrency().getCode());
+            clientTransaction.setPaymentDetail(this.paymentDetailWritePlatformService.defaultPaymentDetail("CLIENT_WAIVER"));
             this.clientTransactionRepository.saveAndFlush(clientTransaction);
+            productCashierMovements.client(clientTransaction.getId());
 
             // update charge paid by associations
             final ClientChargePaidBy chargePaidBy = ClientChargePaidBy.instance(clientTransaction, clientCharge, waivedAmount.getAmount());

@@ -349,7 +349,7 @@ public class TellerWritePlatformServiceJpaImpl implements TellerWritePlatformSer
 
         validateUserPriviledgeOnTellerAndRetrieve(currentUser, tellerId);
 
-        return this.cashierRepository.findById(cashierId).orElse(null);
+        return this.cashierRepository.findByIdForUpdate(cashierId).orElse(null);
     }
 
     @Override
