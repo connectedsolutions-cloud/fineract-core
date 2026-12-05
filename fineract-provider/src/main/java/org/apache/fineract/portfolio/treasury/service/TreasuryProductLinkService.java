@@ -66,7 +66,7 @@ public class TreasuryProductLinkService {
         }
         DepositAccountType depositType = account.depositAccountType();
         for (SavingsTransactionDTO transaction : savings.getNewSavingsTransactions()) {
-            if (transaction.isAccountTransfer() || transaction.isOverdraftTransaction() || transaction.getTransactionId() == null) {
+            if (transaction.isAccountTransfer() || transaction.getTransactionId() == null) {
                 continue;
             }
             Long entityId = Long.valueOf(transaction.getTransactionId());

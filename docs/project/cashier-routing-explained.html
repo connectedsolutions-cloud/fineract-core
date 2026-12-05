@@ -7,11 +7,11 @@
 @media(max-width:700px){.decision-path{grid-template-columns:1fr;gap:5px;padding:11px}.decision-branches{margin-left:8px;padding-left:12px}.decision-branch:before{width:12px;left:-12px}.domain-group h3{font-size:23px}.domain-nav{gap:6px}.domain-group .flow-body{padding-inline:12px}.decision-question{font-size:14px}.domain-meta{line-height:1.6}}
 @media print{.domain-context{break-inside:avoid}.decision-path{break-inside:avoid}.domain-group{break-inside:auto}}
 .investigation{margin:24px 0;padding:20px;background:#f1f5f8;border-radius:8px}.investigation h4{font-size:17px;margin:12px 0}.investigation .investigation-item{padding:18px 0;border-top:1px solid var(--line)}.investigation td:first-child{min-width:110px}.investigation table{background:white}.investigation .badge{white-space:normal}.investigation .references a{overflow-wrap:anywhere}@media(max-width:700px){.investigation{padding:12px}}
-</style></head><body><a class="skip" href="#main">Skip to document</a><aside><div class="brand">Credesal</div><div class="nav-label">Cashier routing · delivery record</div><nav aria-label="Document sections"><a href="#overview" data-page="overview" aria-current="page">Done &amp; pending <span>Status</span></a><a href="#flows" data-page="flows">Done flows <span>25</span></a><a href="#checks" data-page="checks">Done checks <span>82</span></a><a href="#pending" data-page="pending">Pending work <span>7 items</span></a><a href="#sources" data-page="sources">Sources & evidence <span>Links</span></a></nav><footer>Snapshot: December 5, 2026<br>Work item <strong>30</strong><br>Runtime context <strong>104</strong><br>Code-only context <strong>105</strong><p style="margin-top:18px">A reference document.<br>Status changes belong in the checklist and tracker.</p></footer></aside>
-<main id="main"><header><h1>What cashier routing covers.<br>What still needs work.</h1><p class="intro">Start with what is done and what is still pending. Follow any item to its flows, checks, evidence or remaining validation and delivery steps.</p><div class="snapshot"><span class="badge">Focused local acceptance passed</span><span class="badge pending" id="pr-status">PR review pending</span><span>As of December 5, 2026 · synthetic local sandbox</span></div></header>
+</style></head><body><a class="skip" href="#main">Skip to document</a><aside><div class="brand">Credesal</div><div class="nav-label">Cashier routing · delivery record</div><nav aria-label="Document sections"><a href="#overview" data-page="overview" aria-current="page">Done &amp; pending <span>Status</span></a><a href="#flows" data-page="flows">Done flows <span>25</span></a><a href="#checks" data-page="checks">Done checks <span>82</span></a><a href="#pending" data-page="pending">Pending work <span>7 items</span></a><a href="#sources" data-page="sources">Sources & evidence <span>Links</span></a></nav><footer>Snapshot: December 5, 2026<br>Work item <strong>30</strong><br>Original runtime <strong>104</strong><br>Original code check <strong>105</strong><br>Latest native: <strong>19/19</strong> · check130<p style="margin-top:18px">A reference document.<br>Status changes belong in the checklist and tracker.</p></footer></aside>
+<main id="main"><header><h1>What cashier routing covers.<br>What still needs work.</h1><p class="intro">Start with what is done and what is still pending. Follow any item to its flows, checks, evidence or remaining validation and delivery steps.</p><div class="snapshot"><span class="badge">Original focused cohort passed</span><span class="badge pending" id="pr-status">PR review pending</span><span>As of December 5, 2026 · synthetic local sandbox</span></div></header>
 <section class="tabpage" id="overview" aria-labelledby="overview-title"><div class="two-col status-overview" aria-label="Done and pending work">
 <div><h2 id="overview-title">Done</h2><p><span class="badge">Implemented · locally accepted</span></p><ul class="lined-list"><li><a href="#flows"><b>25 covered flow rows</b></a><p>Savings, FD/RD, loan refunds/recovery, share settlement and shared controls. Expand any flow to see what changed.</p></li><li><a href="#checks"><b>82 unique named checks passed</b></a><p>Native, UI/component, unit, ownership and tenant checks from the accepted local cohort. Separate from the regression test totals.</p></li><li><a href="#sources"><b>Implementation committed and pushed</b></a><p>Backend/frontend commits and the original HTML/checklist documentation are in the paired draft PRs. Review and merge remain pending.</p></li><li><a href="#sources"><b>Validation evidence recorded</b></a><p>64 backend / 31 frontend tests, native financial acceptance and clean-commit checks. Work30, runtime 104 and code-only 105.</p></li></ul></div>
-<div><h2>Pending</h2><p><span class="badge pending">4 broader checks +3 delivery steps</span></p><ul class="lined-list"><li><a href="#requirement-130"><b>#130 · In progress: generated-event classification</b></a><p>Six correct bank-method controls pass. Conflicting-setting assertions need contract review; native configuration acceptance remains pending.</p></li><li><a href="#requirement-132"><b>#132 · Specialized net settlements</b></a><p>Combined interest, tax, penalty and residual reinvestment cases.</p></li><li><a href="#requirement-147"><b>#147 · Chargeback and broader corrections</b></a><p>Source ownership, missing details and correction/receipt owners.</p></li><li><a href="#requirement-128"><b>#128 · Committee-funded delegated payout</b></a><p>Full bank→vault→cashier→native-loan pipeline; separate work 29.</p></li><li><a href="#delivery-review"><b>Review both draft PRs and resolve their base</b></a><p>Paired backend/frontend review and committee prerequisite.</p></li><li><a href="#delivery-rollout"><b>Merge and authorize rollout</b></a><p>Integration, tenant upgrades and deployment have not been performed by this work.</p></li><li><a href="#delivery-verify"><b>Verify the actual deployed state</b></a><p>New evidence bound to deployed commits and tenant lifetime.</p></li></ul></div></div>
+<div><h2>Pending</h2><p><span class="badge pending">4 broader checks +3 delivery steps</span></p><ul class="lined-list"><li><a href="#requirement-130"><b>#130 · In progress: generated-event classification</b></a><p>19 native scenarios passed; a valid overdraft bank-book omission was confirmed and fixed. UI/accrual and amount-changing recalculation coverage remain.</p></li><li><a href="#requirement-132"><b>#132 · Specialized net settlements</b></a><p>Combined interest, tax, penalty and residual reinvestment cases.</p></li><li><a href="#requirement-147"><b>#147 · Chargeback and broader corrections</b></a><p>Source ownership, missing details and correction/receipt owners.</p></li><li><a href="#requirement-128"><b>#128 · Committee-funded delegated payout</b></a><p>Full bank→vault→cashier→native-loan pipeline; separate work 29.</p></li><li><a href="#delivery-review"><b>Review both draft PRs and resolve their base</b></a><p>Paired backend/frontend review and committee prerequisite.</p></li><li><a href="#delivery-rollout"><b>Merge and authorize rollout</b></a><p>Integration, tenant upgrades and deployment have not been performed by this work.</p></li><li><a href="#delivery-verify"><b>Verify the actual deployed state</b></a><p>New evidence bound to deployed commits and tenant lifetime.</p></li></ul></div></div>
 <p class="meta">“Done” describes the focused local acceptance and delivered source. The four broader tracker requirements are outside the 82 accepted identifiers; they remain pending. This dated snapshot does not assert production acceptance.</p>
 <p>Explore completed work by domain: <a href="#domain-loans">Loans</a>, <a href="#domain-savings">Savings</a>, <a href="#domain-shares">Shares</a>, <a href="#domain-fixed">Fixed deposits</a>, <a href="#domain-recurring">Recurring deposits</a>, <a href="#domain-clients">Client fees</a>, <a href="#domain-accounting">Transfers/accounting</a> and <a href="#domain-shared">Shared controls</a>. Each domain has its own decision map, flow explanations, acceptance links and related pending work.</p><div class="two-col"><div><h2>Rules applied across the work</h2><ul class="lined-list"><li><b>Use the actual funding source</b><p>Reuse configured payment methods, product/channel GL mappings and the existing bank catalog. No second bank catalog or universal routing selector.</p></li><li><b>Keep both people in the audit</b><p>Prefer the confirmer’s eligible own session. Otherwise require explicit office-session selection; save the confirmer separately from the session employee. Existing action permission governs confirmation.</p></li><li><b>Allow a genuine no-session action</b><p>When no eligible session exists, allow the native action without cashier posting and save that decision. A later session must not acquire it.</p></li><li><b>Count physical cash correctly</b><p>Separate cheques from spendable till cash. Enforce cash availability, session state and the shared closure lock.</p></li><li><b>Keep one accounting owner</b><p>Internal transfers, reinvestment and disbursal-settled client fees do not collect or deliver money again. Generated methods stay configurable.</p></li><li><b>Preserve the original source on correction</b><p>Keep saved session, bank, GL, instrument and identities after mapping changes. Reject unsupported closed-session or linked-credit corrections.</p></li></ul></div><div><h2>Read the status accurately</h2><table class="status-table"><tbody><tr><td>Implemented and accepted</td><td>All 25 focused rows; 82 named checks in cohort <code>CFR-23279128</code>.</td></tr><tr><td>Regression evidence</td><td>64 backend tests and 31 frontend tests. These counts are separate from the 82 acceptance identifiers.</td></tr><tr><td>Committed delivery</td><td>Both repos pushed; clean frontend commit passed 31 tests and Angular compilation. Backend scoped hashes match accepted runtime source.</td></tr><tr><td>Pending review</td><td><a href="#delivery-review">Both PRs remain drafts on the committee prerequisite branch.</a></td></tr><tr><td>Pending broader checks</td><td><a href="#requirement-130">130</a>, <a href="#requirement-132">132</a>, <a href="#requirement-147">147</a> and separate committee <a href="#requirement-128">128</a>.</td></tr><tr><td>Production</td><td>No merge, production rollout or deployed-commit acceptance is asserted.</td></tr></tbody></table><button class="text-button" data-go="pending">See the remaining work</button></div></div></section>
 <section class="tabpage" id="flows" hidden aria-labelledby="flows-title"><h2 id="flows-title">Done flows, grouped by domain</h2><p>Choose a domain, read its money-path decisions, then expand any flow for its own decision map, exact mechanism and acceptance checks. Domain totals still cover the same 25 canonical rows. Loan disbursal/ordinary repayment and existing share purchases remain baseline context, not extra counted rows.</p><div class="toolbar"><label class="field grow">Find a flow<input type="search" id="flow-search" placeholder="Savings, refund, source, delegation…"></label><label class="field">Domain<select id="family"><option value="">All domains</option></select></label><button class="action" id="expand">Expand visible</button><button class="action" id="collapse">Collapse all</button></div><p class="meta" id="flow-count" aria-live="polite"></p><div id="domain-nav" class="domain-nav" aria-label="Jump to a domain"></div><div id="flow-list"></div></section>
@@ -2578,7 +2578,7 @@
   ],
   "diagramNote": "Decision diagrams explain the cited implemented policy. Pending branches name their tracker requirement and do not claim acceptance of untested combinations.",
   "check130Investigation": {
-    "status": "In progress · configuration matrix under validation",
+    "status": "Native subset passed · broader130 still pending",
     "date": "December 5, 2026",
     "unitTotal": 38,
     "unitPassed": 32,
@@ -2586,50 +2586,50 @@
     "matrixPassed": 18,
     "baselinePassed": 14,
     "directionCases": 6,
-    "note": "Initial38 probes:32 assertions passed/6 failed under an unconditional bank-precedence assumption for cash-flagged bank methods. Those failures alone do not prove a defect. New6 noncash BANK_TRANSFER controls pass. Native accounting/bank/session acceptance remains pending; no application or settings changes.",
+    "note": "Earlier38 code probes and6 correct-method controls remain separate history. Latest native run passes19 scenarios;33 relevant backend regressions pass. The original25/82 accepted cohort is historical and is not relabeled as a new full run after this patch.",
     "evidenceRelative": "tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check-130-investigation-20261205/initial-01/",
     "items": [
       {
         "id": "130-A",
         "title": "Effective method and applicable bank route",
-        "state": "Correct-method controls pass · native cases pending",
-        "detail": "All six noncash BANK_TRANSFER controls exclude cashier custody. Earlier cash-flag bank tests do not establish the supported outcome for conflicting settings.",
-        "next": "Trace operation→effective method→applicable GL role/mapping→actual bank/cash/book owner, then validate supported configurations."
+        "state": "Native subset passed · genuine bank-book omission fixed",
+        "detail": "Correct bank method/source excludes cashier custody. A valid overdraft-funded bank withdrawal exposed a missing bank link; the blanket overdraft skip was removed only after native confirmation.",
+        "next": "Keep supported configuration coverage explicit; validate applicable accrual-mode counterparts before parent130 completion."
       },
       {
         "id": "130-B",
         "title": "Intended settlement and native accounting",
-        "state": "Configuration and native settlement analysis pending",
-        "detail": "Different native events use different GL roles. Payment-channel overrides apply to SAVINGS_REFERENCE; a mapping’s existence does not prove it controls every generated event.",
-        "next": "Define intended settlement under actual configured accounting, then compare GL/savings effect with bank/till custody."
+        "state": "Cash-based native19-scenario subset passed",
+        "detail": "Actual cash, cheque-clearing and bank delivery use their configured GL sources. Both tested bank books reconcile to native GL after the fix. Book-only interest/fees do not create handovers; unpaid cash-based waiver requires no journal.",
+        "next": "Do not extend these passes to untested accounting-mode/settlement combinations."
       },
       {
         "id": "130-C",
         "title": "Recalculation and configuration changes",
-        "state": "Expected ownership and native cases pending",
-        "detail": "Recalculation rebuilds interest through a default-resolving factory. The supported original-source versus current-default behavior must be established before judging it.",
-        "next": "Test changes in method, source and confirmer and relevant closed-session behavior against that contract."
+        "state": "Retained-original/default-change case passed · amount-changing case pending",
+        "detail": "Changing to another noncash method and confirmer did not force a new native posting; the original transaction/method remained. No new custody was acquired.",
+        "next": "Find a legitimate amount-changing recalculation scenario and verify its intended original/default ownership; do not force replacement as a test assumption."
       },
       {
         "id": "130-D",
         "title": "Native instrument/session matrix",
-        "state": "Integration evidence pending",
-        "detail": "Configured noncash/cash/internal service probes pass; new correct bank-method custody controls pass6/6. Full native scenarios remain pending.",
-        "next": "Validate representative valid cash/cheque/bank/book setups across session states; compare journal, availability and audit."
+        "state": "Own/delegated cash, bank and cheque cases passed",
+        "detail": "Native GL/custody, original-source undo and representative instrument/session outcomes pass, including bank-overdraft receipt/payout/undo. Setup also freezes a no-session receipt before opening a session.",
+        "next": "Retain the established guard evidence; cover any remaining scenario-specific states under the full parent contract."
       },
       {
         "id": "130-E",
         "title": "Generated forms and refresh",
-        "state": "Applicable preview/action coverage pending",
-        "detail": "Generated bank preview is not automatically required merely because a method has a catalog mapping. It depends on the applicable native operation and supported route.",
-        "next": "Verify required source notice, payload, lookup/permission, refresh and EN/ES against each supported configuration."
+        "state": "Existing Treasury surface inspected · broader generated UI pending",
+        "detail": "The fix reuses existing bank receipt/payout API fields and movement kinds already handled by Mifos Treasury, with no new route selector, labels or request fields.",
+        "next": "Complete generated-form/permission/lookup/refresh acceptance for the tested configurations and applicable EN/ES states."
       },
       {
         "id": "130-F",
         "title": "Internal/replay provenance",
-        "state": "Partial unit coverage · native combinations pending",
-        "detail": "Internal context and evaluated IDs are guarded. Fresh recalculation must be tested against the intended configuration/ownership contract.",
-        "next": "Verify transfers/reinvestment/source-exact/replay under effective methods without duplicate handover."
+        "state": "Native internal transfer and repeated-posting cases passed",
+        "detail": "Internal legs create no extra bank/cash custody; repeating the same interest command is once-only. Original source-exact suppression is unchanged.",
+        "next": "Keep amount-changing replay and untested mode-specific combinations explicit."
       }
     ],
     "eventMatrix": [
@@ -2689,7 +2689,136 @@
       }
     ],
     "bankControlPassed": 6,
-    "assessment": "No supported-configuration routing defect established. Bank-routed operations must not create cashier transactions; correctly configured noncash bank-method controls pass."
+    "assessment": "Correct configuration governs intended routes.19 native scenarios now pass. One valid overdraft bank-book integration defect was confirmed and narrowly fixed; original cash-flagged bank assertions remain a separate unproven defect interpretation.",
+    "nativeRun": {
+      "status": "passed ·19/19 native scenarios",
+      "cohort": "CFR-0f26491c",
+      "planned": 19,
+      "passed": 19,
+      "failed": 0,
+      "regressionTests": 33,
+      "evidenceRelative": "tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check-130-native-20261205/run-06/",
+      "cases": [
+        {
+          "name": "noncash_generated_interest",
+          "title": "Generated interest",
+          "result": "passed",
+          "outcome": "Noncash savings credit; balanced native GL, no bank/till custody."
+        },
+        {
+          "name": "noncash_bank_method_on_book_interest",
+          "title": "Bank-labelled method on book interest",
+          "result": "passed",
+          "outcome": "Native role is savings bookkeeping: no bank payout and no cashier transaction."
+        },
+        {
+          "name": "native_bank_delivery_after_book_interest",
+          "title": "Actual bank delivery",
+          "result": "passed",
+          "outcome": "Applicable bank mapping updates bank/GL once; no cashier custody."
+        },
+        {
+          "name": "native_cash_delivery_own_session",
+          "title": "Cash delivery · own session",
+          "result": "passed",
+          "outcome": "Physical cash and configured cash GL reduce once; own-session snapshot."
+        },
+        {
+          "name": "native_cash_delivery_delegated_session",
+          "title": "Cash delivery · delegated",
+          "result": "passed",
+          "outcome": "Selected session delivers once; confirmer and employee remain distinct."
+        },
+        {
+          "name": "native_cheque_delivery",
+          "title": "Cheque delivery via clearing",
+          "result": "passed",
+          "outcome": "Cheque custody recorded; clearing GL used; physical cash unchanged."
+        },
+        {
+          "name": "cash_delivery_undo_original_session",
+          "title": "Cash delivery undo",
+          "result": "passed",
+          "outcome": "Original session and custody are reversed once."
+        },
+        {
+          "name": "internal_transfer_after_book_interest",
+          "title": "Internal savings transfer",
+          "result": "passed",
+          "outcome": "Both native legs internal, no extra bank/till movement."
+        },
+        {
+          "name": "same_interest_repost_no_duplicate",
+          "title": "Repeat interest command",
+          "result": "passed",
+          "outcome": "No extra transaction or custody acquired."
+        },
+        {
+          "name": "noncash_generated_paid_charge",
+          "title": "Paid account charge · book method",
+          "result": "passed",
+          "outcome": "Native account/GL effect only; no second collection."
+        },
+        {
+          "name": "noncash_generated_charge_waiver",
+          "title": "Unpaid charge waiver · cash-based",
+          "result": "passed",
+          "outcome": "No native cash-based journal required; no account-balance/custody change."
+        },
+        {
+          "name": "noncash_generated_annual_fee",
+          "title": "Annual fee · book method",
+          "result": "passed",
+          "outcome": "Native deduction/GL only, no cashier or bank handover."
+        },
+        {
+          "name": "noncash_withdrawal_fee_does_not_collect_again",
+          "title": "Withdrawal fee · book method",
+          "result": "passed",
+          "outcome": "Only the actual cash withdrawal changes physical cash; fee is an account deduction."
+        },
+        {
+          "name": "noncash_overdraft_interest_with_receivable_mapping",
+          "title": "Overdraft interest · receivable mapping",
+          "result": "passed",
+          "outcome": "Valid noncash method maps the relevant role to receivable; no cashier/bank settlement for the interest."
+        },
+        {
+          "name": "bank_delivery_undo_keeps_original_after_mapping_change",
+          "title": "Bank undo after mapping change",
+          "result": "passed",
+          "outcome": "Original bank/GL retained; newly mapped bank unchanged."
+        },
+        {
+          "name": "noncash_interest_recalculation_after_default_and_actor_change",
+          "title": "Default/actor change and interest repost",
+          "result": "passed",
+          "outcome": "Native retained original posting in this case; original method/ownership stays, no new custody. Amount-changing replacement not claimed."
+        },
+        {
+          "name": "bank_receipt_reducing_overdraft_and_undo",
+          "title": "Bank receipt reducing overdraft + undo",
+          "result": "passed",
+          "outcome": "Bank book/native GL increase once, undo restores original bank; no cashier."
+        },
+        {
+          "name": "bank_payout_extending_overdraft_and_undo",
+          "title": "Bank payout extending overdraft + undo",
+          "result": "passed",
+          "outcome": "Bank book/native GL reduce once, undo restores original bank; no cashier."
+        },
+        {
+          "name": "bank_running_final_and_gl_balances_reconcile",
+          "title": "Full bank reconciliation",
+          "result": "passed",
+          "outcome": "Every running balance and both final bank balances equal native GL balances."
+        }
+      ],
+      "scope": "Valid cash-based configurations; six book-only generated types and actual bank/cash/cheque delivery/correction/internal cases. Actual bank routes create no cashier transactions.",
+      "confirmedIssue": "One valid-configuration bank-book omission was confirmed and fixed: the blanket overdraft skip excluded real bank-funded savings deposits/withdrawals and undo. It did not create cashier double posting. The narrow fix preserves resolved sources and existing internal/transfer/source-exact guards.",
+      "remaining": "Parent130 stays open for applicable accrual-mode counterparts, generated-form/permission/refresh acceptance, and a genuinely amount-changing recalculation case; this run retained the original interest posting.",
+      "cleanup": "Temporary users disabled; owned product operation overrides cleared; any temporary shared opening mapping restored. Synthetic financial fixtures retained. No production/reset/sync/COB or historical backfill."
+    }
   }
 }
 </script>
@@ -2712,8 +2841,9 @@ function renderFlows(){const q=$('flow-search').value.toLowerCase(),family=$('fa
 
 function renderChecks(){const q=$('check-search').value.toLowerCase(),kind=$('kind').value,flow=$('check-flow').value,visible=data.checks.filter(c=>(!kind||c.kind===kind)&&(!flow||c.flows.includes(flow))&&JSON.stringify(c).toLowerCase().includes(q));$('check-count').textContent=visible.length+' of 82 unique checks · '+visible.filter(c=>c.status==='passed').length+' passed in the recorded cohort';$('check-empty').hidden=visible.length>0;$('check-list').innerHTML=visible.map(c=>'<tr id="check-'+c.id+'"><td><span class="badge">Passed</span><p>'+esc(c.kind)+'</p><a href="'+esc(data.evidenceBase+'results.json')+'" title="Local-only raw named results">Local result source</a></td><td><code>'+c.id+'</code><p>'+esc(c.description)+'</p></td><td>'+c.flows.map(id=>'<a class="flow-chip" href="#flow-'+id+'" data-flow="'+id+'">'+id+'</a>').join('')+'</td></tr>').join('');document.querySelectorAll('[data-flow]').forEach(a=>a.onclick=e=>{e.preventDefault();openFlow(a.dataset.flow)})}
 $('flow-search').oninput=renderFlows;$('family').onchange=renderFlows;$('check-search').oninput=renderChecks;$('kind').onchange=renderChecks;$('check-flow').onchange=renderChecks;$('expand').onclick=()=>document.querySelectorAll('.flow').forEach(x=>x.open=true);$('collapse').onclick=()=>document.querySelectorAll('.flow').forEach(x=>x.open=false);$('reset-checks').onclick=()=>{$('check-search').value='';$('kind').value='';$('check-flow').value='';renderChecks()};
-const pending={130:{title:'Generated-event classification · configuration validation in progress',summary:'Bank-routed operations must not create cashier transactions. All6 correctly classified bank-method controls exclude cashier custody. The earlier6 cash-flagged bank assertion failures do not establish a supported-path bug.',next:'Define and validate effective method, applicable native accounting/mappings and intended custody for supported configurations before proposing code changes.',done:'Default inheritance/UI and default noncash/internal cases are accepted. New service probes pass18 generated matrix cases plus14 inherited baseline tests; current journal/summary directions agree for all6 enum types.'},132:{title:'Specialized net settlement combinations',summary:'Extend the calculation matrix for combined interest, tax, penalties and principal-only residual settlement.',next:'Use the current FD→savings→delivery policy and unchanged recurring policy; compare native saved net amounts with actual delivery and internal residuals.',done:'Normal/early FD savings bridge, direct FD funding, standard RD payouts and tested renewals already pass. Historical direct-FD payout expectations are superseded.'},147:{title:'Chargeback and broader correction owners',summary:'Review the distinct native loan chargeback handler, omitted payment details, broader correction dialogs and existing receipt/certificate owners.',next:'Resolve external/original-source methods and custody, then verify delegation/no-session, once-only accounting, rollback and UI/audit behavior.',done:'Customer refunds, dedicated recovery and tested source-preserving savings/RD/bridge corrections pass. Those passes do not establish chargeback or every existing-owner scenario.'},128:{title:'Full committee-funded delegated payout',summary:'Verify the complete bank→vault→cashier funding pipeline and native loan payout against the original receiving session.',next:'Use a fresh controlled fixture; confirm as another authorized user, compare native net payout and both identities, and reject another receiving session.',done:'Baseline native loan/session routing and existing committee owner reuse are in place. The complete pipeline acceptance remains separate under work 29.'}};
-function investigation130(){const i=data.check130Investigation,e=data.backendBase+i.evidenceRelative;return '<section class="investigation" aria-labelledby="c130-title"><h4 id="c130-title">Check130: what the investigation found</h4><p><span class="badge pending">'+esc(i.status)+'</span></p><p>'+i.unitTotal+' initial diagnostic tests: <b>'+i.unitPassed+' assertions passed /'+i.unitFailed+' failed</b>; the six failures are not confirmed defects. <b>'+i.bankControlPassed+' correctly classified bank-method controls passed</b>. All'+i.directionCases+' current enum-direction expressions agree between journal and summary; the old withdrawal-fee mismatch is already corrected.</p><p class="meta">'+esc(i.note)+'</p><div class="table-wrap"><table><thead><tr><th>Generated event</th><th>Current cash direction</th><th>Noncash</th><th>Cash / once-only</th><th>Internal override</th><th>Correct noncash bank method</th><th>Earlier cash-flag bank probe</th></tr></thead><tbody>'+i.eventMatrix.map(r=>'<tr><td>'+esc(r.event)+'</td><td>'+r.cashDirection+'</td><td>'+r.noncash+'</td><td>'+r.cash+'</td><td>'+r.internal+'</td><td>'+r.correctBank+'</td><td>'+r.bank+'</td></tr>').join('')+'</tbody></table></div><p class="meta">Directions describe current code, not full native GL/physical-handover acceptance.</p>'+i.items.map(item=>'<div class="investigation-item" id="'+item.id+'"><h4>'+item.id+' · '+esc(item.title)+'</h4><p><span class="badge pending">'+esc(item.state)+'</span></p><p>'+esc(item.detail)+'</p><p><b>Next:</b> '+esc(item.next)+'</p></div>').join('')+'<div class="references">'+link('Detailed investigation and source map',repo+'/blob/codex/cashier-session-routing/docs/project/cashier-check-130-investigation.md')+link('Investigation note · local',data.backendBase+'docs/project/cashier-check-130-investigation.md')+link('Initial findings/sources · historical',e+'findings.json')+link('Original conflicting-setting assertions · local',e+'c130-probe-unit.log')+link('Read-only directions · local',e+'c130-readonly-directions.json')+link('Configuration reassessment · local',data.backendBase+i.evidenceRelative.replace('initial-01/','configuration-review-02/')+'configuration-reassessment.json')+link('Correct bank-method controls · local',data.backendBase+i.evidenceRelative.replace('initial-01/','configuration-review-02/')+'c130-valid-bank-controls.log')+'</div></section>'}
+const pending={130:{title:'Generated-event classification · configuration validation in progress',summary:'Valid configuration native subset passed19/19 after a narrow fix for confirmed missing overdraft bank links. Actual bank routes create no cashier custody.33 relevant backend regressions pass; earlier conflicting-setting assertions remain separate history.',next:'Finish applicable accrual-mode, generated UI/permission/refresh and genuinely amount-changing recalculation coverage before closing parent130.',done:'Default inheritance/UI and default noncash/internal cases are accepted. New service probes pass18 generated matrix cases plus14 inherited baseline tests; current journal/summary directions agree for all6 enum types.'},132:{title:'Specialized net settlement combinations',summary:'Extend the calculation matrix for combined interest, tax, penalties and principal-only residual settlement.',next:'Use the current FD→savings→delivery policy and unchanged recurring policy; compare native saved net amounts with actual delivery and internal residuals.',done:'Normal/early FD savings bridge, direct FD funding, standard RD payouts and tested renewals already pass. Historical direct-FD payout expectations are superseded.'},147:{title:'Chargeback and broader correction owners',summary:'Review the distinct native loan chargeback handler, omitted payment details, broader correction dialogs and existing receipt/certificate owners.',next:'Resolve external/original-source methods and custody, then verify delegation/no-session, once-only accounting, rollback and UI/audit behavior.',done:'Customer refunds, dedicated recovery and tested source-preserving savings/RD/bridge corrections pass. Those passes do not establish chargeback or every existing-owner scenario.'},128:{title:'Full committee-funded delegated payout',summary:'Verify the complete bank→vault→cashier funding pipeline and native loan payout against the original receiving session.',next:'Use a fresh controlled fixture; confirm as another authorized user, compare native net payout and both identities, and reject another receiving session.',done:'Baseline native loan/session routing and existing committee owner reuse are in place. The complete pipeline acceptance remains separate under work 29.'}};
+function nativeResultsTable(n){if(!n.cases?.length)return '';return '<div class="table-wrap"><table><thead><tr><th>Native scenario</th><th>Result</th><th>Observed outcome</th></tr></thead><tbody>'+n.cases.map(c=>'<tr><td>'+esc(c.title||c.name)+'</td><td><span class="badge">'+esc(c.result)+'</span></td><td>'+esc(c.outcome||'')+'</td></tr>').join('')+'</tbody></table></div><div class="references">'+link('Native19-case report · local',data.backendBase+n.evidenceRelative+'matrix.json')+link('Summary and bank reconciliation · local',data.backendBase+n.evidenceRelative+'summary.json')+'</div>'}
+function investigation130(){const i=data.check130Investigation,e=data.backendBase+i.evidenceRelative;return '<section class="investigation" aria-labelledby="c130-title"><h4 id="c130-title">Check130: what the investigation found</h4><p><span class="badge pending">'+esc(i.status)+'</span></p>'+(i.nativeRun?'<div class="callout"><b>Native configuration run: '+esc(i.nativeRun.status)+'</b><p>'+i.nativeRun.passed+' passed /'+i.nativeRun.failed+' failed of '+i.nativeRun.planned+' planned scenarios. '+esc(i.nativeRun.scope)+'</p><p><b>Confirmed fix:</b> '+esc(i.nativeRun.confirmedIssue||'')+'</p><p><b>Still pending:</b> '+esc(i.nativeRun.remaining||'')+'</p><p>'+esc(i.nativeRun.cleanup||'')+'</p>'+nativeResultsTable(i.nativeRun)+'</div>':'')+'<p>'+i.unitTotal+' initial diagnostic tests: <b>'+i.unitPassed+' assertions passed /'+i.unitFailed+' failed</b>; the six failures are not confirmed defects. <b>'+i.bankControlPassed+' correctly classified bank-method controls passed</b>. All'+i.directionCases+' current enum-direction expressions agree between journal and summary; the old withdrawal-fee mismatch is already corrected.</p><p class="meta">'+esc(i.note)+'</p><div class="table-wrap"><table><thead><tr><th>Generated event</th><th>Current cash direction</th><th>Noncash</th><th>Cash / once-only</th><th>Internal override</th><th>Correct noncash bank method</th><th>Earlier cash-flag bank probe</th></tr></thead><tbody>'+i.eventMatrix.map(r=>'<tr><td>'+esc(r.event)+'</td><td>'+r.cashDirection+'</td><td>'+r.noncash+'</td><td>'+r.cash+'</td><td>'+r.internal+'</td><td>'+r.correctBank+'</td><td>'+r.bank+'</td></tr>').join('')+'</tbody></table></div><p class="meta">Directions describe current code, not full native GL/physical-handover acceptance.</p>'+i.items.map(item=>'<div class="investigation-item" id="'+item.id+'"><h4>'+item.id+' · '+esc(item.title)+'</h4><p><span class="badge pending">'+esc(item.state)+'</span></p><p>'+esc(item.detail)+'</p><p><b>Next:</b> '+esc(item.next)+'</p></div>').join('')+'<div class="references">'+link('Detailed investigation and source map',repo+'/blob/codex/cashier-session-routing/docs/project/cashier-check-130-investigation.md')+link('Investigation note · local',data.backendBase+'docs/project/cashier-check-130-investigation.md')+link('Initial findings/sources · historical',e+'findings.json')+link('Original conflicting-setting assertions · local',e+'c130-probe-unit.log')+link('Read-only directions · local',e+'c130-readonly-directions.json')+link('Configuration reassessment · local',data.backendBase+i.evidenceRelative.replace('initial-01/','configuration-review-02/')+'configuration-reassessment.json')+link('Correct bank-method controls · local',data.backendBase+i.evidenceRelative.replace('initial-01/','configuration-review-02/')+'c130-valid-bank-controls.log')+'</div></section>'}
 $('pending-list').innerHTML=[130,132,147,128].map(id=>{const p=pending[id];return '<article class="pending-item" id="requirement-'+id+'"><h3><span class="badge pending">'+(id===130?'In progress · #':'Pending · #')+id+'</span>'+p.title+'</h3><p class="sub">Tracker work'+(id===128?'29 · separate committee integration':'30 · broader audit')+'</p><p>'+esc(p.summary)+'</p><dl><dt>Already covered</dt><dd>'+esc(p.done)+'</dd><dt>Next validation</dt><dd>'+esc(p.next)+'</dd></dl>'+(id===130?investigation130():'')+'<div class="references">'+link('Checklist scope and boundaries',commit+'docs/project/cashier-session-routing-checklist.md')+link('Coverage audit',commit+'docs/project/cashier-money-movement-coverage-audit.md')+'</div></article>'}).join('');
 $('pr-links').innerHTML=data.prs.map((p,i)=>'<article><h3>'+link((i?'Frontend':'Backend')+' PR #'+(i?'1':'2'),p.url)+' <span class="badge pending">'+(p.isDraft?'Draft':'Open')+'</span></h3><p>'+esc(p.title)+'</p><p>'+link('Commit '+p.headRefOid.slice(0,10),'https://github.com/connectedsolutions-cloud/'+(i?'mifos-core':'fineract-core')+'/commit/'+p.headRefOid)+'</p><small>Observed '+esc(p.state)+' · base '+esc(p.baseRefName)+'</small></article>').join('');
 $('checklist-link').href=commit+'docs/project/cashier-session-routing-checklist.md';$('audit-link').href=commit+'docs/project/cashier-money-movement-coverage-audit.md';$('scripts-link').href=repo+'/tree/'+data.sha+'/scripts/cashier-routing';$('evidence-links').innerHTML=[['Named results','results.json'],['Document gate','document-validation.json'],['Native execution','native.json'],['Savings/FD/RD screens','ui.json'],['Share/loan screens','loan-ui.json'],['Source hashes','workspace-source.json'],['Regression totals','regression-summary.json']].map(([label,path])=>link(label+' · local',data.evidenceBase+path)).join('');const delivery=data.backendBase+'tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/committed-delivery-f1eded2f13-879e50f3e/';$('delivery-links').innerHTML=[['Source/commit comparison','bridge-delivery-verification.json'],['Clean frontend tests','bridge-delivery-clean-jest.json'],['Tracker registration','tracker-registration.json']].map(([label,p])=>link(label+' · local',delivery+p)).join('');$('print').onclick=()=>{document.querySelectorAll('.flow').forEach(x=>x.open=true);window.print()};$('download').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='cashier-routing-coverage-2026-12-05.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};renderFlows();renderChecks();route();

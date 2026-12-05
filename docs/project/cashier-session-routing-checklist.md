@@ -8,7 +8,7 @@ Fees already captured at loan disbursal are accounting-only here. Recording or w
 
 For a searchable explanation of every flow and named check, open the [interactive HTML coverage guide](cashier-routing-explained.html). It groups the 25 flows by domain, provides a decision diagram for each group and each flow, links accepted results to their mechanisms and sources, and separates broader pending checks from PR review and deployment steps. Download the HTML and open it locally to use its controls; local evidence links are available on the author’s machine.
 
-**Check 130 in progress:** [generated-event investigation and remaining matrix](cashier-check-130-investigation.md). The initial six cash-flagged bank assertion failures do not establish a supported-configuration defect. Six new correctly classified bank-method controls exclude cashier custody. Native configuration acceptance remains pending; these probes are outside the original 82 accepted identifiers. No application or financial state has changed in this investigation.
+**Check130 native progress:** [configuration investigation and results](cashier-check-130-investigation.md) now records19/19 native scenarios and33 relevant backend tests passed after a confirmed valid-overdraft bank-book omission was narrowly fixed. Actual bank routes create no cashier transactions. Parent130 still has applicable UI/accrual and amount-changing recalculation coverage pending; the original82-check cohort is not relabeled as a new full run.
 
 ## Shared rules
 

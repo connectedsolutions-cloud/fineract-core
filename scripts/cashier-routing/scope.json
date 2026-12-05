@@ -59,7 +59,8 @@
     "scripts/cashier-routing/review_forms.py",
     "scripts/cashier-routing/review_loan_forms.cjs",
     "scripts/cashier-routing/scope.json",
-    "scripts/cashier-routing/validate_document.py"
+    "scripts/cashier-routing/validate_document.py",
+    "scripts/cashier-routing/check130_native.py"
   ],
   "frontend": [
     "src/app/clients/clients-view/charges/client-pay-charges/client-pay-charges.component.html",
