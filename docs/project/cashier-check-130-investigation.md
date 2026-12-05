@@ -1,49 +1,59 @@
-# Cashier check 130 — generated-event classification investigation
+# Cashier check 130 — configuration-based routing investigation
 
-Status: **in progress; reproduced routing gap**. Investigation started December 5, 2026. Tracker work **30**, requirement **130** (`cashier-money-movement-coverage-audit/classification`). This requirement has not passed acceptance.
+Status: **in progress; supported configuration matrix under validation**. Updated December 5, 2026. Tracker work30, requirement130 (`cashier-money-movement-coverage-audit/classification`). No routing defect has been established for the correctly configured generated-event path; requirement130 has not passed full acceptance.
 
-The investigation covers interest posting, withdrawal fee, annual fee, charge waiver, paid account charge and overdraft interest. It preserves the agreed configuration policy: inherit nonblank payment details, allow deliberately configured genuine cash operations, and keep internal settlement provenance distinct. It does not introduce a blanket event-name exclusion.
+## Agreed outcome and assessment correction
 
-## What is already covered
+**An actual bank-routed operation must not create a cashier transaction.** It is acceptable for Fineract to achieve this through the correct payment method, inherited settings, product accounting mappings and stored configuration. Deliberately configured genuine cash operations remain supported. Event names alone must not become unconditional cash/noncash exclusions.
 
-- Tenant/product defaults, overrides/reset, explicit method preservation and generated transaction factories are implemented. Existing `PaymentDefaultsTest` exercises all six noncash generated factories and deliberate cash interest.
-- Original cohort `CFR-23279128` / context104 accepts the default noncash interest API case, explicit internal transfers, reinvestment and shared custody guards. Its GEN-BOOK row does not establish every generated-event combination.
-- Current Java journal/summary CASE expressions were executed with **SELECT-only** local enum data for all six generated event types. Journal and summary agree with the current capture-direction map for all six. The historical `Withdrawal Fee` case mismatch is already corrected.
-- New isolated code probes passed **18 generated-event matrix cases**: six noncash exclusions, six cash capture/idempotency cases, and six internal-transfer overrides. Another **14 inherited baseline tests** passed.
+The initial investigation called six failed bank-precedence probes a “routing gap.” That conclusion was too strong. Those probes used methods both marked cash and mocked as bank-mapped, then asserted that bank precedence must apply to every generated event. They did not establish which mapping role the native operation uses or the supported outcome for that conflicting configuration.
 
-These results do not establish native GL/custody reconciliation, generated-event bank delivery or actual delegated generated-event acceptance.
+The original execution is retained:38 tests,32 assertions passed and6 failed. These are **assertion failures under the probe’s assumptions**, not six confirmed application defects. The tracker preserves the failed attempt and appends this reassessment rather than erasing it.
 
-## Reproduced gap: generated bank methods can reach cashier capture
+New control run: **six tests passed, zero failed**. For every generated type, a noncash, non-cheque BANK_TRANSFER method created no cashier custody in the service-level probe. The configured method can already achieve the expected custody exclusion. This does not yet establish native GL/bank-book or full session acceptance.
 
-The diagnostic run executed **38 tests: 32 passed and 6 failed**. Each failure is a different generated event with a cash-flagged method mapped to a bank. The expected bank-precedence rule says it must not acquire till custody; the current code still calls the cashier session preparation/capture path.
+## Configuration chain to evaluate before writing expectations
 
-`ProductCashierMovementService.savings` resolves the saved bank/GL source only for deposits and withdrawals. For the six generated events, it goes directly to method/instrument classification. A bank-mapped method marked cash therefore reaches cashier capture. `options` likewise returns bank routes only for DEPOSIT/WITHDRAWAL. `TreasuryProductLinkService.recordSavings` assigns native bank movement kinds only for deposit/withdrawal; new evaluated generated rows have no saved bank snapshot.
-
-This is a reproduced **code-level routing gap**, rather than missing tenant defaults. It does not prove that a real customer transaction was affected. A noncash-flagged generated method also has no supported generated bank settlement path in this code, but that observation is from source tracing rather than an additional live bank-posting test.
-
-| Event / operation | Current custody direction when configured cash | Noncash code probe | Cash/idempotency code probe | Internal override code probe | Bank-precedence code probe |
-|---|---|---|---|---|---|
-| Interest / INTEREST_POSTING | OUT | Passed | Passed | Passed | Failed |
-| Withdrawal fee / WITHDRAWAL_FEE | IN | Passed | Passed | Passed | Failed |
-| Annual fee / ANNUAL_FEE | IN | Passed | Passed | Passed | Failed |
-| Waiver / WAIVE_CHARGES | OUT | Passed | Passed | Passed | Failed |
-| Paid charge / PAY_CHARGE | IN | Passed | Passed | Passed | Failed |
-| Overdraft interest / OVERDRAFT_INTEREST | OUT | Passed | Passed | Passed | Failed |
-
-“Passed” above refers to the isolated service probes, not full native financial acceptance. The observed directions describe current code; they are not a new assertion that every native accounting event represents that physical handover.
-
-## What still needs investigation or implementation
-
-| Item | Finding and evidence level | Next smallest check |
+| Input / setting | What the source currently does | What the scenario must establish |
 |---|---|---|
-| 130-A · Generated bank ownership | **Reproduced code gap** for six cash-flagged bank methods. Generated bank preview/source snapshots and Treasury kinds are absent. | Trace the intended native accounting leg for each event before extending source resolution. Reproduce native bank/cash cases on synthetic accounts and enforce one owner consistently in preview, capture and bank book. |
-| 130-B · Native GL versus physical handover | **Source-confirmed risk, not native acceptance.** Ordinary interest still posts INTEREST_ON_SAVINGS→SAVINGS_CONTROL; fee deduction still posts SAVINGS_CONTROL→fee/penalty income. Changing the payment method alone does not change those mapping roles. Overdraft interest uses SAVINGS_REFERENCE→interest income, while current custody direction is OUT. A balanced journal alone does not prove the selected physical source was updated correctly. | Compare exact native GL accounts, savings balance change, cashier cash delta and bank link for each deliberately cash/bank-configured event. Determine which native settlement leg must implement a genuine external handover, preserving configurable methods and one accounting owner. Include accrual accounting where applicable. |
-| 130-C · Recalculated interest ownership | **Source-confirmed gap/risk; native reproduction pending.** `SavingsAccount.postInterest` reverses an old posting and creates a fresh posting through the default-resolving factory. The reviewed path does not copy original payment/cashier/bank/confirmer metadata or establish the original correction link. | Change default/source/confirmer between posting and recalculation; verify original ownership, no newly acquired session, once-only difference and closed-original-session rejection. Check both pivot and ordinary interest paths. |
-| 130-D · Native cash/cheque/session matrix | **Missing integration evidence.** New service probes cover classification, not actual financial postings/session lifecycle. | For all six events, exercise own/delegated/no-session, cash availability on outflows, cheque physical exclusion, stale/closed session and reversal/replay. Compare journal, availability and close audit, not only saved method IDs. |
-| 130-E · Generated forms and notices | **Source-confirmed preview gap; browser/action validation pending.** Generated operations do not receive the bank routes returned for deposits/withdrawals. The savings post-interest form redirects on success without an explicit cashier observer refresh in that handler. | Render configured cash/cheque/bank generated forms, verify notice and selected-session payload, lookup failure, permission scope, success refresh and EN/ES. Check for any existing shared refresh before changing handlers. |
-| 130-F · Internal/replay provenance | **Partial code/unit coverage; wider native combinations pending.** The common service suppresses transfer/internal context and skips evaluated transactions. Fresh interest recalculation is distinct from reprocessing the same evaluated ID. | Re-run native transfer/reinvestment/replay with deliberately cash-looking generated defaults; ensure journal, availability/audit and bank links agree. Source-exact imports must not invent custody. |
+| Operation and saved/explicit payment detail | Existing details are retained; missing generated details resolve the operation’s product default. | Which method actually belongs to this transaction, including correction/replay. |
+| Product override / tenant profile | Product operation override wins; otherwise inherit the tenant/profile operation method. | Effective configured method, not merely a UI label or an unrelated default. |
+| Method cash flag and cheque classification | Generated events consult `isCashPayment`; supported cheque code/name identifies cheque custody. | Noncash bank methods must not be mistaken for cash/cheque. Genuine cash settings may correctly create till custody. |
+| Native accounting mode and GL role | Cash/accrual processors choose accounting roles for the actual operation. | Whether this is external settlement, savings bookkeeping or an internal transfer. |
+| Payment-channel mapping | `getLinkedGLAccountForSavingsProduct` applies a channel-specific override for SAVINGS_REFERENCE. | A bank mapping’s presence alone does not prove it is applicable to every generated event. Trace the role used. |
+| Resolved GL and bank association | The existing bank catalog identifies a bank from the applicable resolved GL. | An operation truly routed through that bank must not also create a cashier transaction. |
+| Internal/transfer/source-exact provenance | Native owner/context can prevent a fresh external custody event. | Do not mistake internal or historical replay for a new handover merely because a method looks like cash. |
+| Office/session/instrument rules | Own/delegated/no-session and closure/funds policy applies to an actual cashier action. | Source and session expectations follow the effective configuration and intended settlement. |
 
-The bank and accounting checks must be resolved together. Merely enabling a generated Treasury link could introduce a bank movement without a matching native funding-account leg. The configuration decision remains intact; the missing work is to make all layers honor the resolved method and actual settlement consistently.
+The bank-exclusive outcome is fixed: an actual bank route must not also create cashier custody. Whether this operation is actually bank-routed must be established from its effective configuration; the presence of an unrelated catalog mapping is insufficient. Correctly configured behavior is acceptable without a code change.
+
+## Current evidence
+
+| Generated event | Noncash exclusion probe | Cash/idempotency probe | Internal override probe | New correctly classified bank-method custody control | Earlier cash-flagged bank probe |
+|---|---|---|---|---|---|
+| Interest posting | Passed | Passed | Passed | Passed | Assertion failed; expected conflicting-config behavior unresolved |
+| Withdrawal fee | Passed | Passed | Passed | Passed | Assertion failed; expected conflicting-config behavior unresolved |
+| Annual fee | Passed | Passed | Passed | Passed | Assertion failed; expected conflicting-config behavior unresolved |
+| Charge waiver | Passed | Passed | Passed | Passed | Assertion failed; expected conflicting-config behavior unresolved |
+| Paid charge | Passed | Passed | Passed | Passed | Assertion failed; expected conflicting-config behavior unresolved |
+| Overdraft interest | Passed | Passed | Passed | Passed | Assertion failed; expected conflicting-config behavior unresolved |
+
+All cells above are service-level probes. New bank controls mock the product/bank association; the generated code need not consult that mapping to exclude a noncash method. They prove custody exclusion for the configured method, not native bank delivery.
+
+Existing defaults/inheritance tests cover nonblank factories and deliberately cash-configured interest. The original CFR-23279128/context104 cohort covers default noncash interest, transfers, renewal and shared controls; it does not close every configuration combination. SELECT-only current enum expressions agree across journal and summary for all six generated directions; the old withdrawal-fee mismatch is already corrected.
+
+## Remaining investigation — derive outcomes from configuration
+
+| Item | Current assessment | Next check |
+|---|---|---|
+| 130-A · Effective method and applicable bank route | **Correct-method custody controls pass; native configuration coverage pending.** Earlier conflicting cash-flag bank assertions do not establish a supported-path defect. | Build representative valid method/default/product-mapping scenarios. Trace which mapping role applies; assert no cashier transaction for a genuinely bank-routed operation. Assess contradictory settings separately as supported behavior, invalid configuration or a required guard. |
+| 130-B · Intended settlement and native accounting | **Configuration/settlement analysis pending, not a confirmed defect.** Native interest, fees and overdraft events use different accounting roles. | For each intended cash, bank or book-only scenario, identify its effective GL mappings and native account effect, then compare actual bank/till custody. Do not infer physical delivery from the event name or from a generic balanced journal alone. |
+| 130-C · Recalculation and configuration changes | **Expected ownership and native reproduction pending.** The reviewed path rebuilds interest via a default-resolving factory. | Establish the intended original-source versus current-default behavior, then test method/source/confirmer changes and closed-session cases. A source trace alone is not proof of a bug. |
+| 130-D · Native instrument/session combinations | **Integration evidence pending.** Service-level classification controls are partial evidence. | Validate representative configured cash/cheque/bank/book scenarios with own/delegated/no-session, funds/closure and correction behavior. Compare journal, availability and close audit. |
+| 130-E · Generated forms and refresh | **Applicable preview/action coverage pending.** Current bank hints are returned for deposit/withdrawal. | Determine whether each generated configuration needs a bank preview, then verify notices, payload, retry, permissions, refresh and EN/ES in the actual flow. Do not extend preview options based only on an assumed universal route. |
+| 130-F · Internal/replay provenance | **Partial unit coverage; native configuration combinations pending.** | Verify internal/transfer/reinvestment/source-exact and repeated/recalculated events under the effective configured methods. Preserve one actual settlement owner. |
+
+Next: define the supported configuration matrix for130-A/B and validate its intended outcomes before proposing code changes. Correct configuration is an acceptable solution when it produces the required native accounting and custody behavior.
 
 ## Source map
 
@@ -60,8 +70,6 @@ Paths are relative to `fineract-core` unless prefixed with `mifos-core`.
 
 ## Evidence and scope
 
-New evidence is retained under `tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check-130-investigation-20261205/initial-01/`: diagnostic Java source/init script, raw failed Gradle log, JUnit XML, source hashes, extracted read-only SQL and enum-direction results. Tests were injected from a temporary source directory; no application code was changed. The failed probe is preserved and must not be reported as a successful regression run.
+The original diagnostic source, failed log, JUnit XML, source hashes and read-only directions remain in `tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check-130-investigation-20261205/initial-01/`.
 
-No new native financial postings, configuration changes, production operations, service restart, tenant reset, sync or COB occurred. No customer transaction history was inspected. The original **25 rows/82 checks** remain the accepted earlier focused contract; these new diagnostic expectations are additional investigation scope and do not silently expand or pass that contract.
-
-Next: address **130-A and 130-B together**, then close recalculation/session/UI/internal matrix gaps with source-qualified evidence. Requirement 130 remains active and pending until that acceptance is complete. Requirements 132/147 and separate committee128 retain their own scope.
+The new six passing bank-method controls, revised diagnostic source, JUnit XML and explicit reassessment are retained in sibling `configuration-review-02/`. No application code, payment settings, customer financial state, production, tenant lifetime, sync or COB was changed. The original25-row/82-check cohort remains separate historical focused acceptance; neither the original probe failures nor the new controls automatically close130.
