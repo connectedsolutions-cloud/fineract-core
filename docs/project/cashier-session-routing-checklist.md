@@ -6,6 +6,8 @@ Updated December 5, 2026. This is the acceptance and alignment source for native
 
 Fees already captured at loan disbursal are accounting-only here. Recording or waiving those fees must not collect money again through a cashier or bank. The existing disbursal/net-payout owner remains authoritative. Generic client fund-source mapping 103 is not assigned to CAJA by this work.
 
+For a searchable explanation of every flow and named check, open the [interactive HTML coverage guide](cashier-routing-explained.html). It links the accepted results to their mechanisms and sources, and separates broader pending checks from PR review and deployment steps. Download the HTML and open it locally to use its controls; local evidence links are available on the author’s machine.
+
 ## Shared rules
 
 - Reuse Fineract's product/payment-channel fund-source mapping and Treasury's bank catalog/GL link. No second bank catalog or universal route dropdown is introduced.

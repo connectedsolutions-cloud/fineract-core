@@ -1,0 +1,1602 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cashier routing — coverage & remaining work</title>
+<style>
+:root{--paper:#fafbf9;--ink:#172b3a;--muted:#526371;--blue:#1259a7;--line:#d8e0e4;--green:#146443;--amber:#825410;--nav:#142d40}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:28px}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--blue);text-underline-offset:3px}button,input,select{font:inherit}button,a,input,select,summary{outline-offset:4px}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #407fcb}button{cursor:pointer}::selection{background:#c8e2fb;color:#142d40}code{font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}aside{position:fixed;inset:0 auto 0 0;width:250px;padding:32px 24px;background:var(--nav);color:white;display:flex;flex-direction:column;z-index:2}aside a{color:#dbe8f3;text-decoration:none}aside .brand{font-size:22px;font-weight:700;letter-spacing:-.02em}.nav-label{font-size:14px;color:#aec3d3;margin:2px 0 28px}nav{display:grid;gap:5px}nav a{padding:10px 12px;border-radius:6px;display:flex;justify-content:space-between;gap:12px}nav a:hover,nav a[aria-current="page"]{background:#28485f;color:white}nav span{flex-shrink:0;font-size:13px;color:#bfd3e3}aside footer{margin-top:auto;font-size:13px;color:#bcd0de}aside footer a{text-decoration:underline}main{margin-left:250px;max-width:1490px;padding:46px 56px 72px}h1{font-size:clamp(32px,3.3vw,48px);letter-spacing:-.035em;line-height:1.12;max-width:850px;margin:0 0 22px;font-weight:700}h2{font-size:26px;letter-spacing:-.025em;line-height:1.25;margin:0 0 16px}h3{font-size:19px;line-height:1.4;margin:0 0 10px}p{max-width:78ch;margin:0 0 16px}.intro{font-size:19px;color:var(--muted);max-width:70ch}.snapshot{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;padding:18px 0 24px;border-bottom:1px solid var(--line);font-size:14px}.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:4px;font-size:12px;font-weight:650;white-space:nowrap;color:var(--green);background:#e1f0e7}.badge.pending{color:var(--amber);background:#f8edda}.badge.neutral{color:#3a5063;background:#e9eff4}.tabpage{padding-top:32px}.tabpage[hidden]{display:none!important}.summary-strip{display:grid;grid-template-columns:1fr 1fr 1.3fr;border-block:1px solid var(--line);margin:24px 0 32px}.summary-strip>div{padding:20px 22px 20px 0}.summary-strip strong{font-size:20px;display:block;letter-spacing:-.015em}.summary-strip p{font-size:14px;color:var(--muted);margin:4px 0 0}.rule{border:1px solid var(--line);padding:24px;margin-bottom:28px;border-radius:10px;background:white}.route{display:flex;gap:10px;align-items:stretch;margin:20px 0}.route>div{flex:1;background:#edf3f8;padding:15px;border-radius:6px}.route b{display:block;margin-bottom:5px}.route small{display:block;font-size:14px;line-height:1.5}.route>span{align-self:center;color:var(--muted)}.two-col{display:grid;grid-template-columns:1.2fr 1fr;gap:32px}.lined-list{list-style:none;padding:0;margin:0}.lined-list li{padding:14px 0;border-bottom:1px solid var(--line)}.lined-list p{font-size:14px;margin:4px 0 0;color:var(--muted)}.text-button{background:none;border:0;color:var(--blue);padding:0;text-decoration:underline;text-underline-offset:3px;text-align:left}.toolbar{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0 12px;align-items:end}.field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:650}.field.grow{flex:1;min-width:200px}.field input,.field select{border:1px solid #9babb7;border-radius:6px;padding:10px 12px;background:white;color:var(--ink);font-size:15px;font-weight:400;min-height:46px;width:100%}.action{border:1px solid #9babb7;background:white;border-radius:6px;padding:10px 14px;min-height:46px;color:var(--ink)}.action:hover{background:#eaf1f7}.meta{font-size:13px;color:var(--muted);margin:10px 0 20px}.flow{border-top:1px solid var(--line);background:white;scroll-margin-top:28px}.flow:last-child{border-bottom:1px solid var(--line)}.flow>summary{list-style:none;cursor:pointer;padding:20px 18px;display:grid;grid-template-columns:82px 1fr auto;gap:14px;align-items:start}.flow>summary::-webkit-details-marker{display:none}.flow>summary:after{content:'+';font-size:22px;grid-column:3;grid-row:1;color:var(--blue)}.flow[open]>summary:after{content:'−'}.flow>summary:hover{background:#f0f5f9}.flow-title{font-weight:650;font-size:18px;line-height:1.4}.flow-title small{display:block;font-size:14px;font-weight:400;color:var(--muted);margin-top:5px}.flow-id{color:var(--blue);font-size:12px;font-weight:700;padding-top:4px}.flow-body{padding:0 30px 28px 114px}.flow-body h4{font-size:14px;margin:22px 0 6px}.flow-body p{font-size:15px}.references{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px}.check-list{list-style:none;padding:0;margin:12px 0}.check-list li{padding:12px 0;border-top:1px solid var(--line)}.check-list p{font-size:14px;margin:3px 0}.check-list button{font-size:12px}.table-wrap{overflow-x:auto;border-block:1px solid var(--line)}table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;color:var(--muted);font-size:12px;background:#edf2f5;padding:12px;white-space:nowrap}td{padding:17px 12px;border-top:1px solid var(--line);vertical-align:top}td p{margin:6px 0 0;font-size:14px;line-height:1.55}td:first-child{min-width:140px}td code{font-size:12px}td:last-child{min-width:110px}tbody tr:target{background:#e8f3ff}.flow-chip{display:inline-block;padding:2px 5px;background:#edf2f6;margin:3px 4px 0 0;font-size:12px;text-decoration:none;border-radius:3px}.empty{padding:30px 0;color:var(--muted)}.pending-item{padding:24px 0;border-top:1px solid var(--line)}.pending-item h3{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pending-item .sub{font-size:14px;color:var(--muted)}.pending-item dl{display:grid;grid-template-columns:120px 1fr;gap:10px;font-size:15px;margin:18px 0}.pending-item dt{font-weight:650}.pending-item dd{margin:0;max-width:72ch}.status-table td:first-child{font-weight:650}.sources article{padding:24px 0;border-top:1px solid var(--line)}.sources small{color:var(--muted)}.callout{padding:18px 20px;background:#edf3f8;border-radius:6px;font-size:15px;margin:24px 0}.foot{border-top:1px solid var(--line);margin-top:50px;padding-top:20px;font-size:12px;color:var(--muted)}.skip{position:absolute;left:-1000px}.skip:focus{position:fixed;left:270px;top:5px;background:white;z-index:5;padding:10px}.print-note{display:none}body{scrollbar-color:#8fa6b7 #edf2f5}@media(max-width:1050px){aside{width:210px;padding:26px 16px}main{margin-left:210px;padding:35px 28px}.two-col{grid-template-columns:1fr}.flow-body{padding-left:28px}}@media(max-width:700px){aside{position:static;width:auto;padding:20px;display:block}aside .nav-label{margin-bottom:12px}nav{display:flex;overflow-x:auto;gap:5px}nav a{flex-shrink:0;gap:12px;padding:8px 10px}aside footer{display:none}main{margin-left:0;padding:28px 20px}h1{font-size:34px}.intro{font-size:17px}.summary-strip{grid-template-columns:1fr}.summary-strip>div{padding:12px 0}.route{flex-direction:column}.route>span{transform:rotate(90deg)}.flow>summary{grid-template-columns:65px 1fr auto;padding:18px 10px;gap:9px}.flow-title{font-size:16px}.flow-body{padding:0 15px 24px}.pending-item dl{grid-template-columns:1fr;gap:4px}.pending-item dd{margin-bottom:10px}.skip:focus{left:10px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{aside,.toolbar,.text-button,.action,.skip{display:none!important}main{margin:0;padding:0;max-width:none}.tabpage[hidden]{display:block!important}.tabpage{break-before:page}.flow-body{padding-left:0}.flow>summary{padding-left:0}.flow{break-inside:avoid}a{color:var(--ink)}.print-note{display:block}.table-wrap{overflow:visible}}
+</style></head><body><a class="skip" href="#main">Skip to document</a><aside><div class="brand">Credesal</div><div class="nav-label">Cashier routing · delivery record</div><nav aria-label="Document sections"><a href="#overview" data-page="overview" aria-current="page">Overview <span>Scope</span></a><a href="#flows" data-page="flows">Covered flows <span>25</span></a><a href="#checks" data-page="checks">Acceptance checks <span>82</span></a><a href="#pending" data-page="pending">Still pending <span>4 + delivery</span></a><a href="#sources" data-page="sources">Sources & evidence <span>Links</span></a></nav><footer>Snapshot: December 5, 2026<br>Work item <strong>30</strong><br>Runtime context <strong>104</strong><br>Code-only context <strong>105</strong><p style="margin-top:18px">A reference document.<br>Status changes belong in the checklist and tracker.</p></footer></aside>
+<main id="main"><header><h1>What cashier routing covers.<br>What still needs work.</h1><p class="intro">A readable map of the 25 accepted flows and 82 named checks, with the source behind each result and the remaining work kept visible.</p><div class="snapshot"><span class="badge">Focused local acceptance passed</span><span class="badge pending" id="pr-status">PR review pending</span><span>As of December 5, 2026 · synthetic local sandbox</span></div></header>
+<section class="tabpage" id="overview" aria-labelledby="overview-title"><h2 id="overview-title">The agreed money path</h2><p>Share and fixed-deposit payouts first credit savings. The client then receives cash from a cashier or a bank transfer through the existing savings/vault route. Purchases and FD opening funding remain direct receipts.</p><div class="route" aria-label="Payout ownership"><div><b>Redeem shares / close FD</b><small>Credit the native net proceeds into eligible savings. No till or bank delivery at this step.</small></div><span aria-hidden="true">→</span><div><b>Withdraw from savings</b><small>Select the existing cash, cheque or mapped bank method. This action owns delivery and balance updates.</small></div><span aria-hidden="true">→</span><div><b>Record the actual source</b><small>Preserve the cashier/session identities or original bank/GL and update that source once.</small></div></div>
+<div class="summary-strip"><div><strong>25 flows accepted</strong><p>Includes savings, term deposits, loans, shares and shared controls.</p></div><div><strong>82 unique named checks</strong><p>83 flow/check references: one FD guard is shared by two rows.</p></div><div><strong>Review and broader work remain</strong><p>Four separate checks plus merge and deployment steps. Local acceptance does not establish production acceptance.</p></div></div>
+<div class="two-col"><div><h2>Rules applied across the work</h2><ul class="lined-list"><li><b>Use the actual funding source</b><p>Reuse configured payment methods, product/channel GL mappings and the existing bank catalog. No second bank catalog or universal routing selector.</p></li><li><b>Keep both people in the audit</b><p>Prefer the confirmer’s eligible own session. Otherwise require explicit office-session selection; save the confirmer separately from the session employee. Existing action permission governs confirmation.</p></li><li><b>Allow a genuine no-session action</b><p>When no eligible session exists, allow the native action without cashier posting and save that decision. A later session must not acquire it.</p></li><li><b>Count physical cash correctly</b><p>Separate cheques from spendable till cash. Enforce cash availability, session state and the shared closure lock.</p></li><li><b>Keep one accounting owner</b><p>Internal transfers, reinvestment and disbursal-settled client fees do not collect or deliver money again. Generated methods stay configurable.</p></li><li><b>Preserve the original source on correction</b><p>Keep saved session, bank, GL, instrument and identities after mapping changes. Reject unsupported closed-session or linked-credit corrections.</p></li></ul></div><div><h2>Read the status accurately</h2><table class="status-table"><tbody><tr><td>Implemented and accepted</td><td>All 25 focused rows; 82 named checks in cohort <code>CFR-23279128</code>.</td></tr><tr><td>Regression evidence</td><td>64 backend tests and 31 frontend tests. These counts are separate from the 82 acceptance identifiers.</td></tr><tr><td>Committed delivery</td><td>Both repos pushed; clean frontend commit passed 31 tests and Angular compilation. Backend scoped hashes match accepted runtime source.</td></tr><tr><td>Pending review</td><td>Both PRs remain drafts on the committee prerequisite branch.</td></tr><tr><td>Pending broader checks</td><td>Requirements 130, 132, 147 and separate committee requirement 128.</td></tr><tr><td>Production</td><td>No merge, production rollout or deployed-commit acceptance is asserted.</td></tr></tbody></table><div class="callout"><b>Example checked:</b> redeem gross 100 with fee 5 → savings receives 95. Redemption itself changes no cash/bank custody. A separate savings withdrawal delivers the money.</div><button class="text-button" data-go="pending">See the remaining work</button></div></div></section>
+<section class="tabpage" id="flows" hidden aria-labelledby="flows-title"><h2 id="flows-title">The 25 covered flows</h2><p>Open a flow to see the business outcome, the exact mechanism touched and every named check attached to it. The list follows the canonical checklist; loan disbursal/repayment are an earlier baseline, not extra rows added to make this count.</p><div class="toolbar"><label class="field grow">Find a flow<input type="search" id="flow-search" placeholder="Savings, refund, source, delegation…"></label><label class="field">Flow family<select id="family"><option value="">All families</option></select></label><button class="action" id="expand">Expand visible</button><button class="action" id="collapse">Collapse all</button></div><p class="meta" id="flow-count" aria-live="polite"></p><div id="flow-list"></div></section>
+<section class="tabpage" id="checks" hidden aria-labelledby="checks-title"><h2 id="checks-title">The 82 acceptance checks</h2><p>Each identifier is counted once, even if multiple flows use it. “Passed” describes the recorded local cohort. A rendered/component assertion, a unit guard and a native financial posting provide different kinds of evidence.</p><div class="toolbar"><label class="field grow">Find a check<input id="check-search" type="search" placeholder="Check ID, business rule or flow…"></label><label class="field">Evidence kind<select id="kind"><option value="">All kinds</option></select></label><label class="field">Flow<select id="check-flow"><option value="">All flows</option></select></label><button class="action" id="reset-checks">Reset filters</button></div><p id="check-count" class="meta" aria-live="polite"></p><div class="table-wrap"><table><thead><tr><th>Result / evidence</th><th>Named check and what it proves</th><th>Used by</th></tr></thead><tbody id="check-list"></tbody></table></div><p id="check-empty" class="empty" hidden>No matching checks. Clear the search or reset the filters.</p></section>
+<section class="tabpage" id="pending" hidden aria-labelledby="pending-title"><h2 id="pending-title">What remains pending</h2><p>The focused 25-row contract is accepted. These broader checks remain separate in the tracker; the document does not mark them complete based on overlapping coverage.</p><div id="pending-list"></div><h2 style="margin-top:36px">Review and rollout steps</h2><ul class="lined-list"><li><span class="badge pending">Pending</span> <b>Review the paired draft PRs</b><p>Backend #2 and frontend #1 remain open drafts. Resolve/land <code>codex/comite-preparation-fee-credit</code> before retargeting to the integration branch.</p></li><li><span class="badge pending">Pending</span> <b>Merge and authorize rollout</b><p>The delivered commits have not been merged or deployed by this work. Apply tenant migrations through normal Fineract startup when rollout is authorized.</p></li><li><span class="badge pending">Future verification</span> <b>Bind acceptance to the deployed state</b><p>Record actual deployed commits and tenant lifetime, then run the applicable checklist. Context104 is local runtime evidence; context 105 is a code-only delivery check.</p></li></ul><div class="callout">The FD savings-bridge decision supersedes earlier direct-FD payout and linked-savings funding expectations. Older cohorts remain historical. Recurring-deposit policy is unchanged. Historical blank payment details, payout destinations and financial balances were not guessed or backfilled.</div></section>
+<section class="tabpage sources" id="sources" hidden aria-labelledby="sources-title"><h2 id="sources-title">Sources, commits and evidence</h2><p>This is a dated, self-contained explanation. The checklist owns the flow contract, the tracker owns verification status and the PRs own the review description. Regenerate/reconcile this page when those sources change; its controls do not modify tracker status.</p><div id="pr-links"></div><article><h3>Canonical flow contract</h3><p><a id="checklist-link">cashier-session-routing-checklist.md · exact backend commit</a><br><a id="audit-link">Broader money-movement coverage audit</a></p><small>25 rows · 82 unique named checks · original mechanisms and outcomes are retained in each expanded flow. A generated snapshot of the checklist contract is embedded in this HTML.</small></article><article><h3>Current accepted local cohort</h3><p><code>CFR-23279128</code> · work 30 · context 104 · December 5, 2026</p><p>Requirements135/148/144/133/136 passed through attempts171–175: shares, FD policy, original/current regression, refunds and dedicated recovery. Both registered local tenants have migrations 0459–0464 once and eight source FKs. Financial fixtures were synthetic sandbox only; temporary users were disabled and shared fixture mappings restored.</p><div class="references" id="evidence-links"></div><p class="meta">Local evidence links work on the author’s machine when this HTML is opened as a local file. They are not public PR attachments. This page embeds no financial fixture payloads or raw tracker database.</p></article><article><h3>Committed-source delivery</h3><p>Code-only context 105 · requirement 145 · passed attempt 177. Backend’s 60 scoped files match the accepted runtime hashes. Frontend differs only by excluded unrelated translation keys; the relevant bridge/refund keys match, and an isolated exact-commit export passed 31 tests across 6 suites plus Angular compilation.</p><p>Frontend ESLint/Prettier hooks and diff checks passed. One existing unrelated unused-import warning remains in <code>LoansViewComponent</code>. The initial wrong-config compiler invocation is retained as failed attempt 176; its corrected run passed.</p><div class="references" id="delivery-links"></div></article><article><h3>Conversation decisions used</h3><ul><li>Allow native money actions without a cashier transaction when there is no eligible open session.</li><li>Record delegated confirmer separately from the session employee.</li><li>Use configured payment details/defaults rather than blanket event-name exclusions.</li><li>Client fees captured at disbursal are accounting-only at registration.</li><li>Share and FD payouts use savings as the bridge; purchases/funding stay direct.</li><li>Recurring behavior remains unchanged under the agreed scope.</li></ul><small>These are decisions from the supplied conversation, reflected in the checklist and PRs. The chat has no supplied stable public URL; no conversation link is invented.</small></article><article><h3>How to validate again</h3><p>Use the versioned checklist’s “Run validation against this document” commands and the scripts under <a id="scripts-link">scripts/cashier-routing</a>. Collect native, rendered, unit and tenant evidence from the same source/cohort, then run <code>validate_document.py</code>. The gate rejects missing results or stale contract hashes.</p><p>Opening this HTML executes no financial actions. It makes no network requests for data and runs without external libraries.</p><button class="action" id="print">Print / save PDF</button> <button class="action" id="download">Download coverage data</button></article></section>
+<footer class="foot">Credesal cashier routing · snapshot December 5, 2026 · focused acceptance complete; wider checks and delivery remain separate. <span class="print-note">For all expanded flow details, use “Expand visible” before printing.</span></footer></main>
+<script id="coverage-data" type="application/json">{
+  "flows": [
+    {
+      "id": "SAV-DEP",
+      "name": "Savings external deposit",
+      "mechanism": "Payment defaults; ProductCashierMovementService.savings; existing product/channel GL resolver; TreasuryProductLinkService.recordSavings",
+      "outcome": "Cashier or mapped bank is updated once; native GL balanced; both confirmation identities visible for delegated cash",
+      "checks": [
+        "live.savings_cash_deposit",
+        "live.savings_bank_deposit"
+      ],
+      "line": 38,
+      "family": "Savings",
+      "title": "Receive money into savings",
+      "summary": "Cash increases the selected till; a mapped bank receipt increases that bank. The native savings posting owns the journal.",
+      "sources": [
+        {
+          "label": "Checklist row SAV-DEP",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L38"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        },
+        {
+          "label": "SavingsAccountDomainServiceJpa.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/domain/SavingsAccountDomainServiceJpa.java"
+        }
+      ]
+    },
+    {
+      "id": "SAV-WDR",
+      "name": "Savings external withdrawal",
+      "mechanism": "Same source resolver; shared session lock and available-cash guard; bank withdrawal coverage added",
+      "outcome": "Selected source alone pays out; bank payout does not spend till cash",
+      "checks": [
+        "live.savings_cash_withdrawal",
+        "live.savings_bank_withdrawal"
+      ],
+      "line": 39,
+      "family": "Savings",
+      "title": "Deliver money from savings",
+      "summary": "Cash reduces the selected till; bank delivery reduces its mapped bank. This is also the delivery step for share and FD proceeds.",
+      "sources": [
+        {
+          "label": "Checklist row SAV-WDR",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L39"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        },
+        {
+          "label": "SavingsAccountDomainServiceJpa.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/domain/SavingsAccountDomainServiceJpa.java"
+        }
+      ]
+    },
+    {
+      "id": "SAV-ACT",
+      "name": "Savings opening funding",
+      "mechanism": "Activation payment-detail fallback and existing post-activation deposit path; activation preview/method selector",
+      "outcome": "Explicit method survives; opening collection resolves to one source; zero funding creates no movement",
+      "checks": [
+        "live.savings_activation_cash",
+        "live.savings_activation_bank",
+        "live.zero_activation"
+      ],
+      "line": 40,
+      "family": "Savings",
+      "title": "Fund a new savings account",
+      "summary": "Use the chosen or inherited method for the actual opening amount. Zero funding creates no cashier or bank movement.",
+      "sources": [
+        {
+          "label": "Checklist row SAV-ACT",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L40"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        },
+        {
+          "label": "SavingsAccountDomainServiceJpa.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/domain/SavingsAccountDomainServiceJpa.java"
+        }
+      ]
+    },
+    {
+      "id": "SAV-CLOSE",
+      "name": "Savings close with balance payout",
+      "mechanism": "Existing withdrawal owner; method default and session/bank notice",
+      "outcome": "Only delivered balance changes custody; empty close has no movement",
+      "checks": [
+        "live.savings_close_cash",
+        "live.savings_close_bank",
+        "live.empty_close"
+      ],
+      "line": 41,
+      "family": "Savings",
+      "title": "Close savings and deliver the balance",
+      "summary": "The native balance withdrawal owns delivery. Closing an empty account leaves custody unchanged.",
+      "sources": [
+        {
+          "label": "Checklist row SAV-CLOSE",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L41"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        },
+        {
+          "label": "SavingsAccountDomainServiceJpa.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/domain/SavingsAccountDomainServiceJpa.java"
+        }
+      ]
+    },
+    {
+      "id": "SAV-GSIM",
+      "name": "Grouped/GSIM child deposits",
+      "mechanism": "Existing batch command plus scoped child/common cashier selection",
+      "outcome": "Each actual child receipt appears once; failed child rolls the batch back",
+      "checks": [
+        "live.gsim_batch",
+        "live.gsim_rollback"
+      ],
+      "line": 42,
+      "family": "Savings",
+      "title": "Receive grouped savings deposits",
+      "summary": "Each child receipt is captured once using the batch/child session selection. One failed child rolls back the batch.",
+      "sources": [
+        {
+          "label": "Checklist row SAV-GSIM",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L42"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        },
+        {
+          "label": "SavingsAccountDomainServiceJpa.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/domain/SavingsAccountDomainServiceJpa.java"
+        }
+      ]
+    },
+    {
+      "id": "FD-ACT",
+      "name": "FD direct opening funding",
+      "mechanism": "Native activation ignores payout savings association for funding; source-aware cash/bank capture remains the external receipt owner; rollover activation stays internal",
+      "outcome": "Purchases/funding do not debit savings; direct cashier/vault receipt occurs once even with a linked payout savings account",
+      "checks": [
+        "live.fd_activation_cash",
+        "live.fd_activation_bank",
+        "live.fd_direct_funding"
+      ],
+      "line": 43,
+      "family": "Fixed deposits",
+      "title": "Fund a fixed deposit directly",
+      "summary": "Receive funds directly through cashier/vault methods. A linked payout savings account is not debited for the purchase.",
+      "sources": [
+        {
+          "label": "Checklist row FD-ACT",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L43"
+        },
+        {
+          "label": "DepositAccountWritePlatformServiceJpaRepositoryImpl.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/service/DepositAccountWritePlatformServiceJpaRepositoryImpl.java"
+        },
+        {
+          "label": "DepositAccountDomainServiceJpa.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/domain/DepositAccountDomainServiceJpa.java"
+        }
+      ]
+    },
+    {
+      "id": "FD-MAT",
+      "name": "FD maturity credit to savings, then client payout",
+      "mechanism": "Native transfer-to-savings closure; direct FD cash/bank withdrawal rejected; ordinary savings withdrawal owns cash or bank delivery",
+      "outcome": "FD maturity moves balances internally; cashier/bank changes only on the later savings withdrawal",
+      "checks": [
+        "live.fd_maturity_cash",
+        "live.fd_maturity_bank",
+        "live.fd_direct_payout_rejected"
+      ],
+      "line": 44,
+      "family": "Fixed deposits",
+      "title": "Pay matured FD proceeds into savings",
+      "summary": "Move the proceeds into eligible savings first. A separate savings withdrawal then delivers cash or bank money.",
+      "sources": [
+        {
+          "label": "Checklist row FD-MAT",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L44"
+        },
+        {
+          "label": "DepositAccountWritePlatformServiceJpaRepositoryImpl.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/service/DepositAccountWritePlatformServiceJpaRepositoryImpl.java"
+        },
+        {
+          "label": "DepositAccountDomainServiceJpa.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/domain/DepositAccountDomainServiceJpa.java"
+        }
+      ]
+    },
+    {
+      "id": "FD-PRE",
+      "name": "FD early closure credit to savings, then client payout",
+      "mechanism": "Existing net premature calculation followed by native transfer-to-savings; payout forms default savings and omit external cashier/bank controls",
+      "outcome": "Native net proceeds reach eligible savings once; later savings withdrawal alone pays client; invalid/direct destination rolls back",
+      "checks": [
+        "live.fd_premature_cash",
+        "live.fd_premature_bank",
+        "live.fd_direct_payout_rejected"
+      ],
+      "line": 45,
+      "family": "Fixed deposits",
+      "title": "Pay early FD proceeds into savings",
+      "summary": "Keep the native premature-close calculation, credit its net proceeds to savings, then use a separate savings delivery.",
+      "sources": [
+        {
+          "label": "Checklist row FD-PRE",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L45"
+        },
+        {
+          "label": "DepositAccountWritePlatformServiceJpaRepositoryImpl.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/service/DepositAccountWritePlatformServiceJpaRepositoryImpl.java"
+        },
+        {
+          "label": "DepositAccountDomainServiceJpa.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/domain/DepositAccountDomainServiceJpa.java"
+        }
+      ]
+    },
+    {
+      "id": "RD-DEP",
+      "name": "RD activation and contributions",
+      "mechanism": "Existing contribution owner; source snapshot; bank contribution coverage added",
+      "outcome": "Zero opening funding stays zero; cash/bank contributions route once",
+      "checks": [
+        "live.rd_activation",
+        "live.rd_contribution_cash",
+        "live.rd_contribution_bank"
+      ],
+      "line": 46,
+      "family": "Recurring deposits",
+      "title": "Activate or contribute to a recurring deposit",
+      "summary": "Route actual cash/bank contributions once. A zero-funded activation creates no receipt; recurring policy is unchanged.",
+      "sources": [
+        {
+          "label": "Checklist row RD-DEP",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L46"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        },
+        {
+          "label": "TreasuryProductLinkService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/treasury/service/TreasuryProductLinkService.java"
+        }
+      ]
+    },
+    {
+      "id": "RD-WDR",
+      "name": "RD permitted withdrawal",
+      "mechanism": "Existing withdrawal owner and available-cash guard; bank withdrawal coverage added",
+      "outcome": "Correct selected source; no duplicate movement",
+      "checks": [
+        "live.rd_withdraw_cash",
+        "live.rd_withdraw_bank"
+      ],
+      "line": 47,
+      "family": "Recurring deposits",
+      "title": "Make a permitted recurring withdrawal",
+      "summary": "The selected source delivers the native withdrawal once. Apply physical cash availability checks to cash delivery.",
+      "sources": [
+        {
+          "label": "Checklist row RD-WDR",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L47"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        },
+        {
+          "label": "TreasuryProductLinkService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/treasury/service/TreasuryProductLinkService.java"
+        }
+      ]
+    },
+    {
+      "id": "RD-MAT",
+      "name": "RD normal maturity payout",
+      "mechanism": "Date-qualified existing native maturity transition for the selected account before closure; existing withdrawal owner",
+      "outcome": "Eligible matured account closes without a global job; net payout has one source",
+      "checks": [
+        "live.rd_maturity_cash",
+        "live.rd_maturity_bank"
+      ],
+      "line": 48,
+      "family": "Recurring deposits",
+      "title": "Close a matured recurring deposit",
+      "summary": "Refresh the selected account’s eligible maturity state and route its native net payout. No global maturity job is needed.",
+      "sources": [
+        {
+          "label": "Checklist row RD-MAT",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L48"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        },
+        {
+          "label": "TreasuryProductLinkService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/treasury/service/TreasuryProductLinkService.java"
+        }
+      ]
+    },
+    {
+      "id": "RD-PRE",
+      "name": "RD premature payout",
+      "mechanism": "Existing premature-close calculation/withdrawal; bank payout coverage added",
+      "outcome": "Net payout changes only selected custody",
+      "checks": [
+        "live.rd_premature_cash",
+        "live.rd_premature_bank"
+      ],
+      "line": 49,
+      "family": "Recurring deposits",
+      "title": "Close a recurring deposit early",
+      "summary": "Use the existing native net calculation and deliver through the selected cashier or bank source.",
+      "sources": [
+        {
+          "label": "Checklist row RD-PRE",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L49"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        },
+        {
+          "label": "TreasuryProductLinkService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/treasury/service/TreasuryProductLinkService.java"
+        }
+      ]
+    },
+    {
+      "id": "INT-XFER",
+      "name": "Linked/internal account transfers",
+      "mechanism": "Existing transfer service plus persisted internal_settlement marker",
+      "outcome": "Account/GL transfer only, even when the method or base fund source resembles cash/bank",
+      "checks": [
+        "live.internal_transfer"
+      ],
+      "line": 50,
+      "family": "Ownership & accounting",
+      "title": "Transfer internally between accounts",
+      "summary": "Keep the transfer inside account and GL balances. Saved internal provenance prevents an extra external handover.",
+      "sources": [
+        {
+          "label": "Checklist row INT-XFER",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L50"
+        },
+        {
+          "label": "JournalEntryWritePlatformServiceJpaRepositoryImpl.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/accounting/journalentry/service/JournalEntryWritePlatformServiceJpaRepositoryImpl.java"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        }
+      ]
+    },
+    {
+      "id": "INT-REINV",
+      "name": "Manual/automatic term reinvestment and renewed activation",
+      "mechanism": "Internal settlement scope; reinvestment_source_account_id; reinvestment method and original fund-source inheritance",
+      "outcome": "Reinvested principal is not a fresh external handover; later activation retains ownership",
+      "checks": [
+        "live.manual_reinvestment",
+        "live.automatic_reinvestment",
+        "live.principal_reinvestment",
+        "live.rd_reinvestment"
+      ],
+      "line": 51,
+      "family": "Ownership & accounting",
+      "title": "Reinvest or renew a term deposit",
+      "summary": "Keep principal and renewal funding internal. Persist the original account/source so later activation is not a new cash receipt.",
+      "sources": [
+        {
+          "label": "Checklist row INT-REINV",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L51"
+        },
+        {
+          "label": "JournalEntryWritePlatformServiceJpaRepositoryImpl.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/accounting/journalentry/service/JournalEntryWritePlatformServiceJpaRepositoryImpl.java"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        }
+      ]
+    },
+    {
+      "id": "GEN-BOOK",
+      "name": "Generated interest, fees, charges and waivers",
+      "mechanism": "Existing configurable payment defaults and generated transaction factories",
+      "outcome": "Default book events persist noncash details and leave custody unchanged; deliberate method classifications remain configurable",
+      "checks": [
+        "live.generated_noncash",
+        "unit.generated_methods"
+      ],
+      "line": 52,
+      "family": "Ownership & accounting",
+      "title": "Post generated interest, fees and waivers",
+      "summary": "Configured noncash defaults leave custody unchanged. Deliberate cash classifications remain configurable; internal provenance still matters.",
+      "sources": [
+        {
+          "label": "Checklist row GEN-BOOK",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L52"
+        },
+        {
+          "label": "JournalEntryWritePlatformServiceJpaRepositoryImpl.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/accounting/journalentry/service/JournalEntryWritePlatformServiceJpaRepositoryImpl.java"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        }
+      ]
+    },
+    {
+      "id": "FEE-BOOK",
+      "name": "Fees already collected at disbursal; client fee accounting/waiver",
+      "mechanism": "Client bridge marks new fee records evaluated and unlinked; client forms identify accounting-only purpose",
+      "outcome": "No second cashier/bank handover; no forced activity-103 mapping",
+      "checks": [
+        "live.accounting_fee_no_duplicate",
+        "unit.accounting_fee_owner"
+      ],
+      "line": 53,
+      "family": "Ownership & accounting",
+      "title": "Register fees already collected at disbursal",
+      "summary": "Record/waive the accounting entry without collecting again. Do not force generic fund-source mapping103 to CAJA.",
+      "sources": [
+        {
+          "label": "Checklist row FEE-BOOK",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L53"
+        },
+        {
+          "label": "JournalEntryWritePlatformServiceJpaRepositoryImpl.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/accounting/journalentry/service/JournalEntryWritePlatformServiceJpaRepositoryImpl.java"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        }
+      ]
+    },
+    {
+      "id": "COR-EDIT",
+      "name": "Savings/RD adjustment",
+      "mechanism": "Native reversal/replacement; original-source snapshot and payment metadata preservation",
+      "outcome": "Original session/bank and confirmer retained; only amount difference changes custody, including after mapping changes",
+      "checks": [
+        "live.adjust_cash",
+        "live.adjust_bank_mapping",
+        "live.rd_adjust"
+      ],
+      "line": 54,
+      "family": "Controls & corrections",
+      "title": "Adjust savings or recurring transactions",
+      "summary": "Reverse/replace against the original session, bank, GL and confirmer. Only the actual native difference changes custody.",
+      "sources": [
+        {
+          "label": "Checklist row COR-EDIT",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L54"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        },
+        {
+          "label": "CashierCashAuditServiceImpl.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/CashierCashAuditServiceImpl.java"
+        }
+      ]
+    },
+    {
+      "id": "COR-UNDO",
+      "name": "Undo and legacy correction guards",
+      "mechanism": "Native reversal owner; original session closure lock; existing bank-link reversal",
+      "outcome": "Reverse original custody once; reject closed or ambiguous legacy reassignment atomically",
+      "checks": [
+        "live.undo_cash",
+        "live.undo_bank",
+        "live.closed_original_session",
+        "unit.legacy_correction_guard"
+      ],
+      "line": 55,
+      "family": "Controls & corrections",
+      "title": "Undo using the original source",
+      "summary": "Reverse the original custody once. Reject closed-session corrections and ambiguous legacy reassignment atomically.",
+      "sources": [
+        {
+          "label": "Checklist row COR-UNDO",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L55"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        },
+        {
+          "label": "CashierCashAuditServiceImpl.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/CashierCashAuditServiceImpl.java"
+        }
+      ]
+    },
+    {
+      "id": "GUARD-SCOPE",
+      "name": "Delegation, office/session state, funds and concurrency",
+      "mechanism": "Existing loan session eligibility/selection policy reused; lock shared with closure",
+      "outcome": "Own-session preference, explicit delegation, frozen no-session, wrong-office/stale/insufficient-cash rejection and atomic close race",
+      "checks": [
+        "live.no_session_then_open",
+        "live.delegation_required",
+        "live.own_preference",
+        "live.other_office_rejected",
+        "live.insufficient_cash",
+        "live.close_race",
+        "live.cheque_custody"
+      ],
+      "line": 56,
+      "family": "Controls & corrections",
+      "title": "Apply shared cashier safeguards",
+      "summary": "Prefer an eligible own session; require explicit delegation otherwise. Freeze no-session decisions, separate cheques and share closure locks.",
+      "sources": [
+        {
+          "label": "Checklist row GUARD-SCOPE",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L56"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        },
+        {
+          "label": "CashierCashAuditServiceImpl.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/CashierCashAuditServiceImpl.java"
+        }
+      ]
+    },
+    {
+      "id": "HIST-EXACT",
+      "name": "Source-exact history and replay",
+      "mechanism": "Existing scoped migration suppression extended to treasury links",
+      "outcome": "Supplied historical details retained; no invented custody or second bank movement",
+      "checks": [
+        "unit.source_exact_snapshot",
+        "unit.source_exact_bank"
+      ],
+      "line": 57,
+      "family": "Controls & corrections",
+      "title": "Preserve source-exact historical imports",
+      "summary": "Keep supplied historical details. Scoped suppression prevents invented cashier ownership or a second bank movement.",
+      "sources": [
+        {
+          "label": "Checklist row HIST-EXACT",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L57"
+        },
+        {
+          "label": "ProductCashierMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+        },
+        {
+          "label": "CashierCashAuditServiceImpl.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/CashierCashAuditServiceImpl.java"
+        }
+      ]
+    },
+    {
+      "id": "UI-FORMS",
+      "name": "Savings/FD/RD routing and accounting-only fee screens",
+      "mechanism": "Existing shared method field/session notice; mapped-bank hint; translated labels; cashier refresh observers",
+      "outcome": "Correct source notice and delegated picker; bank route removes cashier picker; fees show no collection picker",
+      "checks": [
+        "ui.savings_cash_bank",
+        "ui.fixed_cash_bank",
+        "ui.recurring_cash_bank",
+        "ui.accounting_fee",
+        "ui.activation_funding"
+      ],
+      "line": 58,
+      "family": "Interface & tenant upgrades",
+      "title": "Explain routing before confirmation",
+      "summary": "Show method defaults, cash/bank notices and delegated selection. Bank/internal/book-only routes show their appropriate ownership.",
+      "sources": [
+        {
+          "label": "Checklist row UI-FORMS",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L58"
+        },
+        {
+          "label": "ProductCashierMovementApiResource.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/api/ProductCashierMovementApiResource.java"
+        }
+      ]
+    },
+    {
+      "id": "DB-TENANT",
+      "name": "Registered local tenant upgrades and source integrity",
+      "mechanism": "Tenant migrations 0459/0460; native source FKs and once-only snapshots",
+      "outcome": "Both registered tenants upgraded once; valid native links, source snapshots and no duplicate ownership",
+      "checks": [
+        "db.registered_tenants",
+        "db.source_fk_consistency"
+      ],
+      "line": 59,
+      "family": "Interface & tenant upgrades",
+      "title": "Upgrade tenants and preserve native links",
+      "summary": "Verify once-only tenant migrations and source foreign keys. Upgrade evidence covers local default and sandbox; financial fixtures use sandbox.",
+      "sources": [
+        {
+          "label": "Checklist row DB-TENANT",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L59"
+        },
+        {
+          "label": "ProductCashierMovementApiResource.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/api/ProductCashierMovementApiResource.java"
+        }
+      ]
+    },
+    {
+      "id": "LOAN-REF",
+      "name": "Loan refunds and credit-balance refunds",
+      "mechanism": "Native refund handlers/domain journal owner plus LoanSettlementMovementService; persisted original GL/bank/internal source, shared cashier guard, Treasury native link and explicit-snapshot-only refund projections; migrations 0461/0462/0463",
+      "outcome": "Nonblank external/internal payment details; actual cash/cheque payout changes custody once; internal refund-to-savings creates none; original source and audit retained on undo",
+      "checks": [
+        "live.loan_refund_cash",
+        "live.loan_refund_cheque",
+        "live.loan_refund_noncash",
+        "live.loan_refund_no_session",
+        "live.loan_refund_delegation",
+        "live.loan_refund_undo",
+        "live.loan_refund_mapping_change",
+        "ui.loan_refund",
+        "unit.loan_refund_projection"
+      ],
+      "line": 60,
+      "family": "Loans & shares",
+      "title": "Settle loan refunds and returned funds",
+      "summary": "Customer refunds pay out. Merchant-issued and payout refunds are incoming returned funds. Refund-to-savings stays internal.",
+      "sources": [
+        {
+          "label": "Checklist row LOAN-REF",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L60"
+        },
+        {
+          "label": "LoanSettlementMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/LoanSettlementMovementService.java"
+        }
+      ]
+    },
+    {
+      "id": "LOAN-REC",
+      "name": "Dedicated written-off-loan recovery repayment form",
+      "mechanism": "LoanSettlementMovementService owns recovery source selection/capture at native journal boundary; dedicated Mifos notice, delegated selector, RECOVERYPAYMENT_LOAN, invalid-submit guard and refresh; Treasury recovery receipt and original-source snapshot",
+      "outcome": "Same own/delegated/no-session behavior as Make Repayment; cash or cheque recorded once with confirmer/employee audit; existing custom recovery receipt remains a separate owner",
+      "checks": [
+        "ui.recovery_session_routing",
+        "ui.recovery_lookup_failure",
+        "ui.recovery_refresh",
+        "ui.recovery_permission_scope",
+        "live.recovery_delegated",
+        "live.recovery_no_session"
+      ],
+      "line": 61,
+      "family": "Loans & shares",
+      "title": "Receive dedicated written-off-loan recovery",
+      "summary": "Use the dedicated recovery command/permission and capture source ownership once. Retain the existing separate custom recovery owner.",
+      "sources": [
+        {
+          "label": "Checklist row LOAN-REC",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L61"
+        },
+        {
+          "label": "LoanSettlementMovementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/LoanSettlementMovementService.java"
+        }
+      ]
+    },
+    {
+      "id": "SHARE-RED",
+      "name": "Share redemption/close into linked savings, then client payout",
+      "mechanism": "Native share equity/fee accounting through existing liability-transfer clearing plus native savings credit; immutable source/actor link; share yield remains native savings settlement; certificate purchase owner retained",
+      "outcome": "Redemption changes no cashier or bank custody; net proceeds credit same-client/currency savings; later withdrawal owns delivery, delegation and balances; independent credit undo/adjust blocked",
+      "checks": [
+        "review.share_settlement_owner",
+        "live.share_redemption_cash",
+        "live.share_redemption_noncash",
+        "live.share_redemption_undo",
+        "live.share_redemption_delegation",
+        "ui.share_redemption_source"
+      ],
+      "line": 62,
+      "family": "Loans & shares",
+      "title": "Redeem or close shares into savings",
+      "summary": "Credit net proceeds into linked savings without changing till/bank custody. Separate savings withdrawal owns eventual delivery.",
+      "sources": [
+        {
+          "label": "Checklist row SHARE-RED",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md#L62"
+        },
+        {
+          "label": "ShareRedemptionSettlementService.java",
+          "url": "https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/fineract-provider/src/main/java/org/apache/fineract/portfolio/shareaccounts/service/ShareRedemptionSettlementService.java"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "db.registered_tenants",
+      "description": "Verify migrations 0459–0464 applied once in both registered local tenants, with the correct native enum catalog.",
+      "kind": "Tenant / integrity",
+      "status": "passed",
+      "flows": [
+        "DB-TENANT"
+      ]
+    },
+    {
+      "id": "db.source_fk_consistency",
+      "description": "Verify eight source FKs and native source/link integrity; no orphan or duplicate ownership.",
+      "kind": "Tenant / integrity",
+      "status": "passed",
+      "flows": [
+        "DB-TENANT"
+      ]
+    },
+    {
+      "id": "live.accounting_fee_no_duplicate",
+      "description": "Register/waive a disbursal-settled client fee with a till open: no second collection or bank receipt.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "FEE-BOOK"
+      ]
+    },
+    {
+      "id": "live.adjust_bank_mapping",
+      "description": "Change product/bank mapping before adjustment: retain the original bank and GL source.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "COR-EDIT"
+      ]
+    },
+    {
+      "id": "live.adjust_cash",
+      "description": "Adjust a cash savings transaction: retain original custody and change physical cash only by the native difference.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "COR-EDIT"
+      ]
+    },
+    {
+      "id": "live.automatic_reinvestment",
+      "description": "Automatically renew: keep renewed principal internal and retain original funding ownership.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "INT-REINV"
+      ]
+    },
+    {
+      "id": "live.cheque_custody",
+      "description": "Record cheque custody separately: it must not increase spendable cash or physical close totals.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "GUARD-SCOPE"
+      ]
+    },
+    {
+      "id": "live.close_race",
+      "description": "Observe closure and a money action waiting on the same lock: closure wins and the waiting posting rolls back.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "GUARD-SCOPE"
+      ]
+    },
+    {
+      "id": "live.closed_original_session",
+      "description": "Attempt correction after the original session closes: reject and roll back.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "COR-UNDO"
+      ]
+    },
+    {
+      "id": "live.delegation_required",
+      "description": "An authorized confirmer without an eligible own session must explicitly choose the available office session.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "GUARD-SCOPE"
+      ]
+    },
+    {
+      "id": "live.empty_close",
+      "description": "Close an empty account: no payout or custody change is created.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SAV-CLOSE"
+      ]
+    },
+    {
+      "id": "live.fd_activation_bank",
+      "description": "Fund an FD directly through bank: capture its native receipt in the existing bank book once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "FD-ACT"
+      ]
+    },
+    {
+      "id": "live.fd_activation_cash",
+      "description": "Fund an FD directly in cash: capture the external receipt once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "FD-ACT"
+      ]
+    },
+    {
+      "id": "live.fd_direct_funding",
+      "description": "Fund an FD with savings linked for payout: receive directly and leave that savings balance unchanged.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "FD-ACT"
+      ]
+    },
+    {
+      "id": "live.fd_direct_payout_rejected",
+      "description": "Attempt a direct external FD payout: reject atomically without a saved transaction or custody change.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "FD-MAT",
+        "FD-PRE"
+      ]
+    },
+    {
+      "id": "live.fd_maturity_bank",
+      "description": "Mature an FD: credit native net proceeds to savings with zero custody change, then deliver through a separate savings bank withdrawal.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "FD-MAT"
+      ]
+    },
+    {
+      "id": "live.fd_maturity_cash",
+      "description": "Mature an FD: credit native net proceeds to savings with zero custody change, then deliver through a separate savings cash withdrawal.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "FD-MAT"
+      ]
+    },
+    {
+      "id": "live.fd_premature_bank",
+      "description": "Close an FD early: credit native net proceeds to savings with zero custody change, then deliver through a separate savings bank withdrawal.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "FD-PRE"
+      ]
+    },
+    {
+      "id": "live.fd_premature_cash",
+      "description": "Close an FD early: credit native net proceeds to savings with zero custody change, then deliver through a separate savings cash withdrawal.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "FD-PRE"
+      ]
+    },
+    {
+      "id": "live.generated_noncash",
+      "description": "Post generated events using noncash defaults: custody must stay unchanged.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "GEN-BOOK"
+      ]
+    },
+    {
+      "id": "live.gsim_batch",
+      "description": "Receive grouped child deposits: capture each actual child receipt once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SAV-GSIM"
+      ]
+    },
+    {
+      "id": "live.gsim_rollback",
+      "description": "Make one grouped child fail: roll back the entire deposit batch and its custody changes.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SAV-GSIM"
+      ]
+    },
+    {
+      "id": "live.insufficient_cash",
+      "description": "Reject a cash payout beyond physical till availability without leaving a native posting.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "GUARD-SCOPE"
+      ]
+    },
+    {
+      "id": "live.internal_transfer",
+      "description": "Transfer internally: native account/GL balances move without another external handover.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "INT-XFER"
+      ]
+    },
+    {
+      "id": "live.loan_refund_cash",
+      "description": "Pay a customer refund in cash: reduce original selected cashier custody once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "LOAN-REF"
+      ]
+    },
+    {
+      "id": "live.loan_refund_cheque",
+      "description": "Settle a customer refund by cheque: record instrument custody while physical cash stays unchanged.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "LOAN-REF"
+      ]
+    },
+    {
+      "id": "live.loan_refund_delegation",
+      "description": "Confirm a refund against an explicitly delegated session: retain confirmer and employee separately.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "LOAN-REF"
+      ]
+    },
+    {
+      "id": "live.loan_refund_mapping_change",
+      "description": "Change the configured bank mapping before refund undo: use the originally saved bank and GL.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "LOAN-REF"
+      ]
+    },
+    {
+      "id": "live.loan_refund_no_session",
+      "description": "Confirm an eligible refund without an open session: preserve the evaluated/unlinked decision.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "LOAN-REF"
+      ]
+    },
+    {
+      "id": "live.loan_refund_noncash",
+      "description": "Settle through noncash/bank or internal paths: keep source ownership explicit and avoid an extra till movement.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "LOAN-REF"
+      ]
+    },
+    {
+      "id": "live.loan_refund_undo",
+      "description": "Undo the tested refund against the original custody/source once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "LOAN-REF"
+      ]
+    },
+    {
+      "id": "live.manual_reinvestment",
+      "description": "Reinvest manually: keep settlement internal and avoid a new external receipt/payout.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "INT-REINV"
+      ]
+    },
+    {
+      "id": "live.no_session_then_open",
+      "description": "Confirm without an eligible session, then open one: the earlier transaction must remain unlinked.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "GUARD-SCOPE"
+      ]
+    },
+    {
+      "id": "live.other_office_rejected",
+      "description": "Reject a selected session from another office rather than posting against it or bypassing routing.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "GUARD-SCOPE"
+      ]
+    },
+    {
+      "id": "live.own_preference",
+      "description": "Prefer the confirmer’s eligible own session rather than silently selecting another employee’s session.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "GUARD-SCOPE"
+      ]
+    },
+    {
+      "id": "live.principal_reinvestment",
+      "description": "Reinvest principal under the tested scenario: avoid treating it as fresh external funding. Wider residual combinations remain pending.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "INT-REINV"
+      ]
+    },
+    {
+      "id": "live.rd_activation",
+      "description": "Activate the tested recurring account: route only actual funding; zero funding stays zero.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "RD-DEP"
+      ]
+    },
+    {
+      "id": "live.rd_adjust",
+      "description": "Adjust the tested recurring transaction using its original source and native reversal/replacement.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "COR-EDIT"
+      ]
+    },
+    {
+      "id": "live.rd_contribution_bank",
+      "description": "Receive a recurring contribution through bank: native saved amount updates only the selected source once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "RD-DEP"
+      ]
+    },
+    {
+      "id": "live.rd_contribution_cash",
+      "description": "Receive a recurring contribution through cash: native saved amount updates only the selected source once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "RD-DEP"
+      ]
+    },
+    {
+      "id": "live.rd_maturity_bank",
+      "description": "Pay a matured recurring deposit through bank: native saved amount updates only the selected source once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "RD-MAT"
+      ]
+    },
+    {
+      "id": "live.rd_maturity_cash",
+      "description": "Pay a matured recurring deposit through cash: native saved amount updates only the selected source once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "RD-MAT"
+      ]
+    },
+    {
+      "id": "live.rd_premature_bank",
+      "description": "Pay an early recurring closure through bank: native saved amount updates only the selected source once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "RD-PRE"
+      ]
+    },
+    {
+      "id": "live.rd_premature_cash",
+      "description": "Pay an early recurring closure through cash: native saved amount updates only the selected source once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "RD-PRE"
+      ]
+    },
+    {
+      "id": "live.rd_reinvestment",
+      "description": "Reinvest the tested recurring balance internally without duplicate custody.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "INT-REINV"
+      ]
+    },
+    {
+      "id": "live.rd_withdraw_bank",
+      "description": "Make a permitted recurring withdrawal through bank: native saved amount updates only the selected source once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "RD-WDR"
+      ]
+    },
+    {
+      "id": "live.rd_withdraw_cash",
+      "description": "Make a permitted recurring withdrawal through cash: native saved amount updates only the selected source once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "RD-WDR"
+      ]
+    },
+    {
+      "id": "live.recovery_delegated",
+      "description": "Receive a recovery through a delegated session: capture it once with both audit identities.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "LOAN-REC"
+      ]
+    },
+    {
+      "id": "live.recovery_no_session",
+      "description": "Receive a recovery with no eligible session: allow the native action and persist no-session ownership.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "LOAN-REC"
+      ]
+    },
+    {
+      "id": "live.savings_activation_bank",
+      "description": "Open savings with bank funding: preserve the method and route the opening receipt to its mapped bank.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SAV-ACT"
+      ]
+    },
+    {
+      "id": "live.savings_activation_cash",
+      "description": "Open savings with cash funding: preserve the method and capture the actual receipt once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SAV-ACT"
+      ]
+    },
+    {
+      "id": "live.savings_bank_deposit",
+      "description": "Receive a bank savings deposit: increase its mapped bank once without spending till cash.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SAV-DEP"
+      ]
+    },
+    {
+      "id": "live.savings_bank_withdrawal",
+      "description": "Withdraw savings through bank: reduce the mapped bank once without till cash movement.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SAV-WDR"
+      ]
+    },
+    {
+      "id": "live.savings_cash_deposit",
+      "description": "Receive a cash savings deposit: increase the selected till once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SAV-DEP"
+      ]
+    },
+    {
+      "id": "live.savings_cash_withdrawal",
+      "description": "Withdraw savings in cash: reduce the selected till by the native saved amount once.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SAV-WDR"
+      ]
+    },
+    {
+      "id": "live.savings_close_bank",
+      "description": "Close funded savings with bank payout: use its mapped bank and leave till cash unchanged.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SAV-CLOSE"
+      ]
+    },
+    {
+      "id": "live.savings_close_cash",
+      "description": "Close funded savings with cash payout: reduce the selected till by the native delivered balance.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SAV-CLOSE"
+      ]
+    },
+    {
+      "id": "live.share_redemption_cash",
+      "description": "Redeem to savings with zero redemption custody; a later savings cash withdrawal alone reduces the till.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SHARE-RED"
+      ]
+    },
+    {
+      "id": "live.share_redemption_delegation",
+      "description": "Deliver redeemed savings through a delegated cashier session and preserve distinct audit identities.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SHARE-RED"
+      ]
+    },
+    {
+      "id": "live.share_redemption_noncash",
+      "description": "Redeem to savings without a bank payout; a later savings bank withdrawal alone changes the bank book.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SHARE-RED"
+      ]
+    },
+    {
+      "id": "live.share_redemption_undo",
+      "description": "Reject independent undo of a linked redemption savings credit; ordinary delivery undo retains its own source.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SHARE-RED"
+      ]
+    },
+    {
+      "id": "live.undo_bank",
+      "description": "Undo a bank transaction once against its original bank/native link.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "COR-UNDO"
+      ]
+    },
+    {
+      "id": "live.undo_cash",
+      "description": "Undo a cash transaction once against its original session.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "COR-UNDO"
+      ]
+    },
+    {
+      "id": "live.zero_activation",
+      "description": "Activate with zero opening funds: no cashier or bank movement is created.",
+      "kind": "Native financial",
+      "status": "passed",
+      "flows": [
+        "SAV-ACT"
+      ]
+    },
+    {
+      "id": "review.share_settlement_owner",
+      "description": "Confirm the native share-to-savings owner, immutable links and clearing accounting; avoid a second purchase/certificate owner.",
+      "kind": "Ownership review",
+      "status": "passed",
+      "flows": [
+        "SHARE-RED"
+      ]
+    },
+    {
+      "id": "ui.accounting_fee",
+      "description": "Render accounting-only client fee guidance with no cashier collection picker.",
+      "kind": "Rendered / component",
+      "status": "passed",
+      "flows": [
+        "UI-FORMS"
+      ]
+    },
+    {
+      "id": "ui.activation_funding",
+      "description": "Render editable direct opening funding and correct zero/internal activation states, including direct FD funding.",
+      "kind": "Rendered / component",
+      "status": "passed",
+      "flows": [
+        "UI-FORMS"
+      ]
+    },
+    {
+      "id": "ui.fixed_cash_bank",
+      "description": "Render FD direct funding source selection and savings-only payout destinations without external payout controls.",
+      "kind": "Rendered / component",
+      "status": "passed",
+      "flows": [
+        "UI-FORMS"
+      ]
+    },
+    {
+      "id": "ui.loan_refund",
+      "description": "Render source-aware customer/returned-fund refund notices and delegated selection.",
+      "kind": "Rendered / component",
+      "status": "passed",
+      "flows": [
+        "LOAN-REF"
+      ]
+    },
+    {
+      "id": "ui.recovery_lookup_failure",
+      "description": "Keep a failed recovery-source lookup visible and retryable; do not treat it as no open session.",
+      "kind": "Rendered / component",
+      "status": "passed",
+      "flows": [
+        "LOAN-REC"
+      ]
+    },
+    {
+      "id": "ui.recovery_permission_scope",
+      "description": "Verify actual native recovery-only and repayment-only permission scopes and the rendered recovery gate.",
+      "kind": "Rendered / component",
+      "status": "passed",
+      "flows": [
+        "LOAN-REC"
+      ]
+    },
+    {
+      "id": "ui.recovery_refresh",
+      "description": "Submit the recovery component successfully and notify existing cashier refresh observers.",
+      "kind": "Rendered / component",
+      "status": "passed",
+      "flows": [
+        "LOAN-REC"
+      ]
+    },
+    {
+      "id": "ui.recovery_session_routing",
+      "description": "Render the dedicated recovery source notice, session selection and supplied currency/business date.",
+      "kind": "Rendered / component",
+      "status": "passed",
+      "flows": [
+        "LOAN-REC"
+      ]
+    },
+    {
+      "id": "ui.recurring_cash_bank",
+      "description": "Render recurring cash/bank selection and the matching notice/session controls.",
+      "kind": "Rendered / component",
+      "status": "passed",
+      "flows": [
+        "UI-FORMS"
+      ]
+    },
+    {
+      "id": "ui.savings_cash_bank",
+      "description": "Render savings cash/bank switching: show cashier selection for cash and existing bank ownership for bank methods.",
+      "kind": "Rendered / component",
+      "status": "passed",
+      "flows": [
+        "UI-FORMS"
+      ]
+    },
+    {
+      "id": "ui.share_redemption_source",
+      "description": "Render the linked savings destination and follow the exact immutable savings-credit link from share history.",
+      "kind": "Rendered / component",
+      "status": "passed",
+      "flows": [
+        "SHARE-RED"
+      ]
+    },
+    {
+      "id": "unit.accounting_fee_owner",
+      "description": "Exercise accounting-only fee ownership: reject an attempted cashier selection and prevent duplicate collection.",
+      "kind": "Unit guard",
+      "status": "passed",
+      "flows": [
+        "FEE-BOOK"
+      ]
+    },
+    {
+      "id": "unit.generated_methods",
+      "description": "Exercise inherited nonblank payment-method resolution for generated events.",
+      "kind": "Unit guard",
+      "status": "passed",
+      "flows": [
+        "GEN-BOOK"
+      ]
+    },
+    {
+      "id": "unit.legacy_correction_guard",
+      "description": "Exercise guards against assigning ambiguous historical corrections to a new cashier owner.",
+      "kind": "Unit guard",
+      "status": "passed",
+      "flows": [
+        "COR-UNDO"
+      ]
+    },
+    {
+      "id": "unit.loan_refund_projection",
+      "description": "Check native refund enum/direction projection, including catalog agreement with actual native IDs.",
+      "kind": "Unit guard",
+      "status": "passed",
+      "flows": [
+        "LOAN-REF"
+      ]
+    },
+    {
+      "id": "unit.source_exact_bank",
+      "description": "Exercise source-exact suppression of invented Treasury bank links.",
+      "kind": "Unit guard",
+      "status": "passed",
+      "flows": [
+        "HIST-EXACT"
+      ]
+    },
+    {
+      "id": "unit.source_exact_snapshot",
+      "description": "Exercise source-exact preservation/suppression of invented cashier snapshots.",
+      "kind": "Unit guard",
+      "status": "passed",
+      "flows": [
+        "HIST-EXACT"
+      ]
+    }
+  ],
+  "prs": [
+    {
+      "baseRefName": "codex/comite-preparation-fee-credit",
+      "headRefOid": "f1eded2f13ced7c84af16ea60aa4b5f9c55bd637",
+      "isDraft": true,
+      "state": "OPEN",
+      "title": "Route cashier movements and settle share/FD payouts through savings",
+      "url": "https://github.com/connectedsolutions-cloud/fineract-core/pull/2"
+    },
+    {
+      "baseRefName": "codex/comite-preparation-fee-credit",
+      "headRefOid": "879e50f3ef87db9e6185cd66a5a2255e4ddb9bdc",
+      "isDraft": true,
+      "state": "OPEN",
+      "title": "Show cashier routing and savings destinations for refunds, recovery and payouts",
+      "url": "https://github.com/connectedsolutions-cloud/mifos-core/pull/1"
+    }
+  ],
+  "sha": "f1eded2f13ced7c84af16ea60aa4b5f9c55bd637",
+  "frontendSha": "879e50f3ef87db9e6185cd66a5a2255e4ddb9bdc",
+  "cohort": "CFR-23279128",
+  "contract": "c87e68ec50d3845d68ba9dae3bbf63cb756acfe8874ae47921ab84e6a5fb0c5b",
+  "pending": [
+    {
+      "id": 128,
+      "work_item_id": 29,
+      "title": "Comité funded payout uses original receiving cashier with delegated confirmation",
+      "procedure": "Use a fresh sandbox comité fixture with completed native bank-to-vault-to-cashier custody and owned receipt. As another authorized loan confirmer without own open session, select the original receiving session and pay the native loan. Compare once-only net physical out, original receipt ownership, no duplicate origination GL and confirmer/session-employee audit. Also reject a different receiving session. Coordinate with existing C01 requirement118 rather than replaying old failed fixtures.",
+      "expected_result": "The full funding pipeline and native payout reconcile on the original session with correct confirmer metadata. Existing committee preparation and custody controls remain intact.",
+      "status": "active"
+    },
+    {
+      "id": 130,
+      "work_item_id": 30,
+      "title": "Resolve cashier classification through configured payment details",
+      "procedure": "Reuse work31 defaults/inheritance acceptance and context88 generated-noncash/internal-renewal evidence. Remaining work is targeted configured cash/noncash generated-event combinations and replay/transfer ownership consistency across journal, availability and audit; internal provenance must not become a fresh external handover. Do not reopen implemented defaults UI or all completed savings/FD/RD routing.",
+      "expected_result": "Generated account events for this installation inherit noncash methods; genuine configured cash operations remain possible. Journal, availability and close audit agree. No blanket event exclusion substitutes for the chosen payment method.",
+      "status": "active"
+    },
+    {
+      "id": 132,
+      "work_item_id": 30,
+      "title": "Term deposits and account closure settlements",
+      "procedure": "Reuse context88 and the original22 verified checklist rows for savings/FD/RD cash/bank funding, withdrawals, normal/premature closure, linked funding and renewal. Remaining validation targets compound net interest/tax/penalty and principal-only residual settlement combinations in native API/Mifos. Compare native saved net amounts with actual delivery; preserve existing calculators and internal settlement ownership.",
+      "expected_result": "Only actual net cash delivered changes the selected session; internal funding/reinvestment stays zero; forms expose the correct method, notice and session choice.",
+      "status": "active"
+    },
+    {
+      "id": 147,
+      "work_item_id": 30,
+      "title": "Broader correction surfaces and loan chargeback settlement",
+      "procedure": "Trace the distinct native chargeback handler and adjustment dialogs: FUND_SOURCE is credited, while payment details may be absent. Define inherited external/original-source details and actual cash/cheque/bank settlement, shared session/delegation/no-session controls, original-source correction and rollback. Verify native GL, bank links, till journal/detail/search/sort/export where applicable and EN/ES form labels. Complete the broader cross-product correction/receipt-undo surface review retained by the earlier audit; do not infer coverage from LOAN-REC or customer refunds alone.",
+      "expected_result": "A genuine chargeback handover is explicitly owned and reflected once with nonblank details; accounting-only/internal effects do not create extra cash. Existing recovery/certificate/loan owners are not duplicated and correction source/audit remains consistent.",
+      "status": "active"
+    }
+  ],
+  "attempts": [
+    {
+      "id": 171,
+      "requirement_id": 135,
+      "context_id": 104,
+      "result": "passed",
+      "observations": "All6 SHARE-RED checks passed, including real partial redemption/closing,95 net credit with5 fee, source API fields and rendered immutable credit link, zero till/bank change at redemption, delegated cash delivery/bank delivery only via savings, standalone bridge undo rejection and ordinary delivery undo. Invalid destination rolls back; no second purchase/funding owner.",
+      "performed_at": "2026-12-05T16:35:42.148Z"
+    },
+    {
+      "id": 172,
+      "requirement_id": 148,
+      "context_id": 104,
+      "result": "passed",
+      "observations": "FD direct cash/bank activation and linked-account funding regression passed: savings balance unchanged. Normal maturity/early closure credited savings without changing custody; later cash/bank withdrawals changed only the chosen source. Direct FD payout rejected with unchanged transaction count/cash. Rendered FD preview defaults savings and exposes no external payout picker; associated FD activation exposes direct funding. Internal renewal and recurring regressions passed.",
+      "performed_at": "2026-12-05T16:35:42.153Z"
+    },
+    {
+      "id": 173,
+      "requirement_id": 144,
+      "context_id": 104,
+      "result": "passed",
+      "observations": "All22 current original canonical rows passed in this same cohort with the changed FD policy. Original savings/GSIM/RD/accounting-only-fee/source/availability/race controls reran successfully; no carry-forward from old direct-FD payout/linked-funding assumptions.",
+      "performed_at": "2026-12-05T16:35:42.157Z"
+    },
+    {
+      "id": 174,
+      "requirement_id": 133,
+      "context_id": 104,
+      "result": "passed",
+      "observations": "All9 customer-refund/returned-fund acceptance checks reran and passed under current bridge source. Bank/GL mapping-change reversal, custody/no-session/delegation and native projection still consistent.",
+      "performed_at": "2026-12-05T16:35:42.163Z"
+    },
+    {
+      "id": 175,
+      "requirement_id": 136,
+      "context_id": 104,
+      "result": "passed",
+      "observations": "All6 dedicated recovery checks reran and passed: source notices, lookup failure, actual native role scopes, UI grants, template fields, delegation/no-session and refresh. Separate custom recovery owner retained.",
+      "performed_at": "2026-12-05T16:35:42.166Z"
+    },
+    {
+      "id": 177,
+      "requirement_id": 145,
+      "context_id": 105,
+      "result": "passed",
+      "observations": "All60 scoped backend file hashes equal accepted CFR-23279128/context 104 source. Frontend code equals accepted source except deliberately isolated translation files, whose cashier bridge/refund keys match. Exact frontend commit export passed 31 tests across 6 suites and Angular compilation using src/tsconfig.app.json with one existing unrelated unused-import warning. Committed checklist passed 25/25 flows using82 named accepted results. Normal frontend ESLint/Prettier hooks and diff checks passed. GitHub readback confirms detailed paired draft PRs at recorded pushed heads and existing prerequisite base. Runtime64-backend/31-frontend and native financial acceptance remains context 104; no new committed backend runtime/test deployment is claimed.",
+      "performed_at": "2026-12-05T19:38:33.352Z"
+    }
+  ],
+  "evidenceBase": "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/savings-bridge-20261205/combined-01/",
+  "backendBase": "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/",
+  "generated": "December 5, 2026",
+  "checklistHash": "703282e61146891d2d4a8d1111835541869b5fbc350a6605bbcaa4e78ec0cb63"
+}
+</script>
+<script>
+'use strict';
+const data=JSON.parse(document.getElementById('coverage-data').textContent),$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),repo='https://github.com/connectedsolutions-cloud/fineract-core',commit=repo+'/blob/'+data.sha+'/',checkMap=Object.fromEntries(data.checks.map(c=>[c.id,c]));
+function link(label,url){return '<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(label)+'</a>'}
+function show(page){if(!['overview','flows','checks','pending','sources'].includes(page))page='overview';document.querySelectorAll('.tabpage').forEach(p=>p.hidden=p.id!==page);document.querySelectorAll('[data-page]').forEach(a=>{if(a.dataset.page===page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});}
+function go(page){location.hash=page;route();if(!page.startsWith('flow-'))$('main').scrollIntoView({block:'start'});}
+document.querySelectorAll('[data-page]').forEach(a=>a.addEventListener('click',()=>show(a.dataset.page)));document.querySelectorAll('[data-go]').forEach(a=>a.addEventListener('click',()=>go(a.dataset.go)));
+function openFlow(id){$('flow-search').value='';$('family').value='';renderFlows();go('flow-'+id);const el=$('flow-'+id);el.open=true;el.scrollIntoView({block:'start'});}
+function openCheck(id){$('check-search').value=id;$('kind').value='';$('check-flow').value='';renderChecks();location.hash='check-'+id;show('checks');$('check-'+id)?.scrollIntoView({block:'center'});}
+function route(){const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith('flow-')){const id=h.slice(5);if(data.flows.some(f=>f.id===id)){show('flows');const el=$('flow-'+id);if(el){el.open=true;el.scrollIntoView()};return}}if(h.startsWith('check-')){const id=h.slice(6);show('checks');if(checkMap[id]){if($('check-search').value!==id||$('kind').value||$('check-flow').value){$('check-search').value=id;$('kind').value='';$('check-flow').value='';renderChecks()}$('check-'+id)?.scrollIntoView({block:'center'})}return}show(h||'overview')};window.addEventListener('hashchange',route);
+[...new Set(data.flows.map(f=>f.family))].forEach(x=>$('family').add(new Option(x,x)));[...new Set(data.checks.map(c=>c.kind))].forEach(x=>$('kind').add(new Option(x,x)));data.flows.forEach(f=>$('check-flow').add(new Option(f.id+' · '+f.title,f.id)));
+function renderFlows(){const q=$('flow-search').value.toLowerCase(),family=$('family').value,visible=data.flows.filter(f=>(!family||f.family===family)&&JSON.stringify(f).toLowerCase().includes(q));$('flow-count').textContent=visible.length+' of 25 flows · all accepted in the focused local cohort';$('flow-list').innerHTML=visible.map(f=>'<details class="flow" id="flow-'+f.id+'"><summary><span class="flow-id">'+f.id+'</span><span class="flow-title">'+esc(f.title)+'<small>'+esc(f.family)+' · '+f.checks.length+' check references · locally verified</small></span></summary><div class="flow-body"><p>'+esc(f.summary)+'</p><h4>Required business outcome</h4><p>'+esc(f.outcome)+'</p><h4>Mechanism touched</h4><p>'+esc(f.mechanism)+'</p><h4>Named checks</h4><ul class="check-list">'+f.checks.map(k=>'<li><span class="badge">Passed</span> <button class="text-button" data-check="'+k+'">'+k+'</button><p>'+esc(checkMap[k].description)+'</p></li>').join('')+'</ul><div class="references">'+f.sources.map(s=>link(s.label,s.url)).join('')+'</div></div></details>').join('')||'<p class="empty">No matching flows. Clear the search or select all families.</p>';document.querySelectorAll('[data-check]').forEach(a=>a.onclick=()=>openCheck(a.dataset.check));}
+function renderChecks(){const q=$('check-search').value.toLowerCase(),kind=$('kind').value,flow=$('check-flow').value,visible=data.checks.filter(c=>(!kind||c.kind===kind)&&(!flow||c.flows.includes(flow))&&JSON.stringify(c).toLowerCase().includes(q));$('check-count').textContent=visible.length+' of 82 unique checks · '+visible.filter(c=>c.status==='passed').length+' passed in the recorded cohort';$('check-empty').hidden=visible.length>0;$('check-list').innerHTML=visible.map(c=>'<tr id="check-'+c.id+'"><td><span class="badge">Passed</span><p>'+esc(c.kind)+'</p><a href="'+esc(data.evidenceBase+'results.json')+'" title="Local-only raw named results">Local result source</a></td><td><code>'+c.id+'</code><p>'+esc(c.description)+'</p></td><td>'+c.flows.map(id=>'<a class="flow-chip" href="#flow-'+id+'" data-flow="'+id+'">'+id+'</a>').join('')+'</td></tr>').join('');document.querySelectorAll('[data-flow]').forEach(a=>a.onclick=e=>{e.preventDefault();openFlow(a.dataset.flow)})}
+$('flow-search').oninput=renderFlows;$('family').onchange=renderFlows;$('check-search').oninput=renderChecks;$('kind').onchange=renderChecks;$('check-flow').onchange=renderChecks;$('expand').onclick=()=>document.querySelectorAll('.flow').forEach(x=>x.open=true);$('collapse').onclick=()=>document.querySelectorAll('.flow').forEach(x=>x.open=false);$('reset-checks').onclick=()=>{$('check-search').value='';$('kind').value='';$('check-flow').value='';renderChecks()};
+const pending={130:{title:'Generated-event payment classification',summary:'Exercise the remaining deliberate cash/noncash configurations for generated events and replay/transfer ownership.',next:'Test targeted method/default combinations across native API, journal, availability and close audit.',done:'Default inheritance/UI and generated-noncash/internal-renewal cases are already accepted. Do not reopen all completed savings/FD/RD routing.'},132:{title:'Specialized net settlement combinations',summary:'Extend the calculation matrix for combined interest, tax, penalties and principal-only residual settlement.',next:'Use the current FD→savings→delivery policy and unchanged recurring policy; compare native saved net amounts with actual delivery and internal residuals.',done:'Normal/early FD savings bridge, direct FD funding, standard RD payouts and tested renewals already pass. Historical direct-FD payout expectations are superseded.'},147:{title:'Chargeback and broader correction owners',summary:'Review the distinct native loan chargeback handler, omitted payment details, broader correction dialogs and existing receipt/certificate owners.',next:'Resolve external/original-source methods and custody, then verify delegation/no-session, once-only accounting, rollback and UI/audit behavior.',done:'Customer refunds, dedicated recovery and tested source-preserving savings/RD/bridge corrections pass. Those passes do not establish chargeback or every existing-owner scenario.'},128:{title:'Full committee-funded delegated payout',summary:'Verify the complete bank→vault→cashier funding pipeline and native loan payout against the original receiving session.',next:'Use a fresh controlled fixture; confirm as another authorized user, compare native net payout and both identities, and reject another receiving session.',done:'Baseline native loan/session routing and existing committee owner reuse are in place. The complete pipeline acceptance remains separate under work 29.'}};
+$('pending-list').innerHTML=[130,132,147,128].map(id=>{const p=pending[id];return '<article class="pending-item" id="requirement-'+id+'"><h3><span class="badge pending">Pending · #'+id+'</span>'+p.title+'</h3><p class="sub">Tracker work'+(id===128?'29 · separate committee integration':'30 · broader audit')+'</p><p>'+esc(p.summary)+'</p><dl><dt>Already covered</dt><dd>'+esc(p.done)+'</dd><dt>Next validation</dt><dd>'+esc(p.next)+'</dd></dl><div class="references">'+link('Checklist scope and boundaries',commit+'docs/project/cashier-session-routing-checklist.md')+link('Coverage audit',commit+'docs/project/cashier-money-movement-coverage-audit.md')+'</div></article>'}).join('');
+$('pr-links').innerHTML=data.prs.map((p,i)=>'<article><h3>'+link((i?'Frontend':'Backend')+' PR #'+(i?'1':'2'),p.url)+' <span class="badge pending">'+(p.isDraft?'Draft':'Open')+'</span></h3><p>'+esc(p.title)+'</p><p>'+link('Commit '+p.headRefOid.slice(0,10),'https://github.com/connectedsolutions-cloud/'+(i?'mifos-core':'fineract-core')+'/commit/'+p.headRefOid)+'</p><small>Observed '+esc(p.state)+' · base '+esc(p.baseRefName)+'</small></article>').join('');
+$('checklist-link').href=commit+'docs/project/cashier-session-routing-checklist.md';$('audit-link').href=commit+'docs/project/cashier-money-movement-coverage-audit.md';$('scripts-link').href=repo+'/tree/'+data.sha+'/scripts/cashier-routing';$('evidence-links').innerHTML=[['Named results','results.json'],['Document gate','document-validation.json'],['Native execution','native.json'],['Savings/FD/RD screens','ui.json'],['Share/loan screens','loan-ui.json'],['Source hashes','workspace-source.json'],['Regression totals','regression-summary.json']].map(([label,path])=>link(label+' · local',data.evidenceBase+path)).join('');const delivery=data.backendBase+'tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/committed-delivery-f1eded2f13-879e50f3e/';$('delivery-links').innerHTML=[['Source/commit comparison','bridge-delivery-verification.json'],['Clean frontend tests','bridge-delivery-clean-jest.json'],['Tracker registration','tracker-registration.json']].map(([label,p])=>link(label+' · local',delivery+p)).join('');$('print').onclick=()=>{document.querySelectorAll('.flow').forEach(x=>x.open=true);window.print()};$('download').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='cashier-routing-coverage-2026-12-05.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};renderFlows();renderChecks();route();
+</script><noscript><p style="padding:24px">JavaScript is needed for the searchable flow/check lists. Read the <a href="https://github.com/connectedsolutions-cloud/fineract-core/blob/f1eded2f13ced7c84af16ea60aa4b5f9c55bd637/docs/project/cashier-session-routing-checklist.md">canonical checklist</a> for all 25 flows and 82 checks.</p></noscript></body></html>
