@@ -43,6 +43,7 @@ public class LoanCommitteeCashCustodyService {
     private final PlatformSecurityContext security;
     private final CashierTransactionDataValidator validator;
     private final CashierRepository cashiers;
+    private final org.apache.fineract.organisation.teller.service.LoanCashierMovementService loanCashierMovements;
     private final CashierTransactionRepository transactions;
 
     public void receive(LoanCommitteeFundingOperation op, LocalDate date) {
@@ -62,6 +63,13 @@ public class LoanCommitteeCashCustodyService {
                         && ENTITY.equals(t.getEntityType()) && Objects.equals(t.getEntityId(), op.getId())
                         && op.getCurrencyCode().equals(t.getCurrencyCode()) && t.getTxnAmount().compareTo(op.getAmount()) == 0)
                 .isPresent();
+    }
+
+    /** Payout keeps the receiving session; an authorized loan confirmer can act for its employee. */
+    public Long requirePayoutAvailable(LoanCommitteeFundingOperation op) {
+        if (!hasReceipt(op)) throw rule("receipt.missing", "Cashier custody receipt is missing or changed; controlled review is required");
+        loanCashierMovements.requirePayoutSession(op.getOfficeId(), op.getCashierId());
+        return op.getCashierId();
     }
 
     public Long requireAvailable(LoanCommitteeFundingOperation op) {

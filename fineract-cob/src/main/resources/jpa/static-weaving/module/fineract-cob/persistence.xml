@@ -46,6 +46,8 @@
         <class>org.apache.fineract.organisation.monetary.domain.ApplicationCurrency</class>
         <class>org.apache.fineract.portfolio.calendar.domain.CalendarInstance</class>
         <class>org.apache.fineract.portfolio.paymentdetail.domain.PaymentDetail</class>
+        <class>org.apache.fineract.portfolio.paymentdetail.domain.PaymentDefaultsProfile</class>
+        <class>org.apache.fineract.portfolio.paymentdetail.domain.PaymentDefaultMethod</class>
         <class>org.apache.fineract.portfolio.calendar.domain.Calendar</class>
         <class>org.apache.fineract.portfolio.calendar.domain.CalendarHistory</class>
         <class>org.apache.fineract.portfolio.client.domain.ClientIdentifier</class>

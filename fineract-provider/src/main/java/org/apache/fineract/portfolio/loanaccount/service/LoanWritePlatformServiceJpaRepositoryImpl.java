@@ -232,6 +232,7 @@ import org.apache.fineract.portfolio.loanproduct.service.LoanEnumerations;
 import org.apache.fineract.portfolio.note.domain.Note;
 import org.apache.fineract.portfolio.note.domain.NoteRepository;
 import org.apache.fineract.portfolio.paymentdetail.domain.PaymentDetail;
+import org.apache.fineract.portfolio.paymentdetail.service.PaymentDefaultsContext;
 import org.apache.fineract.portfolio.paymentdetail.service.PaymentDetailWritePlatformService;
 import org.apache.fineract.portfolio.repaymentwithpostdatedchecks.domain.PostDatedChecks;
 import org.apache.fineract.portfolio.repaymentwithpostdatedchecks.domain.PostDatedChecksRepository;
@@ -278,6 +279,7 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
     private final EntityDatatableChecksWritePlatformService entityDatatableChecksWritePlatformService;
     private final CodeValueRepositoryWrapper codeValueRepository;
     private final CashierTransactionDataValidator cashierTransactionDataValidator;
+    private final org.apache.fineract.organisation.teller.service.LoanCashierMovementService loanCashierMovements;
     private final GLIMAccountInfoRepository glimRepository;
     private final LoanRepository loanRepository;
     private final RepaymentWithPostDatedChecksAssembler repaymentWithPostDatedChecksAssembler;
@@ -430,15 +432,20 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
         final AppUser currentUser = getAppUserIfPresent();
         final Map<String, Object> changes = new LinkedHashMap<>();
 
-        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
+        final PaymentDetail paymentDetail = disbursalPaymentDetail(loan, command, changes, isAccountTransfer);
         validateConfiguredDisbursalMethod(loan, paymentDetail);
         Long committeeCashierId = disbursalReversalService.fundingCashierId(loan,
                 command.bigDecimalValueOfParameterNamed("transactionAmount"));
-        if (!RefinancingJournalContext.isOrigination(loanId) && !applyRefinancingSurplus && paymentDetail != null
-                && paymentDetail.getPaymentType() != null && paymentDetail.getPaymentType().getIsCashPayment()) {
-            BigDecimal transactionAmount = committeeCashierId == null ? command.bigDecimalValueOfParameterNamed("transactionAmount")
-                    : loan.getNetDisbursalAmount();
-            this.cashierTransactionDataValidator.validateOnLoanDisbursal(currentUser, loan.getCurrencyCode(), transactionAmount);
+        final var cashierSelection = !isAccountTransfer && !sourceExactTopup && !RefinancingJournalContext.isOrigination(loanId)
+                && !applyRefinancingSurplus
+                        ? loanCashierMovements.prepare(loan, paymentDetail,
+                                committeeCashierId == null ? command.longValueOfParameterNamed("cashierId") : committeeCashierId,
+                                actualDisbursementDate, true)
+                        : null;
+        if (committeeCashierId != null && command.longValueOfParameterNamed("cashierId") != null
+                && !committeeCashierId.equals(command.longValueOfParameterNamed("cashierId"))) {
+            throw new GeneralPlatformDomainRuleException("error.msg.loan.cashier.committee.mismatch",
+                    "Use the session that received the committee funds");
         }
         if (committeeCashierId != null && (paymentDetail == null || paymentDetail.getPaymentType() == null
                 || !Boolean.TRUE.equals(paymentDetail.getPaymentType().getIsCashPayment()))) {
@@ -626,6 +633,12 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
             loan.setNetDisbursalAmount(committeeNetCash == null
                     ? loanChargeService.netAfterAvailableToDisburseCharges(netBeforeCommitteeCash, loan, actualDisbursementDate)
                     : committeeNetCash);
+
+            if (disbursementTransaction != null && cashierSelection != null) {
+                loanTransactionRepository.saveAndFlush(disbursementTransaction);
+                loanCashierMovements.capture(cashierSelection, disbursementTransaction, loan.getNetDisbursalAmount());
+                loanTransactionRepository.saveAndFlush(disbursementTransaction);
+            }
 
             loanAccrualsProcessingService.reprocessExistingAccruals(loan, true);
 
@@ -987,7 +1000,7 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
             checkClientOrGroupActive(loan);
             businessEventNotifierService.notifyPreBusinessEvent(new LoanDisbursalBusinessEvent(loan));
 
-            final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
+            final PaymentDetail paymentDetail = disbursalPaymentDetail(loan, command, changes, isAccountTransfer);
 
             // Bulk disbursement should happen on meeting date (mostly from
             // collection sheet).
@@ -1396,17 +1409,25 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
             }
         }
 
-        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
+        final PaymentDetail paymentDetail = (repaymentTransactionType == LoanTransactionType.REPAYMENT
+                || repaymentTransactionType == LoanTransactionType.RECOVERY_REPAYMENT)
+                        ? this.paymentDetailWritePlatformService.createAndPersistPaymentDetailOrDefault(command, changes, "EXTERNAL")
+                        : this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
         final Boolean isHolidayValidationDone = false;
         final HolidayDetailDTO holidayDetailDto = null;
         boolean isAccountTransfer = false;
 
+        final var cashierSelection = repaymentTransactionType == LoanTransactionType.REPAYMENT
+                || repaymentTransactionType == LoanTransactionType.RECOVERY_REPAYMENT
+                        ? loanCashierMovements.prepare(loan, paymentDetail, command.longValueOfParameterNamed("cashierId"), transactionDate,
+                                false)
+                        : null;
         LoanTransaction loanTransaction = this.loanAccountDomainService.makeRepayment(repaymentTransactionType, loan, transactionDate,
                 transactionAmount, paymentDetail, noteText, txnExternalId, isRecoveryRepayment, chargeRefundChargeType, isAccountTransfer,
                 holidayDetailDto, isHolidayValidationDone);
-        if (command.parameterExists("cashierId")) {
-            loanTransaction.setCashierId(command.longValueOfParameterNamed("cashierId"));
-        }
+        loanTransactionRepository.saveAndFlush(loanTransaction);
+        loanCashierMovements.capture(cashierSelection, loanTransaction, loanTransaction.getAmount());
+        loanTransactionRepository.saveAndFlush(loanTransaction);
         loan = loanTransaction.getLoan();
         this.loanAccountDomainService.updateAndSaveLoanCollateralTransactionsForIndividualAccounts(loan, loanTransaction);
 
@@ -2000,7 +2021,13 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
         changes.put("dateFormat", command.dateFormat());
         changes.put("paymentTypeId", command.longValueOfParameterNamed("paymentTypeId"));
 
-        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createPaymentDetail(command, changes);
+        final PaymentDetail requestedPaymentDetail = this.paymentDetailWritePlatformService.createPaymentDetail(command, changes);
+        final PaymentDetail originalPaymentDetail = transactionToAdjust.getPaymentDetail();
+        final PaymentDetail paymentDetail = requestedPaymentDetail != null
+                ? PaymentDetail.generatePaymentDetail(requestedPaymentDetail.getPaymentType(), command, changes, originalPaymentDetail)
+                : originalPaymentDetail == null ? null
+                        : PaymentDetail.generatePaymentDetail(originalPaymentDetail.getPaymentType(), command, changes,
+                                originalPaymentDetail);
 
         LoanAdjustmentParameter parameter = LoanAdjustmentParameter.builder().transactionAmount(transactionAmount)
                 .paymentDetail(paymentDetail).transactionDate(transactionDate).txnExternalId(txnExternalId)
@@ -3485,7 +3512,8 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
         }
         changes.put("paymentTypeId", command.longValueOfParameterNamed(LoanApiConstants.PAYMENT_TYPE_PARAMNAME));
 
-        PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createPaymentDetail(command, changes);
+        PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetailOrDefault(command, changes,
+                "EXTERNAL");
         if (paymentDetail != null) {
             paymentDetail = this.paymentDetailWritePlatformService.persistPaymentDetail(paymentDetail);
         }
@@ -3910,7 +3938,8 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
         // Domain rule validations
         this.loanTransactionValidator.validateRefund(loan, loanTransactionType, transactionDate, scheduleGeneratorDTO);
         // Create payment details
-        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
+        final PaymentDetail paymentDetail = this.paymentDetailWritePlatformService.createAndPersistPaymentDetailOrDefault(command, changes,
+                loanTransactionType == LoanTransactionType.REFUND ? "EXTERNAL" : "INTERNAL_TRANSFER");
         // Create note
         createNote(loan, command, changes);
         // Create refund transaction(s)
@@ -4784,4 +4813,16 @@ public class LoanWritePlatformServiceJpaRepositoryImpl implements LoanWritePlatf
         }
     }
 
+    private PaymentDetail disbursalPaymentDetail(Loan loan, JsonCommand command, Map<String, Object> changes, boolean transfer) {
+        PaymentDetail detail = paymentDetailWritePlatformService.createAndPersistPaymentDetail(command, changes);
+        if (detail != null || PaymentDefaultsContext.isSuppressed()) return detail;
+        if (transfer) return paymentDetailWritePlatformService.defaultPaymentDetail("INTERNAL_TRANSFER");
+        var method = loan.getDisbursalMethodPaymentType();
+        if (method == null) {
+            throw new GeneralPlatformDomainRuleException("error.msg.loan.disbursal.configured.payment.required",
+                    "Configure the loan disbursal payment method before disbursement");
+        }
+        changes.put("paymentTypeId", method.getId());
+        return paymentDetailWritePlatformService.persistPaymentDetail(PaymentDetail.generatePaymentDetail(method, command, changes));
+    }
 }

@@ -74,6 +74,7 @@ import org.apache.fineract.portfolio.charge.domain.ChargeRepositoryWrapper;
 import org.apache.fineract.portfolio.charge.exception.ChargeCannotBeAppliedToException;
 import org.apache.fineract.portfolio.interestratechart.domain.InterestRateChart;
 import org.apache.fineract.portfolio.interestratechart.service.InterestRateChartAssembler;
+import org.apache.fineract.portfolio.paymentdetail.service.PaymentDefaultsService;
 import org.apache.fineract.portfolio.savings.PreClosurePenalInterestOnType;
 import org.apache.fineract.portfolio.savings.SavingsCompoundingInterestPeriodType;
 import org.apache.fineract.portfolio.savings.SavingsInterestCalculationDaysInYearType;
@@ -87,6 +88,9 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class DepositProductAssembler {
+
+    @Autowired
+    private PaymentDefaultsService paymentDefaultsService;
 
     private final ChargeRepositoryWrapper chargeRepository;
     private final InterestRateChartAssembler chartAssembler;
@@ -185,6 +189,7 @@ public class DepositProductAssembler {
 
         fixedDepositProduct.validateDomainRules();
 
+        fixedDepositProduct.initializePaymentDefaults(paymentDefaultsService.profile());
         return fixedDepositProduct;
     }
 
@@ -279,6 +284,7 @@ public class DepositProductAssembler {
 
         recurringDepositProduct.validateDomainRules();
 
+        recurringDepositProduct.initializePaymentDefaults(paymentDefaultsService.profile());
         return recurringDepositProduct;
     }
 

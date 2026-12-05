@@ -50,7 +50,7 @@ class LoanCommitteeCashCustodyServiceTest {
     final CashierRepository cashiers = mock(CashierRepository.class);
     final CashierTransactionRepository transactions = mock(CashierTransactionRepository.class);
     final Cashier cashier = mock(Cashier.class, Answers.RETURNS_DEEP_STUBS);
-    final LoanCommitteeCashCustodyService service = new LoanCommitteeCashCustodyService(security, validator, cashiers, transactions);
+    final LoanCommitteeCashCustodyService service = new LoanCommitteeCashCustodyService(security, validator, cashiers, mock(org.apache.fineract.organisation.teller.service.LoanCashierMovementService.class), transactions);
     LoanCommitteeFundingOperation op;
     final Map<Long, CashierTransaction> saved = new HashMap<>();
 

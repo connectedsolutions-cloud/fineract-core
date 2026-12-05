@@ -858,6 +858,7 @@ public class FixedDepositAccount extends SavingsAccount {
         newAccountTermAndPreClosure.updateAccountReference(reInvestedAccount);
         newChart.updateDepositAccountReference(reInvestedAccount);
 
+        reInvestedAccount.setReinvestmentSourceAccountId(getId());
         return reInvestedAccount;
 
     }

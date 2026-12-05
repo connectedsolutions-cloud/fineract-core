@@ -60,6 +60,7 @@ import jakarta.persistence.DiscriminatorType;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
@@ -70,6 +71,7 @@ import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -85,6 +87,10 @@ import org.apache.fineract.organisation.monetary.domain.MonetaryCurrency;
 import org.apache.fineract.organisation.monetary.domain.Money;
 import org.apache.fineract.portfolio.charge.domain.Charge;
 import org.apache.fineract.portfolio.interestratechart.domain.InterestRateChart;
+import org.apache.fineract.portfolio.paymentdetail.domain.PaymentDefaultsProfile;
+import org.apache.fineract.portfolio.paymentdetail.domain.PaymentDetail;
+import org.apache.fineract.portfolio.paymentdetail.service.PaymentDefaultsContext;
+import org.apache.fineract.portfolio.paymenttype.domain.PaymentType;
 import org.apache.fineract.portfolio.savings.SavingsCompoundingInterestPeriodType;
 import org.apache.fineract.portfolio.savings.SavingsInterestCalculationDaysInYearType;
 import org.apache.fineract.portfolio.savings.SavingsInterestCalculationType;
@@ -99,6 +105,41 @@ import org.apache.fineract.portfolio.tax.domain.TaxGroup;
 @DiscriminatorColumn(name = "deposit_type_enum", discriminatorType = DiscriminatorType.INTEGER)
 @DiscriminatorValue("100")
 public class SavingsProduct extends AbstractPersistableCustom<Long> {
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "payment_defaults_profile_id", nullable = false)
+    private PaymentDefaultsProfile paymentDefaultsProfile;
+
+    @jakarta.persistence.OneToMany(mappedBy = "product", fetch = FetchType.EAGER, cascade = jakarta.persistence.CascadeType.ALL, orphanRemoval = true)
+    private Set<SavingsProductPaymentDefault> paymentDefaults = new HashSet<>();
+
+    public void initializePaymentDefaults(PaymentDefaultsProfile profile) {
+        this.paymentDefaultsProfile = profile;
+    }
+
+    public Map<String, PaymentType> paymentDefaults() {
+        Map<String, PaymentType> methods = new HashMap<>();
+        paymentDefaults.forEach(row -> methods.put(row.operation(), row.method()));
+        return methods;
+    }
+
+    public void setPaymentDefault(String operation, PaymentType method) {
+        var existing = paymentDefaults.stream().filter(row -> operation.equals(row.operation())).findFirst();
+        if (method == null)
+            existing.ifPresent(paymentDefaults::remove);
+        else if (existing.isPresent())
+            existing.get().setMethod(method);
+        else
+            paymentDefaults.add(new SavingsProductPaymentDefault(this, operation, method));
+    }
+
+    public PaymentDetail defaultPaymentDetail(String operation) {
+        if (PaymentDefaultsContext.isSuppressed()) return null;
+        if (paymentDefaultsProfile == null) throw new IllegalStateException("Product payment defaults profile is not configured");
+        var method = paymentDefaults.stream().filter(row -> operation.equals(row.operation())).findFirst()
+                .map(SavingsProductPaymentDefault::method).orElseGet(() -> paymentDefaultsProfile.method(operation));
+        return PaymentDetail.instance(method, null, null, null, null, null);
+    }
 
     @Column(name = "name", nullable = false, unique = true)
     protected String name;

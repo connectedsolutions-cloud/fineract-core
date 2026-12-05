@@ -32,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PaymentDetailWritePlatformServiceJpaRepositoryImpl implements PaymentDetailWritePlatformService {
 
     private final PaymentDetailRepository paymentDetailRepository;
+    private final PaymentDefaultsService paymentDefaults;
     // private final CodeValueRepositoryWrapper codeValueRepositoryWrapper;
     private final PaymentTypeRepositoryWrapper paymentTyperepositoryWrapper;
 
@@ -57,10 +58,32 @@ public class PaymentDetailWritePlatformServiceJpaRepositoryImpl implements Payme
     @Override
     @Transactional
     public PaymentDetail createAndPersistPaymentDetail(final JsonCommand command, final Map<String, Object> changes) {
-        final PaymentDetail paymentDetail = createPaymentDetail(command, changes);
-        if (paymentDetail != null) {
-            return persistPaymentDetail(paymentDetail);
+        return createAndPersistPaymentDetail(command, changes, null);
+    }
+
+    @Override
+    @Transactional
+    public PaymentDetail createAndPersistPaymentDetail(JsonCommand command, Map<String, Object> changes, PaymentDetail inherited) {
+        PaymentDetail requested = createPaymentDetail(command, changes);
+        if (requested == null && inherited == null) return null;
+        var method = requested == null ? inherited.getPaymentType() : requested.getPaymentType();
+        return persistPaymentDetail(PaymentDetail.generatePaymentDetail(method, command, changes, inherited));
+    }
+
+    @Override
+    @Transactional
+    public PaymentDetail defaultPaymentDetail(String operation) {
+        return PaymentDefaultsContext.isSuppressed() ? null : persistPaymentDetail(paymentDefaults.detail(operation));
+    }
+
+    @Override
+    @Transactional
+    public PaymentDetail createAndPersistPaymentDetailOrDefault(JsonCommand command, Map<String, Object> changes, String operation) {
+        PaymentDetail detail = createPaymentDetail(command, changes);
+        if (detail == null && !PaymentDefaultsContext.isSuppressed()) {
+            detail = PaymentDetail.generatePaymentDetail(paymentDefaults.detail(operation).getPaymentType(), command, changes);
+            changes.put("paymentTypeId", detail.getPaymentType().getId());
         }
-        return paymentDetail;
+        return detail == null ? null : persistPaymentDetail(detail);
     }
 }

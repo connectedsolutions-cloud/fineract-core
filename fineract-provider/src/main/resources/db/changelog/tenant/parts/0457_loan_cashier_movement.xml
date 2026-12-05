@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+ <changeSet id="0457-loan-cashier-movement" author="credesal" dbms="postgresql">
+  <!-- Prospective custody only. Native loan transactions remain the journal/reversal owner. -->
+  <sql><![CDATA[
+ALTER TABLE m_loan_transaction ADD COLUMN cashier_routing_evaluated BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE m_loan_cashier_movement (
+ transaction_id BIGINT PRIMARY KEY REFERENCES m_loan_transaction(id),
+ cashier_id BIGINT NOT NULL REFERENCES m_cashiers(id),
+ session_staff_id BIGINT NOT NULL REFERENCES m_staff(id),
+ confirmed_by_user_id BIGINT NOT NULL REFERENCES m_appuser(id),
+ confirmed_by_staff_id BIGINT REFERENCES m_staff(id),
+ confirmed_by_other_operator BOOLEAN NOT NULL,
+ instrument VARCHAR(10) NOT NULL CHECK(instrument IN ('CASH','CHEQUE')),
+ amount NUMERIC(19,6) NOT NULL CHECK(amount>=0),
+ movement_date DATE NOT NULL,
+ confirmed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX idx_loan_cashier_movement_session ON m_loan_cashier_movement(cashier_id,movement_date);
+  ]]></sql>
+ </changeSet>
+</databaseChangeLog>

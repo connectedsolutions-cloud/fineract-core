@@ -28,9 +28,22 @@ public class TreasuryProductLinkService {
     private final TreasuryBankAccountRepository bankAccountRepository;
     private final AccountingProcessorHelper accountingProcessorHelper;
     private final SavingsAccountRepository savingsAccountRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.apache.fineract.portfolio.savings.domain.SavingsAccountTransactionRepository transactions;
+
+    public TreasuryBankAccount resolveSavingsBank(Long productId, Long methodId) {
+        var gl = accountingProcessorHelper.getLinkedGLAccountForSavingsProduct(productId,
+                CashAccountsForSavings.SAVINGS_REFERENCE.getValue(), methodId);
+        var bank = bankAccountRepository.findByGlAccountId(gl.getId()).orElse(null);
+        if (bank != null && !bank.isActive())
+            throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                    "error.msg.treasury.bank.inactive", "The mapped treasury bank account is inactive");
+        return bank;
+    }
 
     @Transactional
     public void recordSavings(SavingsDTO savings) {
+        if (org.apache.fineract.portfolio.paymentdetail.service.PaymentDefaultsContext.isSuppressed()) return;
         if (savings == null || savings.getNewSavingsTransactions() == null) {
             return;
         }
@@ -44,33 +57,44 @@ public class TreasuryProductLinkService {
                 continue;
             }
             Long entityId = Long.valueOf(transaction.getTransactionId());
+            var nativeTx = transactions == null ? null : transactions.findById(entityId).orElse(null);
+            if (nativeTx != null && (nativeTx.isInternalSettlement() || nativeTx.isReversalTransaction())) continue;
+
             String journalTransactionId = AccountingProcessorHelper.SAVINGS_TRANSACTION_IDENTIFIER + transaction.getTransactionId();
             if (transaction.isReversed()) {
                 treasuryMovementService.reverseNative(TreasuryMovementService.LINK_SAVINGS, entityId);
                 continue;
             }
-            GLAccount fundSource = accountingProcessorHelper.getLinkedGLAccountForSavingsProduct(savings.getSavingsProductId(),
-                    CashAccountsForSavings.SAVINGS_REFERENCE.getValue(), transaction.getPaymentTypeId());
-            TreasuryBankAccount bank = bankFor(fundSource);
+            TreasuryBankAccount bank;
+            if (nativeTx != null && nativeTx.isCashierRoutingEvaluated()) {
+                bank = nativeTx.getFundingBankAccountId() == null ? null
+                        : bankAccountRepository.findById(nativeTx.getFundingBankAccountId()).orElse(null);
+            } else
+                bank = resolveSavingsBank(savings.getSavingsProductId(), transaction.getPaymentTypeId());
             if (bank == null) {
                 continue;
             }
-            if (transaction.getTransactionType().isDeposit() && (depositType.isSavingsDeposit() || depositType.isCurrentDeposit())) {
-                treasuryMovementService.recordNative(TreasuryMovementService.TYPE_SAVINGS_DEPOSIT, TreasuryMovementService.DIRECTION_DEBIT,
-                        bank.getId(), transaction.getOfficeId(), transaction.getAmount(), savings.getCurrencyCode(),
-                        transaction.getTransactionDate(), journalTransactionId, TreasuryMovementService.LINK_SAVINGS, entityId,
-                        "Savings deposit " + savings.getSavingsId());
-            } else if (transaction.getTransactionType().isWithdrawal() && depositType.isFixedDeposit()) {
-                treasuryMovementService.recordNative(TreasuryMovementService.TYPE_FD_PAYOUT, TreasuryMovementService.DIRECTION_CREDIT,
-                        bank.getId(), transaction.getOfficeId(), transaction.getAmount(), savings.getCurrencyCode(),
-                        transaction.getTransactionDate(), journalTransactionId, TreasuryMovementService.LINK_SAVINGS, entityId,
-                        "Fixed deposit payout " + savings.getSavingsId());
+            String kind = null;
+            String direction = null;
+            if (transaction.getTransactionType().isDeposit()) {
+                kind = depositType.isFixedDeposit() ? "fixed_deposit_funding"
+                        : depositType.isRecurringDeposit() ? "recurring_deposit_contribution"
+                                : TreasuryMovementService.TYPE_SAVINGS_DEPOSIT;
+                direction = TreasuryMovementService.DIRECTION_DEBIT;
+            } else if (transaction.getTransactionType().isWithdrawal()) {
+                kind = depositType.isFixedDeposit() ? TreasuryMovementService.TYPE_FD_PAYOUT
+                        : depositType.isRecurringDeposit() ? "recurring_deposit_payout" : "savings_bank_withdrawal";
+                direction = TreasuryMovementService.DIRECTION_CREDIT;
             }
+            if (kind != null) treasuryMovementService.recordNative(kind, direction, bank.getId(), transaction.getOfficeId(),
+                    transaction.getAmount(), savings.getCurrencyCode(), transaction.getTransactionDate(), journalTransactionId,
+                    TreasuryMovementService.LINK_SAVINGS, entityId, "Native savings-family transaction " + savings.getSavingsId());
         }
     }
 
     @Transactional
     public void recordLoan(LoanDTO loan) {
+        if (org.apache.fineract.portfolio.paymentdetail.service.PaymentDefaultsContext.isSuppressed()) return;
         if (loan == null || loan.getNewLoanTransactions() == null) {
             return;
         }

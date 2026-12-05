@@ -149,6 +149,7 @@ public class TreasuryMovementService {
             return;
         }
         TreasuryBankAccount bank = lock(bankAccountId);
+        requireActive(bank);
         if (!bank.getCurrencyCode().equals(currency)) {
             throw rule("error.msg.treasury.currency.mismatch", "The bank account currency does not match the transaction");
         }

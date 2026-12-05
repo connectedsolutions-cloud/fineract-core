@@ -359,7 +359,7 @@ class LoanCommitteeFundingServiceTest {
 
     @Test
     void changedNetAmountAndTranchePayoutCannotSpendAnUnrelatedAllocation() {
-        when(cashCustody.requireAvailable(op)).thenReturn(6L);
+        when(cashCustody.requirePayoutAvailable(op)).thenReturn(6L);
         when(loan.getPrincipal().getAmount()).thenReturn(new BigDecimal("120"));
         assertEquals(6L, service.fundingCashierId(loan, new BigDecimal("120")));
         assertThrows(RuntimeException.class, () -> service.fundingCashierId(loan, new BigDecimal("60")));
@@ -426,7 +426,7 @@ class LoanCommitteeFundingServiceTest {
         when(tx.getTransactionDate()).thenReturn(today);
         when(tx.getAmount()).thenReturn(new BigDecimal("120"));
         when(loan.getPrincipal().getAmount()).thenReturn(new BigDecimal("120"));
-        when(cashCustody.requireAvailable(op)).thenReturn(6L);
+        when(cashCustody.requirePayoutAvailable(op)).thenReturn(6L);
         op.setCashierId(6L);
         for (String stage : List.of("PREPARATION", "CUSTODY", "CLEARING")) {
             op.getEntries().add(new LoanCommitteeFundingEntry((long) stage.hashCode(), stage, new BigDecimal("100"), false));
