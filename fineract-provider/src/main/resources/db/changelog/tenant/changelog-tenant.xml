@@ -484,4 +484,5 @@
     <include file="parts/0462_loan_refund_projection_catalog.xml" relativeToChangelogFile="true"/>
     <include file="parts/0463_align_native_loan_refund_enums.xml" relativeToChangelogFile="true"/>
     <include file="parts/0464_share_redemption_savings_bridge.xml" relativeToChangelogFile="true"/>
+    <include file="parts/0465_savings_transaction_export.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
