@@ -1450,9 +1450,9 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
 
                 if (changes.get("reinvestedDepositId") != null) {
                     reinvestedDepositId = (Long) changes.get("reinvestedDepositId");
-                    Money amountForDeposit = account.activateWithBalance();
                     final FixedDepositAccount reinvestAccount = (FixedDepositAccount) this.depositAccountAssembler
                             .assembleFrom(reinvestedDepositId, DepositAccountType.FIXED_DEPOSIT);
+                    Money amountForDeposit = reinvestAccount.activateWithBalance();
                     if (linkedAccountAssociation != null) {
                         this.accountAssociationsRepository.save(AccountAssociations.associateSavingsAccount(reinvestAccount,
                                 linkedAccountAssociation.linkedSavingsAccount(),
