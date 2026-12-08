@@ -47,6 +47,8 @@
         <class>org.apache.fineract.organisation.monetary.domain.ApplicationCurrency</class>
         <class>org.apache.fineract.portfolio.calendar.domain.CalendarInstance</class>
         <class>org.apache.fineract.portfolio.paymentdetail.domain.PaymentDetail</class>
+        <class>org.apache.fineract.portfolio.paymentdetail.domain.PaymentDefaultsProfile</class>
+        <class>org.apache.fineract.portfolio.paymentdetail.domain.PaymentDefaultMethod</class>
         <class>org.apache.fineract.portfolio.calendar.domain.Calendar</class>
         <class>org.apache.fineract.portfolio.calendar.domain.CalendarHistory</class>
         <class>org.apache.fineract.portfolio.client.domain.ClientIdentifier</class>
@@ -282,6 +284,7 @@
         <class>org.apache.fineract.portfolio.savings.domain.SavingsAccountTransactionTaxDetails</class>
         <class>org.apache.fineract.portfolio.savings.domain.SavingsOfficerAssignmentHistory</class>
         <class>org.apache.fineract.portfolio.savings.domain.SavingsProduct</class>
+        <class>org.apache.fineract.portfolio.savings.domain.SavingsProductPaymentDefault</class>
         <class>org.apache.fineract.portfolio.savings.passbook.domain.SavingsPassbook</class>
         <class>org.apache.fineract.portfolio.savings.passbook.domain.SavingsPassbookEvent</class>
         <class>org.apache.fineract.portfolio.savings.passbook.domain.SavingsPassbookLine</class>

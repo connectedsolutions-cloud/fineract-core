@@ -31,10 +31,28 @@ import org.springframework.stereotype.Component;
 public class LoanJournalEntryPosterImpl implements LoanJournalEntryPoster {
 
     private final JournalEntryWritePlatformService journalEntryWritePlatformService;
+    private final org.apache.fineract.portfolio.comite.domain.LoanCommitteeFundingRepository committeeFunding;
+
+    private boolean committeeCashAlreadyPosted(LoanTransaction transaction) {
+        if (!transaction.isDisbursement() || transaction.getId() == null || !committeeFunding.ownsCashDisbursal(transaction.getId())) {
+            return false;
+        }
+        var detail = transaction.getPaymentDetail();
+        if (transaction.getCashierId() == null || detail == null || detail.getPaymentType() == null
+                || !Boolean.TRUE.equals(detail.getPaymentType().getIsCashPayment())) {
+            throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                    "error.msg.loan.committee.payout.provenance.invalid",
+                    "Committee cash payout ownership requires a cash payment and cashier");
+        }
+        return true;
+    }
 
     @Override
     public void postJournalEntriesForLoanTransaction(final LoanTransaction loanTransaction, final boolean isAccountTransfer,
             final boolean isLoanToLoanTransfer) {
+        if (committeeCashAlreadyPosted(loanTransaction)) {
+            return;
+        }
         this.journalEntryWritePlatformService.createJournalEntriesForLoanTransaction(loanTransaction, isAccountTransfer,
                 isLoanToLoanTransfer);
     }
@@ -42,6 +60,9 @@ public class LoanJournalEntryPosterImpl implements LoanJournalEntryPoster {
     @Override
     public void postJournalEntriesForLoanTransaction(final LoanTransaction loanTransaction, final boolean isAccountTransfer,
             final boolean isLoanToLoanTransfer, final Long overrideLoanTransactionIdForGL) {
+        if (committeeCashAlreadyPosted(loanTransaction)) {
+            return;
+        }
         this.journalEntryWritePlatformService.createJournalEntriesForLoanTransaction(loanTransaction, isAccountTransfer,
                 isLoanToLoanTransfer, overrideLoanTransactionIdForGL);
     }

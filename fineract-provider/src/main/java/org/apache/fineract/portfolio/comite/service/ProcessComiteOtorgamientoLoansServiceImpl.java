@@ -33,6 +33,7 @@ import org.apache.fineract.accounting.common.AccountingConstants.FinancialActivi
 import org.apache.fineract.accounting.cutoff.AccountingCutoffPolicyService;
 import org.apache.fineract.accounting.journalentry.data.TaxPaymentDTO;
 import org.apache.fineract.accounting.journalentry.service.AccountingProcessorHelper;
+import org.apache.fineract.infrastructure.core.data.ApiParameterError;
 import org.apache.fineract.infrastructure.core.domain.ExternalId;
 import org.apache.fineract.infrastructure.core.exception.PlatformApiDataValidationException;
 import org.apache.fineract.infrastructure.core.service.DateUtils;
@@ -46,7 +47,6 @@ import org.apache.fineract.portfolio.loanaccount.domain.LoanTransaction;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanTransactionRepository;
 import org.apache.fineract.portfolio.loanaccount.service.LoanAssembler;
 import org.apache.fineract.portfolio.loanaccount.service.LoanChargeService;
-import org.apache.fineract.portfolio.loanaccount.service.LoanJournalEntryPoster;
 import org.apache.fineract.portfolio.loanproduct.domain.LoanProduct;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,7 +60,6 @@ public class ProcessComiteOtorgamientoLoansServiceImpl implements ProcessComiteO
     private final AccountingProcessorHelper accountingProcessorHelper;
     private final LoanChargeService loanChargeService;
     private final LoanTransactionRepository loanTransactionRepository;
-    private final LoanJournalEntryPoster loanJournalEntryPoster;
     private final LoanRepositoryWrapper loanRepositoryWrapper;
     private final AvailableAtCashierAccountingHelper availableAtCashierAccountingHelper;
     private final AccountingCutoffPolicyService cutoffPolicyService;
@@ -107,11 +106,14 @@ public class ProcessComiteOtorgamientoLoansServiceImpl implements ProcessComiteO
             List<Loan> processedLoans) {
         Loan loan = loanAssembler.assembleFrom(loanId);
 
-        if (loan.getDisbursalMethodPaymentType() == null || !Boolean.TRUE.equals(loan.getDisbursalMethodPaymentType().getIsCashPayment())) {
-            log.debug("[COMTE-DEBUG] processOneLoan skip (not cash) sessionId={} loanId={}", sessionId, loanId);
+        if (loan.isTopup()) {
             return;
         }
-        if (loan.isTopup()) {
+        if (loan.getDisbursalMethodPaymentType() == null) {
+            throw ComiteApplyFailures.failed(List.of(ComiteApplyFailures.disbursalMethodMissing(loan.getAccountNumber(), loanId)));
+        }
+        if (!Boolean.TRUE.equals(loan.getDisbursalMethodPaymentType().getIsCashPayment())) {
+            log.debug("[COMTE-DEBUG] processOneLoan skip (not cash) sessionId={} loanId={}", sessionId, loanId);
             return;
         }
         if (loan.isComitePreProcessed()) {
@@ -130,6 +132,20 @@ public class ProcessComiteOtorgamientoLoansServiceImpl implements ProcessComiteO
         log.debug("[COMTE-DEBUG] processOneLoan loan sessionId={} loanId={} principal={} activeChargesCount={}", sessionId, loanId,
                 principal, loan.getActiveCharges() != null ? loan.getActiveCharges().size() : 0);
 
+        List<LoanCharge> availableAtCashierCharges = loan.getActiveCharges().stream()
+                .filter(lc -> lc.getChargeTimeType().isAvailableAtCashier()).toList();
+        if (generateAccounting) {
+            for (LoanCharge charge : availableAtCashierCharges) {
+                if (charge.getCharge().getCreditAccount() == null) {
+                    throw ComiteApplyFailures.failed(List.of(ApiParameterError.generalError(
+                            "error.msg.sesion.comite.apply.charge.credit.account.missing",
+                            "Loan " + loan.getAccountNumber() + ": charge " + charge.getId()
+                                    + " needs a credit account for committee fee income. Configure the charge and apply approvals again.",
+                            loan.getAccountNumber(), charge.getId())));
+                }
+            }
+        }
+
         LoanTransaction comiteTxn = LoanTransaction.comiteOtorgamiento(loan, office, businessDate, ExternalId.empty());
         loanTransactionRepository.saveAndFlush(comiteTxn);
         preparationTransactionIds.add(comiteTxn.getId());
@@ -143,8 +159,6 @@ public class ProcessComiteOtorgamientoLoansServiceImpl implements ProcessComiteO
             addEntry(entries, loanId, "portfolio_debit", comiteTxnId, principal, "DEBIT");
         }
 
-        List<LoanCharge> availableAtCashierCharges = loan.getActiveCharges().stream()
-                .filter(lc -> lc.getChargeTimeType().isAvailableAtCashier()).toList();
         log.debug("[COMTE-DEBUG] processOneLoan availableAtCashierCharges sessionId={} loanId={} count={} chargeIds={}", sessionId, loanId,
                 availableAtCashierCharges.size(), availableAtCashierCharges.stream().map(LoanCharge::getId).toList());
 
@@ -155,8 +169,13 @@ public class ProcessComiteOtorgamientoLoansServiceImpl implements ProcessComiteO
             if (applyTxn != null) {
                 loanTransactionRepository.saveAndFlush(applyTxn);
                 preparationTransactionIds.add(applyTxn.getId());
-                loanJournalEntryPoster.postJournalEntriesForLoanTransaction(applyTxn, false, false, comiteTxn.getId());
                 ChargeTaxResult result = loanChargeService.chargeTaxCalculator(loan, charge, businessDate);
+                if (generateAccounting) {
+                    // The full principal debit already covers fee, tax and net-payable credits. Posting the
+                    // generic charge pair here would add a second debit to this aggregate origination entry.
+                    accountingProcessorHelper.createCreditJournalEntryForLoan(office, currencyCode, loanId, comiteTxnId, businessDate,
+                            result.getChargeBaseAmount(), charge.getCharge().getCreditAccount(), loan.getDimensions());
+                }
                 BigDecimal deduction = result.getChargeBaseAmount().add(result.getTaxAmount());
                 availableAtCashierTotal = availableAtCashierTotal.add(deduction);
                 addEntry(entries, loanId, "charge_" + charge.getId(), "charge-" + applyTxn.getId(), result.getChargeBaseAmount(), "CHARGE");

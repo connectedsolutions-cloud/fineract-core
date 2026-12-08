@@ -353,17 +353,29 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
                 + "AND ((txn.created_date >= c.start_date AND (c.end_date IS NULL OR txn.created_date <= c.end_date)) or txn.txn_type = 101))  cashier_txns "
                 + " union (select " + ctm.savingsTxnSchema() + " where sav_txn.is_reversed = false and c.id = ? and sav.currency_code = ? "
                 + "and sav_txn.transaction_date >= c.start_date and (c.end_date IS NULL or sav_txn.transaction_date <= " + nextDay + ")"
-                + " and renum.enum_value in ('deposit','withdrawal fee', 'Pay Charge', 'withdrawal', 'Annual Fee', 'Waive Charge', 'Interest Posting', 'Overdraft Interest') "
-                + " and (sav_txn.payment_detail_id IS NULL OR payType.is_cash_payment = true) AND acnttrans.id IS NULL ) "
-                + " union (select " + ctm.loansTxnSchema() + " where loan_txn.is_reversed = false and c.id = ? and loan.currency_code = ? "
+                + " and renum.enum_value in ('deposit','Withdrawal Fee', 'Pay Charge', 'withdrawal', 'Annual Fee', 'Waive Charge', 'Interest Posting', 'Overdraft Interest') "
+                + "" + ProductCashMovementSql.include("savings", "sav_txn", false) + " AND acnttrans.id IS NULL ) " + " union (select "
+                + ctm.loansTxnSchema() + " where loan_txn.is_reversed = false and c.id = ? and loan.currency_code = ? "
                 + "and loan_txn.transaction_date >= c.start_date and (c.end_date IS NULL or loan_txn.transaction_date <= " + nextDay + ")"
-                + " and renum.enum_value IN ('REPAYMENT_AT_DISBURSEMENT','REPAYMENT', 'RECOVERY_REPAYMENT','DISBURSEMENT', 'CHARGE_PAYMENT', 'WAIVE_CHARGES', 'WAIVE_INTEREST', 'WRITEOFF') "
-                + " and NOT EXISTS (SELECT 1 FROM m_loan_refinancing_operation_transaction refi WHERE refi.transaction_id=loan_txn.id) and (loan_txn.payment_detail_id IS NULL OR payType.is_cash_payment = true) "
+                + LoanCashMovementSql.cashOnly("loan_txn", "renum")
+                + " and (EXISTS (SELECT 1 FROM m_loan_cashier_movement physical WHERE physical.transaction_id=loan_txn.id) OR NOT EXISTS (SELECT 1 FROM m_loan_refinancing_operation_transaction refi WHERE refi.transaction_id=loan_txn.id)) and (EXISTS (SELECT 1 FROM m_loan_cashier_movement movement WHERE movement.transaction_id=loan_txn.id AND movement.instrument IN ('CASH','CHEQUE')) OR (NOT EXISTS (SELECT 1 FROM m_loan_cashier_movement movement WHERE movement.transaction_id=loan_txn.id) AND (loan_txn.payment_detail_id IS NULL OR payType.is_cash_payment = true))) "
                 + " AND acnttrans.id IS NULL ) " + " union (select " + ctm.clientTxnSchema()
                 + " where cli_txn.is_reversed = false and c.id = ? and cli_txn.currency_code = ? " + "and cli_txn.transaction_date "
                 + " >= c.start_date and (c.end_date IS NULL or cli_txn.transaction_date <= " + nextDay
-                + ") and renum.enum_value IN ('PAY_CHARGE', 'WAIVE_CHARGE') "
-                + " and (cli_txn.payment_detail_id IS NULL OR payType.is_cash_payment = true) ) " + " order by created_date ";
+                + ") and renum.enum_value IN ('PAY_CHARGE', 'WAIVE_CHARGE') " + ""
+                + ProductCashMovementSql.include("client", "cli_txn", false) + " ) " + " order by created_date ";
+
+        // Enrich the union once, preserving the native transaction ID and one journal movement per transaction.
+        sql = "SELECT journal.*, COALESCE(movement.instrument,sav_movement.instrument,cli_movement.instrument) AS payment_instrument, "
+                + "COALESCE(movement.confirmed_by_user_id,sav_movement.confirmed_by_user_id,cli_movement.confirmed_by_user_id) AS confirmed_by_user_id, "
+                + "actor.username AS confirmed_by_username, COALESCE(movement.session_staff_id,sav_movement.session_staff_id,cli_movement.session_staff_id) AS session_staff_id, owner.display_name AS session_staff_name, "
+                + "COALESCE(movement.confirmed_by_other_operator,sav_movement.confirmed_by_other_operator,cli_movement.confirmed_by_other_operator) AS confirmed_by_other_operator, COALESCE(movement.confirmed_at,sav_movement.confirmed_at,cli_movement.confirmed_at) AS confirmed_at FROM ("
+                + sql.substring(0, sql.lastIndexOf(" order by created_date "))
+                + ") journal LEFT JOIN m_loan_cashier_movement movement ON movement.transaction_id=journal.loan_transaction_id "
+                + "LEFT JOIN m_savings_cashier_movement sav_movement ON journal.native_source='SAVINGS' AND sav_movement.transaction_id=journal.txn_id "
+                + "LEFT JOIN m_client_cashier_movement cli_movement ON journal.native_source='CLIENT' AND cli_movement.transaction_id=journal.txn_id "
+                + "LEFT JOIN m_appuser actor ON actor.id=COALESCE(movement.confirmed_by_user_id,sav_movement.confirmed_by_user_id,cli_movement.confirmed_by_user_id) "
+                + "LEFT JOIN m_staff owner ON owner.id=COALESCE(movement.session_staff_id,sav_movement.session_staff_id,cli_movement.session_staff_id) ORDER BY journal.created_date, journal.txn_id";
 
         if (searchParameters.hasLimit()) {
             sql += " ";
@@ -431,6 +443,8 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
         public String cashierTxnSchema() {
 
             final StringBuilder sqlBuilder = new StringBuilder(400);
+            sqlBuilder.append("'MANUAL' AS native_source, ");
+            sqlBuilder.append("CAST(NULL AS BIGINT) AS loan_transaction_id, ");
 
             sqlBuilder.append(" txn.id AS txn_id, txn.cashier_id AS cashier_id, ");
             sqlBuilder.append(" txn.txn_type AS txn_type, ");
@@ -450,10 +464,12 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
         public String savingsTxnSchema() {
 
             final StringBuilder sqlBuilder = new StringBuilder(400);
+            sqlBuilder.append("'SAVINGS' AS native_source, ");
+            sqlBuilder.append("CAST(NULL AS BIGINT) AS loan_transaction_id, ");
 
             sqlBuilder.append(" sav_txn.id as txn_id, COALESCE(sav_txn.cashier_id, c.id) as cashier_id, ");
             sqlBuilder.append(" case ");
-            sqlBuilder.append("     when renum.enum_value in ('deposit','withdrawal fee', 'Pay Charge', 'Annual Fee') ");
+            sqlBuilder.append("     when renum.enum_value in ('deposit','Withdrawal Fee', 'Pay Charge', 'Annual Fee') ");
             sqlBuilder.append("         then 103 ");
             sqlBuilder
                     .append("     when renum.enum_value in ('withdrawal', 'Waive Charge', 'Interest Posting', 'Overdraft Interest', '') ");
@@ -466,7 +482,7 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
                     " concat (renum.enum_value, ', Sav:', sav.id, '-', sav.account_no, ',Client:', cl.id, '-',cl.display_name) as txn_note, ");
             sqlBuilder.append(" 'savings' as entity_type, sav.id as entity_id, sav_txn.created_date as created_date, ");
             sqlBuilder.append(
-                    " o.id as office_id, o.name as office_name, null as teller_id, null as teller_name, staff.display_name as cashier_name ");
+                    " o.id as office_id, o.name as office_name, null as teller_id, null as teller_name, COALESCE((SELECT selected_staff.display_name FROM m_staff selected_staff WHERE selected_staff.id=c.staff_id),staff.display_name) as cashier_name ");
             sqlBuilder.append(" from m_savings_account_transaction sav_txn ");
             sqlBuilder.append(
                     " left join r_enum_value renum on sav_txn.transaction_type_enum = renum.enum_id and renum.enum_name = 'savings_transaction_type_enum' ");
@@ -475,7 +491,8 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             sqlBuilder.append(" left join m_office o on cl.office_id = o.id ");
             sqlBuilder.append(" left join m_appuser user_ on sav_txn.created_by = user_.id ");
             sqlBuilder.append(" left join m_staff staff on user_.staff_id = staff.id ");
-            sqlBuilder.append(" left join m_cashiers c on c.staff_id = staff.id ");
+            sqlBuilder.append(
+                    " left join m_cashiers c ON (c.id=sav_txn.cashier_id OR (NOT sav_txn.cashier_routing_evaluated AND sav_txn.cashier_id IS NULL AND c.staff_id=staff.id)) ");
             sqlBuilder.append(" left join m_payment_detail payDetails on payDetails.id = sav_txn.payment_detail_id ");
             sqlBuilder.append(" left join m_payment_type payType on payType.id = payDetails.payment_type_id ");
             sqlBuilder.append(" left join m_account_transfer_transaction acnttrans ");
@@ -488,23 +505,26 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
         public String loansTxnSchema() {
 
             final StringBuilder sqlBuilder = new StringBuilder(400);
+            sqlBuilder.append("'LOAN' AS native_source, ");
+            sqlBuilder.append("loan_txn.id AS loan_transaction_id, ");
 
             sqlBuilder.append(" loan_txn.id as txn_id, COALESCE(loan_txn.cashier_id, c.id) as cashier_id, ");
             sqlBuilder.append(" case ");
             sqlBuilder.append(
-                    "     when renum.enum_value in ('REPAYMENT_AT_DISBURSEMENT','REPAYMENT', 'RECOVERY_REPAYMENT', 'CHARGE_PAYMENT') ");
+                    "     when renum.enum_value in ('REPAYMENT_AT_DISBURSEMENT','REPAYMENT', 'RECOVERY_REPAYMENT', 'CHARGE_PAYMENT', 'PAYOUT_REFUND', 'MERCHANT_ISSUED_REFUND') ");
             sqlBuilder.append("         then 103 ");
-            sqlBuilder.append("     when renum.enum_value in ('DISBURSEMENT', 'WAIVE_INTEREST', 'WRITEOFF', 'WAIVE_CHARGES') ");
+            sqlBuilder.append(
+                    "     when renum.enum_value in ('DISBURSEMENT', 'WAIVE_INTEREST', 'WRITEOFF', 'WAIVE_CHARGES', 'REFUND', 'REFUND_FOR_ACTIVE_LOAN', 'CREDIT_BALANCE_REFUND') ");
             sqlBuilder.append("         then 104 ");
             sqlBuilder.append("     else ");
             sqlBuilder.append("         107 ");
             sqlBuilder.append(" end as cash_txn_type, ");
-            sqlBuilder.append(" loan_txn.amount as txn_amount, loan_txn.transaction_date as txn_date, ");
+            sqlBuilder.append(LoanCashMovementSql.amount("loan_txn", "renum") + " as txn_amount, loan_txn.transaction_date as txn_date, ");
             sqlBuilder.append(
                     " concat (renum.enum_value, ', Loan:', loan.id, '-', loan.account_no, ',Client:', cl.id, '-',cl.display_name) as txn_note, ");
             sqlBuilder.append(" 'loans' as entity_type, loan.id as entity_id, loan_txn.created_date as created_date, ");
             sqlBuilder.append(
-                    " o.id as office_id, o.name as office_name, null as teller_id, null as teller_name, staff.display_name as cashier_name ");
+                    " o.id as office_id, o.name as office_name, null as teller_id, null as teller_name, COALESCE((SELECT selected_staff.display_name FROM m_staff selected_staff WHERE selected_staff.id=c.staff_id),staff.display_name) as cashier_name ");
             sqlBuilder.append(" from m_loan_transaction loan_txn ");
             sqlBuilder.append(
                     " left join r_enum_value renum on loan_txn.transaction_type_enum = renum.enum_id and renum.enum_name = 'loan_transaction_type_enum' ");
@@ -513,7 +533,8 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             sqlBuilder.append(" left join m_office o on cl.office_id = o.id ");
             sqlBuilder.append(" left join m_appuser user_ on loan_txn.created_by = user_.id ");
             sqlBuilder.append(" left join m_staff staff on user_.staff_id = staff.id ");
-            sqlBuilder.append(" left join m_cashiers c on c.staff_id = staff.id ");
+            sqlBuilder.append(
+                    " left join m_cashiers c on (c.id = loan_txn.cashier_id OR (loan_txn.cashier_id IS NULL AND loan_txn.cashier_routing_evaluated=FALSE AND c.staff_id = staff.id)) ");
             sqlBuilder.append(" left join m_payment_detail payDetails on payDetails.id = loan_txn.payment_detail_id ");
             sqlBuilder.append(" left join m_payment_type payType on payType.id = payDetails.payment_type_id ");
             sqlBuilder.append(" left join m_account_transfer_transaction acnttrans ");
@@ -526,6 +547,8 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
         public String clientTxnSchema() {
 
             final StringBuilder sqlBuilder = new StringBuilder(400);
+            sqlBuilder.append("'CLIENT' AS native_source, ");
+            sqlBuilder.append("CAST(NULL AS BIGINT) AS loan_transaction_id, ");
 
             sqlBuilder.append(" cli_txn.id AS txn_id, COALESCE(cli_txn.cashier_id, c.id) AS cashier_id, ");
             sqlBuilder.append(" case ");
@@ -541,7 +564,7 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
                     " concat (renum.enum_value, ', Client:', cl.id, '-', cl.account_no, ',Client:', cl.id, '-',cl.display_name) as txn_note, ");
             sqlBuilder.append(" 'client' as entity_type, cl.id as entity_id, cli_txn.created_date as created_date, ");
             sqlBuilder.append(
-                    " o.id as office_id, o.name as office_name, null as teller_id, null as teller_name, staff.display_name as cashier_name ");
+                    " o.id as office_id, o.name as office_name, null as teller_id, null as teller_name, COALESCE((SELECT selected_staff.display_name FROM m_staff selected_staff WHERE selected_staff.id=c.staff_id),staff.display_name) as cashier_name ");
             sqlBuilder.append(" from m_client_transaction cli_txn ");
             sqlBuilder.append(
                     " left join r_enum_value renum on cli_txn.transaction_type_enum = renum.enum_id AND renum.enum_name = 'client_transaction_type_enum' ");
@@ -549,7 +572,8 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             sqlBuilder.append(" left join m_office o on cl.office_id = o.id ");
             sqlBuilder.append(" left join m_appuser user_ on cli_txn.created_by = user_.id ");
             sqlBuilder.append(" left join m_staff staff on user_.staff_id = staff.id ");
-            sqlBuilder.append(" left join m_cashiers c on c.staff_id = staff.id ");
+            sqlBuilder.append(
+                    " left join m_cashiers c ON (c.id=cli_txn.cashier_id OR (NOT cli_txn.cashier_routing_evaluated AND cli_txn.cashier_id IS NULL AND c.staff_id=staff.id)) ");
             sqlBuilder.append(" left join m_payment_detail payDetails on payDetails.id = cli_txn.payment_detail_id ");
             sqlBuilder.append(" left join m_payment_type payType on payType.id = payDetails.payment_type_id ");
 
@@ -585,8 +609,15 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             final String tellerName = rs.getString("teller_name");
             final String cashierName = rs.getString("cashier_name");
 
-            return CashierTransactionData.instance(id, cashierId, txnType, txnAmount, txnDate, txnNote, entityType, entityId, createdDate,
-                    officeId, officeName, tellerId, tellerName, cashierName, null, null, null);
+            return CashierTransactionData
+                    .instance(id, cashierId, txnType, txnAmount, txnDate, txnNote, entityType, entityId, createdDate, officeId, officeName,
+                            tellerId, tellerName, cashierName, null, null, null)
+                    .setPaymentInstrument(rs.getString("payment_instrument"))
+                    .setConfirmedByUserId((Long) rs.getObject("confirmed_by_user_id"))
+                    .setConfirmedByUsername(rs.getString("confirmed_by_username"))
+                    .setSessionStaffId((Long) rs.getObject("session_staff_id")).setSessionStaffName(rs.getString("session_staff_name"))
+                    .setConfirmedByOtherOperator((Boolean) rs.getObject("confirmed_by_other_operator"))
+                    .setConfirmedAt(JdbcSupport.getOffsetDateTime(rs, "confirmed_at"));
         }
     }
 
@@ -617,7 +648,7 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             sqlBuilder.append("    UNION ");
             sqlBuilder.append("    (select sav_txn.id as txn_id, c.id as cashier_id, ");
             sqlBuilder.append("    case ");
-            sqlBuilder.append("        when renum.enum_value in ('deposit','withdrawal fee', 'Pay Charge', 'Annual Fee') ");
+            sqlBuilder.append("        when renum.enum_value in ('deposit','Withdrawal Fee', 'Pay Charge', 'Annual Fee') ");
             sqlBuilder.append("            then 103 ");
             sqlBuilder.append("        when renum.enum_value in ('withdrawal', 'Waive Charge', 'Interest Posting', 'Overdraft Interest') ");
             sqlBuilder.append("            then 104 ");
@@ -629,7 +660,7 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
                     "    concat (renum.enum_value, ', Sav:', sav.id, '-', sav.account_no, ',Client:', cl.id, '-',cl.display_name) as txn_note, ");
             sqlBuilder.append("    'savings' as entity_type, sav.id as entity_id, sav_txn.created_date as created_date, ");
             sqlBuilder.append(
-                    "    o.id as office_id, o.name as office_name, null as teller_id, null as teller_name, staff.display_name as cashier_name ");
+                    "    o.id as office_id, o.name as office_name, null as teller_id, null as teller_name, COALESCE((SELECT selected_staff.display_name FROM m_staff selected_staff WHERE selected_staff.id=c.staff_id),staff.display_name) as cashier_name ");
             sqlBuilder.append("    from m_savings_account_transaction sav_txn ");
             sqlBuilder.append(
                     "    left join r_enum_value renum on sav_txn.transaction_type_enum = renum.enum_id and renum.enum_name = 'savings_transaction_type_enum' ");
@@ -638,7 +669,8 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             sqlBuilder.append("    left join m_office o on cl.office_id = o.id ");
             sqlBuilder.append("    left join m_appuser user_ on sav_txn.created_by = user_.id ");
             sqlBuilder.append("    left join m_staff staff on user_.staff_id = staff.id ");
-            sqlBuilder.append("    left join m_cashiers c on c.staff_id = staff.id ");
+            sqlBuilder.append(
+                    "    left join m_cashiers c ON (c.id=sav_txn.cashier_id OR (NOT sav_txn.cashier_routing_evaluated AND sav_txn.cashier_id IS NULL AND c.staff_id=staff.id)) ");
             sqlBuilder.append(" left join m_payment_detail payDetails on payDetails.id = sav_txn.payment_detail_id ");
             sqlBuilder.append(" left join m_payment_type payType on payType.id = payDetails.payment_type_id ");
             sqlBuilder.append(" left join m_account_transfer_transaction acnttrans ");
@@ -648,7 +680,7 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             sqlBuilder.append(" and sav.currency_code = ? ");
             sqlBuilder.append(
                     "    and sav_txn.transaction_date >= c.start_date and (c.end_date IS NULL or sav_txn.transaction_date <= c.end_date) ");
-            sqlBuilder.append("    and (sav_txn.payment_detail_id IS NULL OR payType.is_cash_payment = true) ");
+            sqlBuilder.append(ProductCashMovementSql.include("savings", "sav_txn", true));
             sqlBuilder.append("    AND acnttrans.id IS NULL  ");
             sqlBuilder.append("    ) ");
             sqlBuilder.append("    UNION ");
@@ -656,19 +688,20 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             sqlBuilder.append("    select loan_txn.id as txn_id, c.id as cashier_id, ");
             sqlBuilder.append("    case ");
             sqlBuilder.append(
-                    "        when renum.enum_value in ('REPAYMENT_AT_DISBURSEMENT','REPAYMENT', 'RECOVERY_REPAYMENT', 'CHARGE_PAYMENT') ");
+                    "        when renum.enum_value in ('REPAYMENT_AT_DISBURSEMENT','REPAYMENT', 'RECOVERY_REPAYMENT', 'CHARGE_PAYMENT', 'PAYOUT_REFUND', 'MERCHANT_ISSUED_REFUND') ");
             sqlBuilder.append("            then 103 ");
-            sqlBuilder.append("        when renum.enum_value in ('DISBURSEMENT', 'WAIVE_INTEREST', 'WRITEOFF', 'WAIVE_CHARGES') ");
+            sqlBuilder.append(
+                    "        when renum.enum_value in ('DISBURSEMENT', 'WAIVE_INTEREST', 'WRITEOFF', 'WAIVE_CHARGES', 'REFUND', 'REFUND_FOR_ACTIVE_LOAN', 'CREDIT_BALANCE_REFUND') ");
             sqlBuilder.append("            then 104 ");
             sqlBuilder.append("        else ");
             sqlBuilder.append("            107 ");
             sqlBuilder.append("    end as cash_txn_type, ");
-            sqlBuilder.append("    loan_txn.amount as txn_amount, loan_txn.transaction_date as txn_date, ");
+            sqlBuilder.append(LoanCashMovementSql.amount("loan_txn", "renum") + " as txn_amount, loan_txn.transaction_date as txn_date, ");
             sqlBuilder.append(
                     "    concat (renum.enum_value, ', Loan:', loan.id, '-', loan.account_no, ',Client:', cl.id, '-',cl.display_name) as txn_note, ");
             sqlBuilder.append("    'loans' as entity_type, loan.id as entity_id, loan_txn.created_date as created_date, ");
             sqlBuilder.append(
-                    "    o.id as office_id, o.name as office_name, null as teller_id, null as teller_name, staff.display_name as cashier_name ");
+                    "    o.id as office_id, o.name as office_name, null as teller_id, null as teller_name, COALESCE((SELECT selected_staff.display_name FROM m_staff selected_staff WHERE selected_staff.id=c.staff_id),staff.display_name) as cashier_name ");
             sqlBuilder.append("    from m_loan_transaction loan_txn ");
             sqlBuilder.append(
                     "    left join r_enum_value renum on loan_txn.transaction_type_enum = renum.enum_id and renum.enum_name = 'loan_transaction_type_enum' ");
@@ -677,18 +710,20 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             sqlBuilder.append("    left join m_office o on cl.office_id = o.id ");
             sqlBuilder.append("    left join m_appuser user_ on loan_txn.created_by = user_.id ");
             sqlBuilder.append("    left join m_staff staff on user_.staff_id = staff.id ");
-            sqlBuilder.append("    left join m_cashiers c on c.staff_id = staff.id ");
+            sqlBuilder.append(
+                    "    left join m_cashiers c on (c.id = loan_txn.cashier_id OR (loan_txn.cashier_id IS NULL AND loan_txn.cashier_routing_evaluated=FALSE AND c.staff_id = staff.id)) ");
             sqlBuilder.append(" left join m_payment_detail payDetails on payDetails.id = loan_txn.payment_detail_id ");
             sqlBuilder.append(" left join m_payment_type payType on payType.id = payDetails.payment_type_id ");
             sqlBuilder.append(" left join m_account_transfer_transaction acnttrans ");
             sqlBuilder.append(" on (acnttrans.from_loan_transaction_id = loan_txn.id ");
             sqlBuilder.append(" or acnttrans.to_loan_transaction_id = loan_txn.id) ");
             sqlBuilder.append("    where loan_txn.is_reversed = false and c.id = ? ");
+            sqlBuilder.append(LoanCashMovementSql.cashOnly("loan_txn", "renum"));
             sqlBuilder.append(" and loan.currency_code = ? ");
             sqlBuilder.append("    and loan_txn.transaction_date >= c.start_date and (c.end_date IS NULL or loan_txn.transaction_date <= "
                     + nextDay + ")");
             sqlBuilder.append(
-                    "    and NOT EXISTS (SELECT 1 FROM m_loan_refinancing_operation_transaction refi WHERE refi.transaction_id=loan_txn.id) and (loan_txn.payment_detail_id IS NULL OR payType.is_cash_payment = true) ");
+                    "    and (EXISTS (SELECT 1 FROM m_loan_cashier_movement physical WHERE physical.transaction_id=loan_txn.id) OR NOT EXISTS (SELECT 1 FROM m_loan_refinancing_operation_transaction refi WHERE refi.transaction_id=loan_txn.id)) and (EXISTS (SELECT 1 FROM m_loan_cashier_movement movement WHERE movement.transaction_id=loan_txn.id AND movement.instrument='CASH') OR (NOT EXISTS (SELECT 1 FROM m_loan_cashier_movement movement WHERE movement.transaction_id=loan_txn.id) AND (loan_txn.payment_detail_id IS NULL OR payType.is_cash_payment = true))) ");
             sqlBuilder.append("    AND acnttrans.id IS NULL  ");
             sqlBuilder.append("    ) ");
             sqlBuilder.append("    UNION ");
@@ -707,7 +742,7 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
                     "    concat (renum.enum_value, ', Client:', cl.id, '-', cl.account_no, ',Client:', cl.id, '-',cl.display_name) as txn_note, ");
             sqlBuilder.append("    'client' as entity_type, cl.id as entity_id, cli_txn.created_date as created_date, ");
             sqlBuilder.append(
-                    "    o.id as office_id, o.name as office_name, null as teller_id, null as teller_name, staff.display_name as cashier_name ");
+                    "    o.id as office_id, o.name as office_name, null as teller_id, null as teller_name, COALESCE((SELECT selected_staff.display_name FROM m_staff selected_staff WHERE selected_staff.id=c.staff_id),staff.display_name) as cashier_name ");
             sqlBuilder.append("    from m_client_transaction cli_txn ");
             sqlBuilder.append(
                     "    left join r_enum_value renum ON cli_txn.transaction_type_enum = renum.enum_id AND renum.enum_name = 'client_transaction_type_enum' ");
@@ -715,14 +750,15 @@ public class TellerManagementReadPlatformServiceImpl implements TellerManagement
             sqlBuilder.append("    left join m_office o ON cl.office_id = o.id ");
             sqlBuilder.append("    left join m_appuser user_ ON cli_txn.created_by = user_.id ");
             sqlBuilder.append("    left join m_staff staff ON user_.staff_id = staff.id ");
-            sqlBuilder.append("    left join m_cashiers c ON c.staff_id = staff.id ");
+            sqlBuilder.append(
+                    "    left join m_cashiers c ON (c.id=cli_txn.cashier_id OR (NOT cli_txn.cashier_routing_evaluated AND cli_txn.cashier_id IS NULL AND c.staff_id=staff.id)) ");
             sqlBuilder.append(" left join m_payment_detail payDetails on payDetails.id = cli_txn.payment_detail_id ");
             sqlBuilder.append(" left join m_payment_type payType on payType.id = payDetails.payment_type_id ");
             sqlBuilder.append("    where cli_txn.is_reversed = false AND c.id = ?    ");
             sqlBuilder.append(" and cli_txn.currency_code = ? ");
             sqlBuilder.append("    and cli_txn.transaction_date >= c.start_date and (c.end_date IS NULL or cli_txn.transaction_date <= "
                     + nextDay + ")");
-            sqlBuilder.append(" and (cli_txn.payment_detail_id IS NULL OR payType.is_cash_payment = true)  ");
+            sqlBuilder.append(ProductCashMovementSql.include("client", "cli_txn", true));
             sqlBuilder.append("    ) ");
             sqlBuilder.append("    ) txns ");
             sqlBuilder.append("    group by cash_txn_type ");

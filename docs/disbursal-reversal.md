@@ -139,3 +139,7 @@ bank/cash account. A receipt is internal evidence, not external bank-statement
 verification. The definitive PostgreSQL schema is migration0452, linked alongside
 0451. No mapping, permission grant, tenant migration or bank/cash event was executed
 by implementing these files. Runtime receipt/proof requirements72–75 remain open.
+
+## Operational cashier custody correction
+
+See [committee-cashier-custody.md](committee-cashier-custody.md) for migration0455, actual receiving-session ownership, loan-specific allocation/return movements, withheld-fee filtering, net payout projection, and pending runtime acceptance. Existing completed committee sessions are not backfilled.

@@ -105,7 +105,7 @@ public final class ChargeEnumerations {
             break;
             case AVAILABLE_AT_CASHIER:
                 optionData = new EnumOptionData(ChargeTimeType.AVAILABLE_AT_CASHIER.getValue().longValue(),
-                        ChargeTimeType.AVAILABLE_AT_CASHIER.getCode(), "Available at Cashier");
+                        ChargeTimeType.AVAILABLE_AT_CASHIER.getCode(), "Available to disburse");
             break;
             case DELINQUENCY_CLASSIFICATION_RANGE:
                 optionData = new EnumOptionData(ChargeTimeType.DELINQUENCY_CLASSIFICATION_RANGE.getValue().longValue(),

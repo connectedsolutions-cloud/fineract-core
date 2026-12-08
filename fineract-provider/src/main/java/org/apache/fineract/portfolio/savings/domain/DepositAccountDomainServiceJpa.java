@@ -219,21 +219,36 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
         account.setClosedOnDate(closedDate);
         final Integer onAccountClosureId = command.integerValueOfParameterNamed(onAccountClosureIdParamName);
         final DepositAccountOnClosureType onClosureType = DepositAccountOnClosureType.fromInt(onAccountClosureId);
+        if (onClosureType.isWithdarwDeposit())
+            throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                    "error.msg.fixed.deposit.payout.savings.required",
+                    "Select transfer to savings; cash and bank payments are performed from savings");
         if (onClosureType.isReinvest()) {
-            FixedDepositAccount reinvestedDeposit = account.reInvest(account.getAccountBalance());
+            final BigDecimal renewalAmount = onClosureType.isReinvestPrincipal() ? account.getDepositAmount() : account.getAccountBalance();
+            final BigDecimal residual = account.getAccountBalance().subtract(renewalAmount);
+            validateRenewalAmount(residual);
+            FixedDepositAccount reinvestedDeposit = account.reInvest(renewalAmount);
             this.depositAccountAssembler.assignSavingAccountHelpers(reinvestedDeposit);
             reinvestedDeposit.updateMaturityDateAndAmountBeforeAccountActivation(mc, isPreMatureClosure,
                     isSavingsInterestPostingAtCurrentPeriodEnd, financialYearBeginningMonth);
             this.savingsAccountRepository.save(reinvestedDeposit);
             autoGenerateAccountNumber(reinvestedDeposit);
-            final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
-                    paymentDetail, false, isRegularTransaction);
+            final SavingsAccountTransaction withdrawal = org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext
+                    .internalSettlement(() -> this.handleWithdrawal(account, fmt, closedDate, renewalAmount,
+                            closurePaymentDetail(account, null, command, changes, "REINVESTMENT"), false, isRegularTransaction));
             savingsTransactionId = withdrawal.getId();
+            transferFixedDepositResidual(account, residual, command.longValueOfParameterNamed(toSavingsAccountIdParamName), closedDate,
+                    locale, fmt, existingTransactionIds);
+            changes.put("reinvestedDepositId", reinvestedDeposit.getId());
         } else if (onClosureType.isTransferToSavings()) {
             final Long toSavingsId = command.longValueOfParameterNamed(toSavingsAccountIdParamName);
             final String transferDescription = command.stringValueOfParameterNamed(transferDescriptionParamName);
             final SavingsAccount toSavingsAccount = this.depositAccountAssembler.assembleFrom(toSavingsId,
                     DepositAccountType.SAVINGS_DEPOSIT);
+            if (!account.clientId().equals(toSavingsAccount.clientId())
+                    || !account.getCurrency().getCode().equals(toSavingsAccount.getCurrency().getCode()) || !toSavingsAccount.isActive())
+                throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                        "error.msg.fixed.deposit.payout.destination", "Choose active savings for the same client and currency");
             final boolean isExceptionForBalanceCheck = false;
             final AccountTransferDTO accountTransferDTO = new AccountTransferDTO(closedDate, account.getAccountBalance(),
                     PortfolioAccountType.SAVINGS, PortfolioAccountType.SAVINGS, null, null, transferDescription, locale, fmt, null, null,
@@ -244,7 +259,7 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
             postJournalEntries(account, existingTransactionIds, existingReversedTransactionIds, isAccountTransfer);
         } else {
             final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
-                    paymentDetail, false, isRegularTransaction);
+                    closurePaymentDetail(account, paymentDetail, command, changes, "WITHDRAWAL"), false, isRegularTransaction);
             savingsTransactionId = withdrawal.getId();
         }
 
@@ -281,6 +296,10 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
         }
         account.setClosedOnDate(closedDate);
         final DepositAccountOnClosureType onClosureType = DepositAccountOnClosureType.fromInt(onAccountClosureId);
+        if (onClosureType.isWithdarwDeposit())
+            throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                    "error.msg.fixed.deposit.payout.savings.required",
+                    "Select transfer to savings; cash and bank payments are performed from savings");
         if (onClosureType.isReinvest()) {
             BigDecimal reInvestAmount;
             if (onClosureType.isReinvestPrincipal()) {
@@ -288,6 +307,8 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
             } else {
                 reInvestAmount = account.getAccountBalance();
             }
+            final BigDecimal residual = account.getAccountBalance().subtract(reInvestAmount);
+            validateRenewalAmount(residual);
             FixedDepositAccount reinvestedDeposit = account.reInvest(reInvestAmount);
             this.depositAccountAssembler.assignSavingAccountHelpers(reinvestedDeposit);
             reinvestedDeposit.updateMaturityDateAndAmountBeforeAccountActivation(mc, isPreMatureClosure,
@@ -295,9 +316,12 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
 
             this.savingsAccountRepository.save(reinvestedDeposit);
             autoGenerateAccountNumber(reinvestedDeposit);
-            final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, reInvestAmount, paymentDetail,
-                    false, isRegularTransaction);
+            final SavingsAccountTransaction withdrawal = org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext
+                    .internalSettlement(() -> this.handleWithdrawal(account, fmt, closedDate, reInvestAmount,
+                            closurePaymentDetail(account, paymentDetail, null, changes, "REINVESTMENT"), false, isRegularTransaction));
             savingsTransactionId = withdrawal.getId();
+
+            transferFixedDepositResidual(account, residual, toSavingsId, closedDate, null, fmt, existingTransactionIds);
 
             // Both reinvestment modes end this native term. The replacement
             // account carries the next term; leaving the principal-only
@@ -312,6 +336,10 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
         } else if (onClosureType.isTransferToSavings()) {
             final SavingsAccount toSavingsAccount = this.depositAccountAssembler.assembleFrom(toSavingsId,
                     DepositAccountType.SAVINGS_DEPOSIT);
+            if (!account.clientId().equals(toSavingsAccount.clientId())
+                    || !account.getCurrency().getCode().equals(toSavingsAccount.getCurrency().getCode()) || !toSavingsAccount.isActive())
+                throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                        "error.msg.fixed.deposit.payout.destination", "Choose active savings for the same client and currency");
             final boolean isExceptionForBalanceCheck = false;
             final AccountTransferDTO accountTransferDTO = new AccountTransferDTO(closedDate, account.getAccountBalance(),
                     PortfolioAccountType.SAVINGS, PortfolioAccountType.SAVINGS, null, null, transferDescription, null, fmt, null, null,
@@ -323,7 +351,7 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
             account.updateOnAccountClosureStatus(onClosureType);
         } else {
             final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
-                    paymentDetail, false, isRegularTransaction);
+                    closurePaymentDetail(account, paymentDetail, null, changes, "WITHDRAWAL"), false, isRegularTransaction);
             savingsTransactionId = withdrawal.getId();
         }
 
@@ -370,26 +398,39 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
             } else {
                 reInvestAmount = account.getAccountBalance();
             }
-            RecurringDepositAccount reinvestedDeposit = account.reInvest(reInvestAmount);
+            final BigDecimal residual = transactionAmount.subtract(reInvestAmount);
+            validateRenewalAmount(residual);
+            final BigDecimal renewedAmount = reInvestAmount;
+            RecurringDepositAccount reinvestedDeposit = account.reInvest(renewedAmount);
             depositAccountAssembler.assignSavingAccountHelpers(reinvestedDeposit);
             this.savingsAccountRepository.save(reinvestedDeposit);
             final CalendarInstance calendarInstance = getCalendarInstance(account, reinvestedDeposit);
             this.calendarInstanceRepository.save(calendarInstance);
             final Calendar calendar = calendarInstance.getCalendar();
             final PeriodFrequencyType frequencyType = CalendarFrequencyType.from(CalendarUtils.getFrequency(calendar.getRecurrence()));
-            final Long relaxingDaysConfigForPivotDate = this.configurationDomainService.retrieveRelaxingDaysConfigForPivotDate();
             Integer frequency = CalendarUtils.getInterval(calendar.getRecurrence());
             frequency = frequency == -1 ? 1 : frequency;
             reinvestedDeposit.generateSchedule(frequencyType, frequency, calendar);
-            reinvestedDeposit.processAccountUponActivation(fmt, postReversals, relaxingDaysConfigForPivotDate);
+            // Fund once through handleRDDeposit below so payment/source metadata and journals are persisted together.
             reinvestedDeposit.updateMaturityDateAndAmount(mc, isPreMatureClosure, isSavingsInterestPostingAtCurrentPeriodEnd,
                     financialYearBeginningMonth);
             this.savingsAccountRepository.save(reinvestedDeposit);
             autoGenerateAccountNumber(reinvestedDeposit);
 
-            final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
-                    paymentDetail, false, isRegularTransaction);
+            final SavingsAccountTransaction withdrawal = org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext
+                    .internalSettlement(() -> this.handleWithdrawal(account, fmt, closedDate, renewedAmount,
+                            closurePaymentDetail(account, null, command, changes, "REINVESTMENT"), false, isRegularTransaction));
             savingsTransactionId = withdrawal.getId();
+            org.apache.fineract.portfolio.paymentdetail.service.CashierRoutingContext
+                    .internalSettlement(() -> this.handleRDDeposit(reinvestedDeposit, fmt, closedDate, renewedAmount,
+                            reinvestedDeposit.savingsProduct().defaultPaymentDetail("REINVESTMENT"), false));
+            changes.put("reinvestedDepositId", reinvestedDeposit.getId());
+            if (residual.signum() > 0) {
+                // Only the residual is an external handover. Retained principal uses the configured internal method
+                // above.
+                this.handleWithdrawal(account, fmt, closedDate, residual,
+                        closurePaymentDetail(account, paymentDetail, command, changes, "WITHDRAWAL"), false, isRegularTransaction);
+            }
 
         } else if (onClosureType.isTransferToSavings()) {
             final Long toSavingsId = command.longValueOfParameterNamed(toSavingsAccountIdParamName);
@@ -405,7 +446,7 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
             updateAlreadyPostedTransactions(existingTransactionIds, account);
         } else {
             final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
-                    paymentDetail, false, isRegularTransaction);
+                    closurePaymentDetail(account, paymentDetail, command, changes, "WITHDRAWAL"), false, isRegularTransaction);
             savingsTransactionId = withdrawal.getId();
         }
 
@@ -494,7 +535,7 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
             updateAlreadyPostedTransactions(existingTransactionIds, account);
         } else {
             final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
-                    paymentDetail, false, isRegularTransaction);
+                    closurePaymentDetail(account, paymentDetail, command, changes, "WITHDRAWAL"), false, isRegularTransaction);
             savingsTransactionId = withdrawal.getId();
         }
 
@@ -550,7 +591,7 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
             updateAlreadyPostedTransactions(existingTransactionIds, account);
         } else {
             final SavingsAccountTransaction withdrawal = this.handleWithdrawal(account, fmt, closedDate, account.getAccountBalance(),
-                    paymentDetail, false, isRegularTransaction);
+                    closurePaymentDetail(account, paymentDetail, command, changes, "WITHDRAWAL"), false, isRegularTransaction);
             savingsTransactionId = withdrawal.getId();
         }
 
@@ -587,5 +628,42 @@ public class DepositAccountDomainServiceJpa implements DepositAccountDomainServi
                 break;
             }
         }
+    }
+
+    private void validateRenewalAmount(final BigDecimal residual) {
+        if (residual.signum() < 0) {
+            throw new GeneralPlatformDomainRuleException("error.msg.deposit.reinvestment.insufficient.balance",
+                    "The native available balance cannot fund the requested renewal principal");
+        }
+    }
+
+    private void transferFixedDepositResidual(final FixedDepositAccount account, final BigDecimal residual, final Long toSavingsId,
+            final LocalDate closedDate, final Locale locale, final DateTimeFormatter fmt, final Set<Long> existingTransactionIds) {
+        if (residual.signum() == 0) {
+            return;
+        }
+        if (toSavingsId == null) {
+            throw new GeneralPlatformDomainRuleException("error.msg.fixed.deposit.payout.savings.required",
+                    "Select savings to receive the principal-only renewal residual");
+        }
+        final SavingsAccount destination = this.depositAccountAssembler.assembleFrom(toSavingsId, DepositAccountType.SAVINGS_DEPOSIT);
+        if (!account.clientId().equals(destination.clientId())
+                || !account.getCurrency().getCode().equals(destination.getCurrency().getCode()) || !destination.isActive()) {
+            throw new GeneralPlatformDomainRuleException("error.msg.fixed.deposit.payout.destination",
+                    "Choose active savings for the same client and currency");
+        }
+        final AccountTransferDTO transfer = new AccountTransferDTO(closedDate, residual, PortfolioAccountType.SAVINGS,
+                PortfolioAccountType.SAVINGS, null, null, "Principal-only renewal residual", locale, fmt, null, null, null, null, null,
+                AccountTransferType.ACCOUNT_TRANSFER.getValue(), null, null, ExternalId.empty(), null, destination, account, false, false);
+        this.accountTransfersWritePlatformService.transferFunds(transfer);
+        updateAlreadyPostedTransactions(existingTransactionIds, account);
+    }
+
+    private PaymentDetail closurePaymentDetail(SavingsAccount account, PaymentDetail supplied, JsonCommand command,
+            Map<String, Object> changes, String operation) {
+        if (supplied != null) return supplied;
+        PaymentDetail inherited = account.savingsProduct().defaultPaymentDetail(operation);
+        return inherited == null || command == null ? inherited
+                : PaymentDetail.generatePaymentDetail(inherited.getPaymentType(), command, changes);
     }
 }

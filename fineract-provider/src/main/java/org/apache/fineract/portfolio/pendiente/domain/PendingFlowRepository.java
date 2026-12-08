@@ -24,7 +24,8 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface PendingFlowRepository extends JpaRepository<PendingFlow, Long>, JpaSpecificationExecutor<PendingFlow> {
+public interface PendingFlowRepository extends JpaRepository<PendingFlow, Long>, JpaSpecificationExecutor<PendingFlow>,
+        PendingFlowRepositoryCustom {
 
     @Query("SELECT pf FROM PendingFlow pf WHERE pf.creator.id = :userId ORDER BY pf.creationDate DESC")
     List<PendingFlow> findByCreatorIdOrderByCreationDateDesc(@Param("userId") Long userId);
@@ -32,4 +33,5 @@ public interface PendingFlowRepository extends JpaRepository<PendingFlow, Long>,
     List<PendingFlow> findByStatusOrderByCreationDateDesc(String status);
 
     List<PendingFlow> findByPendingFlowBlueprintIdOrderByCreationDateDesc(Long blueprintId);
+
 }

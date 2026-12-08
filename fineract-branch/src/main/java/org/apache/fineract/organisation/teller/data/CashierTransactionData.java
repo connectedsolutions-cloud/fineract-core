@@ -45,6 +45,13 @@ public final class CashierTransactionData implements Serializable {
     private String entityType;
     private String txnNote;
     private OffsetDateTime createdDate;
+    private String paymentInstrument;
+    private Long confirmedByUserId;
+    private String confirmedByUsername;
+    private Long sessionStaffId;
+    private String sessionStaffName;
+    private Boolean confirmedByOtherOperator;
+    private OffsetDateTime confirmedAt;
 
     // Template fields
     private Long officeId;

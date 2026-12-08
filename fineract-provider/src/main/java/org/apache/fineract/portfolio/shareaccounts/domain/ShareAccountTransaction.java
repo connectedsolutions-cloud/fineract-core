@@ -75,6 +75,21 @@ public class ShareAccountTransaction extends AbstractPersistableCustom<Long> {
     @Column(name = "cashier_transaction_id", nullable = true)
     private Long cashierTransactionId;
 
+    @lombok.Getter
+    @lombok.Setter
+    @Column(name = "redemption_savings_transaction_id")
+    private Long redemptionSavingsTransactionId;
+
+    @lombok.Getter
+    @lombok.Setter
+    @Column(name = "redemption_clearing_gl_account_id")
+    private Long redemptionClearingGlAccountId;
+
+    @lombok.Getter
+    @lombok.Setter
+    @Column(name = "redemption_confirmed_by_user_id")
+    private Long redemptionConfirmedByUserId;
+
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 

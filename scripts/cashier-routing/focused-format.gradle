@@ -1,0 +1,13 @@
+// Limit formatting verification to this effort in a shared, possibly dirty checkout.
+gradle.projectsEvaluated {
+    def scopeFile = new File(gradle.startParameter.currentDir, 'scripts/cashier-routing/scope.json')
+    if (!scopeFile.isFile()) return // Included buildSrc has a different root.
+    def scope = new groovy.json.JsonSlurper().parse(scopeFile)
+    scope.backend.findAll { it.endsWith('.java') }.groupBy { it.substring(0, it.indexOf('/')) }.each { module, paths ->
+        def project = gradle.rootProject.findProject(':' + module)
+        if (project != null) {
+            def targets = paths.collect { it.substring(it.indexOf('/') + 1) }
+            project.spotless.java { target targets }
+        }
+    }
+}

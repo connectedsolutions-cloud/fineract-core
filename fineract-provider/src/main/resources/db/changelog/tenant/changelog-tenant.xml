@@ -474,4 +474,15 @@
     <include file="parts/0452_loan_recovery_receipts.xml" relativeToChangelogFile="true" />
     <include file="parts/0453_sesion_comite_undo_delete_permissions.xml" relativeToChangelogFile="true" />
     <include file="parts/0454_add_staff_badge_color.xml" relativeToChangelogFile="true" />
+    <include file="parts/0455_committee_cashier_custody.xml" relativeToChangelogFile="true" />
+    <include file="parts/0456_committee_cash_disbursal_accounting.xml" relativeToChangelogFile="true" />
+    <include file="parts/0457_loan_cashier_movement.xml" relativeToChangelogFile="true" />
+    <include file="parts/0458_payment_defaults.xml" relativeToChangelogFile="true" />
+    <include file="parts/0459_product_cashier_movement.xml" relativeToChangelogFile="true"/>
+    <include file="parts/0460_savings_funding_source_snapshot.xml" relativeToChangelogFile="true"/>
+    <include file="parts/0461_loan_refund_funding_source.xml" relativeToChangelogFile="true"/>
+    <include file="parts/0462_loan_refund_projection_catalog.xml" relativeToChangelogFile="true"/>
+    <include file="parts/0463_align_native_loan_refund_enums.xml" relativeToChangelogFile="true"/>
+    <include file="parts/0464_share_redemption_savings_bridge.xml" relativeToChangelogFile="true"/>
+    <include file="parts/0465_savings_transaction_export.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

@@ -1129,6 +1129,7 @@ public class RecurringDepositAccount extends SavingsAccount {
         newAccountTermAndPreClosure.updateAccountReference(rdAccount);
         recurringDetail.updateAccountReference(rdAccount);
 
+        rdAccount.setReinvestmentSourceAccountId(getId());
         return rdAccount;
 
     }

@@ -96,8 +96,9 @@ public class LoanTransaction extends AbstractAuditableWithUTCDateTimeCustom<Long
     @Column(name = "balloon_payment_operation_id")
     private Long balloonPaymentOperationId;
 
-    public void setBalloonPaymentOperationId(Long operationId) { this.balloonPaymentOperationId = operationId; }
-
+    public void setBalloonPaymentOperationId(Long operationId) {
+        this.balloonPaymentOperationId = operationId;
+    }
 
     @Column(name = "interest_portion_derived", scale = 6, precision = 19)
     private BigDecimal interestPortion;
@@ -206,6 +207,21 @@ public class LoanTransaction extends AbstractAuditableWithUTCDateTimeCustom<Long
     @Setter
     @Column(name = "cashier_id", nullable = true)
     private Long cashierId;
+
+    /** Prevents later staff-based inference after a native command explicitly found no open session. */
+    @Setter
+    @Column(name = "cashier_routing_evaluated", nullable = false)
+    private boolean cashierRoutingEvaluated;
+
+    @Setter
+    @Column(name = "funding_source_gl_account_id")
+    private Long fundingSourceGlAccountId;
+    @Setter
+    @Column(name = "funding_bank_account_id")
+    private Long fundingBankAccountId;
+    @Setter
+    @Column(name = "internal_settlement", nullable = false)
+    private boolean internalSettlement;
 
     protected LoanTransaction() {}
 
@@ -405,6 +421,11 @@ public class LoanTransaction extends AbstractAuditableWithUTCDateTimeCustom<Long
                 loanTransaction.reversed, loanTransaction.paymentDetail, loanTransaction.externalId);
 
         newTransaction.balloonPaymentOperationId = loanTransaction.balloonPaymentOperationId;
+        newTransaction.cashierId = loanTransaction.cashierId;
+        newTransaction.cashierRoutingEvaluated = loanTransaction.cashierRoutingEvaluated;
+        newTransaction.fundingSourceGlAccountId = loanTransaction.fundingSourceGlAccountId;
+        newTransaction.fundingBankAccountId = loanTransaction.fundingBankAccountId;
+        newTransaction.internalSettlement = loanTransaction.internalSettlement;
 
         if (LoanTransactionType.CHARGE_PAYMENT.equals(loanTransaction.getTypeOf())
                 || LoanTransactionType.REPAYMENT_AT_DISBURSEMENT.equals(loanTransaction.getTypeOf())) {

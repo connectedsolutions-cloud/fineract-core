@@ -81,6 +81,12 @@ public class LoanCommitteeFundingOperation extends AbstractPersistableCustom<Lon
     private String fundingRefNum;
     @Column(name = "funding_date")
     private LocalDate fundingDate;
+    @Column(name = "cashier_id")
+    private Long cashierId;
+    @Column(name = "cashier_receipt_id")
+    private Long cashierReceiptId;
+    @Column(name = "cashier_return_id")
+    private Long cashierReturnId;
     @Column(name = "destination_bank_id")
     private Long destinationBankId;
     @Column(name = "bank_movement_id")
@@ -99,4 +105,9 @@ public class LoanCommitteeFundingOperation extends AbstractPersistableCustom<Lon
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "m_loan_committee_funding_entry", joinColumns = @JoinColumn(name = "operation_id"))
     private Set<LoanCommitteeFundingEntry> entries = new HashSet<>();
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "m_loan_committee_cash_disbursal", joinColumns = @JoinColumn(name = "operation_id"))
+    @Column(name = "transaction_id")
+    private Set<Long> cashDisbursalTransactionIds = new HashSet<>();
+
 }

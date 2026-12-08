@@ -21,6 +21,7 @@ package org.apache.fineract.accounting.cutoff;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.apache.fineract.infrastructure.security.service.PlatformSecurityContext;
+import org.apache.fineract.portfolio.paymentdetail.service.PaymentDefaultsContext;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -34,6 +35,7 @@ public class AccountingOperationalMigrationService {
 
     public <T> T execute(Supplier<T> action) {
         securityContext.authenticatedUser().validateHasPermissionTo(PERMISSION);
-        return postingContext.executeAs(AccountingPostingOrigin.ARISSTO_OPERATIONAL_MIGRATION, action);
+        return postingContext.executeAs(AccountingPostingOrigin.ARISSTO_OPERATIONAL_MIGRATION,
+                () -> PaymentDefaultsContext.withoutDefaults(action));
     }
 }

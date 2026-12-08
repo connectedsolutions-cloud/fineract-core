@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+ <!-- Align an earlier local-only 0462 draft with LoanTransactionType. No financial transaction is changed. -->
+ <changeSet id="0463-align-native-loan-refund-enums" author="credesal" dbms="postgresql"><sql><![CDATA[
+UPDATE r_enum_value SET enum_value='GOODWILL_CREDIT',enum_message_property='loanTransactionType.goodwillCredit'
+WHERE enum_name='loan_transaction_type_enum' AND enum_id=23 AND enum_value='MERCHANT_ISSUED_REFUND';
+UPDATE r_enum_value SET enum_value='CHARGE_REFUND',enum_message_property='loanTransactionType.chargeRefund'
+WHERE enum_name='loan_transaction_type_enum' AND enum_id=24 AND enum_value='PAYOUT_REFUND';
+INSERT INTO r_enum_value(enum_name,enum_id,enum_message_property,enum_value,enum_type)
+VALUES ('loan_transaction_type_enum',21,'loanTransactionType.merchantIssuedRefund','MERCHANT_ISSUED_REFUND',FALSE),
+       ('loan_transaction_type_enum',22,'loanTransactionType.payoutRefund','PAYOUT_REFUND',FALSE)
+ON CONFLICT (enum_name,enum_id) DO UPDATE SET enum_value=EXCLUDED.enum_value,enum_message_property=EXCLUDED.enum_message_property;
+ ]]></sql></changeSet>
+</databaseChangeLog>

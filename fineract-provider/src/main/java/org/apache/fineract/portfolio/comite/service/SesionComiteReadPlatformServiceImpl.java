@@ -54,6 +54,8 @@ public class SesionComiteReadPlatformServiceImpl implements SesionComiteReadPlat
     private final LoanReadPlatformService loanReadPlatformService;
     private final LoanRepository loanRepository;
     private final FromJsonHelper fromJsonHelper;
+    private final CommitteeDisbursalOverviewService disbursalOverview;
+    private final org.apache.fineract.portfolio.pendiente.domain.PendingFlowRepository fundingFlows;
 
     @Override
     public List<SesionComiteData> retrieveAllSessions() {
@@ -67,7 +69,12 @@ public class SesionComiteReadPlatformServiceImpl implements SesionComiteReadPlat
         final Long officeId = this.context.authenticatedUser().getOffice().getId();
         final SesionComite session = this.sesionComiteRepository.findByIdAndOfficeId(sessionId, officeId)
                 .orElseThrow(() -> new SesionComiteNotFoundException(sessionId));
-        return mapToData(session);
+        var data = mapToData(session);
+        data.setDisbursalSummary(
+                disbursalOverview.summary(session.getId(), session.getOffice().getId(), data.getSelection() == null ? List.of()
+                        : data.getSelection().stream().map(LoanSelectionData::getSelectedId).distinct().toList()));
+        data.setFundingPendingFlowIds(fundingFlows.findCommitteeFundingFlows(session.getId()).stream().map(f -> f.getId()).toList());
+        return data;
     }
 
     @Override
@@ -107,18 +114,22 @@ public class SesionComiteReadPlatformServiceImpl implements SesionComiteReadPlat
         if (loanIds.isEmpty()) {
             return new ApprovedLoansDisbursementSumData(BigDecimal.ZERO, null, null);
         }
-        BigDecimal sum = loanRepository.sumNetDisbursalAmountByIdIn(loanIds);
-        if (sum == null) {
-            sum = BigDecimal.ZERO;
-        }
+        BigDecimal sum = BigDecimal.ZERO;
         String currencyCode = null;
         Integer currencyDigits = null;
-        var firstLoan = loanRepository.findById(loanIds.get(0));
-        if (firstLoan.isPresent()) {
-            Loan loan = firstLoan.get();
-            currencyCode = loan.getCurrencyCode();
-            if (loan.getCurrency() != null) {
+        for (Long id : loanIds) {
+            var found = loanRepository.findById(id);
+            if (found.isPresent() && found.get().getDisbursalMethodPaymentType() != null
+                    && Boolean.TRUE.equals(found.get().getDisbursalMethodPaymentType().getIsCashPayment())) {
+                Loan loan = found.get();
+                if (currencyCode != null && !currencyCode.equals(loan.getCurrencyCode())) {
+                    throw new IllegalArgumentException("Cash funding must use a single currency");
+                }
+                currencyCode = loan.getCurrencyCode();
                 currencyDigits = loan.getCurrency().getDigitsAfterDecimal();
+                var amount = disbursalOverview.netAmount(loan, sessionId);
+                if (amount == null) throw new IllegalArgumentException("Review missing committee cash allocation before funding");
+                sum = sum.add(amount);
             }
         }
         return new ApprovedLoansDisbursementSumData(sum, currencyCode, currencyDigits);

@@ -63,6 +63,7 @@ public class TransferenciaEfectivoComiteBuilder implements PendingFlowBuilder {
     }
 
     private final SesionComiteRepository sesionComiteRepository;
+    private final org.apache.fineract.portfolio.pendiente.domain.PendingFlowRepository fundingFlows;
     private final FromJsonHelper fromJsonHelper;
     private final AvailableAtCashierAccountingHelper availableAtCashierAccountingHelper;
     private final SesionComiteReadPlatformService sesionComiteReadPlatformService;
@@ -75,8 +76,10 @@ public class TransferenciaEfectivoComiteBuilder implements PendingFlowBuilder {
             AvailableAtCashierAccountingHelper availableAtCashierAccountingHelper,
             SesionComiteReadPlatformService sesionComiteReadPlatformService, LoanAssembler loanAssembler,
             OfficeRepositoryWrapper officeRepositoryWrapper, TreasuryMovementService treasuryMovementService,
-            org.apache.fineract.portfolio.comite.service.LoanCommitteeFundingService committeeFundingService) {
+            org.apache.fineract.portfolio.comite.service.LoanCommitteeFundingService committeeFundingService,
+            org.apache.fineract.portfolio.pendiente.domain.PendingFlowRepository fundingFlows) {
         this.sesionComiteRepository = sesionComiteRepository;
+        this.fundingFlows = fundingFlows;
         this.fromJsonHelper = fromJsonHelper;
         this.availableAtCashierAccountingHelper = availableAtCashierAccountingHelper;
         this.sesionComiteReadPlatformService = sesionComiteReadPlatformService;
@@ -108,9 +111,30 @@ public class TransferenciaEfectivoComiteBuilder implements PendingFlowBuilder {
             throw new IllegalArgumentException("sesionComiteId is required and must be positive");
         }
 
-        SesionComite sesionComite = sesionComiteRepository.findById(sesionComiteId)
+        SesionComite sesionComite = sesionComiteRepository.findForFundingUpdate(sesionComiteId)
                 .orElseThrow(() -> new IllegalArgumentException("SesionComite not found: " + sesionComiteId));
 
+        if (!context.getCurrentUser().getOffice().getId().equals(sesionComite.getOffice().getId())) {
+            throw new org.apache.fineract.infrastructure.security.exception.NoAuthorizationException(
+                    "Committee funding must use the session office");
+        }
+        var existingFunding = fundingFlows.findCommitteeFundingFlows(sesionComiteId);
+        if (!existingFunding.isEmpty()) {
+            throw new org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException(
+                    "error.msg.loan.committee.pending.already.exists",
+                    "Open existing committee funding pending flow " + existingFunding.getFirst().getId());
+        }
+        if (!"applied".equals(sesionComite.getStatus())) {
+            throw new IllegalArgumentException("Apply committee approvals before creating cash funding");
+        }
+        var cashLoans = sesionComiteReadPlatformService.retrieveApprovedLoanIds(sesionComiteId, sesionComite.getOffice().getId()).stream()
+                .map(loanAssembler::assembleFrom).filter(l -> l.getDisbursalMethodPaymentType() != null
+                        && Boolean.TRUE.equals(l.getDisbursalMethodPaymentType().getIsCashPayment()))
+                .toList();
+        if (cashLoans.isEmpty() || cashLoans.stream().anyMatch(l -> !l.isComitePreProcessed() || !l.isApproved() || !l.isNotDisbursed())
+                || cashLoans.stream().map(Loan::getCurrencyCode).distinct().count() != 1) {
+            throw new IllegalArgumentException("Cash funding requires approved, prepared cash loans in a single currency");
+        }
         String referencesJson = buildReferencesJson(sesionComite);
 
         String flowName = StringUtils.isNotBlank(request.getName()) ? request.getName()
@@ -220,7 +244,8 @@ public class TransferenciaEfectivoComiteBuilder implements PendingFlowBuilder {
         for (Long loanId : approvedLoanIds) {
             try {
                 Loan loan = loanAssembler.assembleFrom(loanId);
-                if (loan != null) {
+                if (loan != null && loan.isComitePreProcessed() && loan.getDisbursalMethodPaymentType() != null
+                        && Boolean.TRUE.equals(loan.getDisbursalMethodPaymentType().getIsCashPayment())) {
                     processedLoans.add(loan);
                 }
             } catch (Exception e) {

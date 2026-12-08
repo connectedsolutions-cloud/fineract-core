@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.fineract.infrastructure.core.exception.GeneralPlatformDomainRuleException;
 import org.apache.fineract.infrastructure.core.serialization.FromJsonHelper;
 import org.apache.fineract.infrastructure.core.service.DateUtils;
 import org.apache.fineract.infrastructure.security.service.PlatformSecurityContext;
@@ -61,7 +62,7 @@ public class PendingStepWritePlatformServiceImpl implements PendingStepWritePlat
     @Transactional
     @Override
     public PendingStepData update(Long id, String json) {
-        context.authenticatedUser();
+        AppUser currentUser = context.authenticatedUser();
         PendingStep step = stepRepository.findById(id).orElseThrow(() -> new PendingStepNotFoundException(id));
         if (json != null && !json.isBlank()) {
             var object = fromJsonHelper.parse(json).getAsJsonObject();
@@ -70,6 +71,25 @@ public class PendingStepWritePlatformServiceImpl implements PendingStepWritePlat
             }
             if (object.has("note")) {
                 step.setNote(fromJsonHelper.extractStringNamed("note", object));
+            }
+            if (object.has("addNote")) {
+                String text = StringUtils.trimToNull(fromJsonHelper.extractStringNamed("addNote", object));
+                if (text != null) {
+                    step.setReferences(appendItemNote(step.getReferences(), text, currentUser, DateUtils.getAuditOffsetDateTime()));
+                }
+            }
+            if (object.has("responsableUserId") && !object.get("responsableUserId").isJsonNull()) {
+                if (isClosed(step)) {
+                    throw new GeneralPlatformDomainRuleException("error.msg.pending.step.assignee.closed",
+                            "Assignee cannot be changed after the pending item is closed");
+                }
+                Long responsableUserId = fromJsonHelper.extractLongNamed("responsableUserId", object);
+                if (responsableUserId != null) {
+                    AppUser responsable = appUserRepository.findById(responsableUserId).orElseThrow(
+                            () -> new GeneralPlatformDomainRuleException("error.msg.user.id.invalid",
+                                    "User with identifier " + responsableUserId + " does not exist", responsableUserId));
+                    step.setResponsableUser(responsable);
+                }
             }
             if (object.has("description")) {
                 step.setDescription(fromJsonHelper.extractStringNamed("description", object));
@@ -105,6 +125,43 @@ public class PendingStepWritePlatformServiceImpl implements PendingStepWritePlat
         step.setReferences(referencesWithCancel);
         step = stepRepository.saveAndFlush(step);
         return readService.retrieveOne(step.getId());
+    }
+
+    private boolean isClosed(PendingStep step) {
+        return "completed".equals(step.getStatus()) || "cancelado".equals(step.getStatus());
+    }
+
+    /**
+     * Appends one authored note to the step references under {@code item_notes}, leaving the legacy note field intact.
+     */
+    private String appendItemNote(String existingReferences, String text, AppUser author, OffsetDateTime createdAt) {
+        JsonObject refs;
+        if (StringUtils.isNotBlank(existingReferences)) {
+            try {
+                refs = fromJsonHelper.parse(existingReferences).getAsJsonObject().deepCopy();
+            } catch (Exception e) {
+                refs = new JsonObject();
+            }
+        } else {
+            refs = new JsonObject();
+        }
+        JsonArray notes = refs.has("item_notes") && refs.get("item_notes").isJsonArray()
+                ? refs.getAsJsonArray("item_notes")
+                : new JsonArray();
+        JsonObject note = new JsonObject();
+        note.addProperty("text", text);
+        if (author != null) {
+            if (author.getId() != null) {
+                note.addProperty("userId", author.getId());
+            }
+            if (author.getDisplayName() != null) {
+                note.addProperty("userName", author.getDisplayName());
+            }
+        }
+        note.addProperty("createdAt", createdAt != null ? createdAt.toString() : null);
+        notes.add(note);
+        refs.add("item_notes", notes);
+        return fromJsonHelper.toJson(refs);
     }
 
     /**

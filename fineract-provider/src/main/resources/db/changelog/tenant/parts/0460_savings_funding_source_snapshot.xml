@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+ <changeSet id="0460-savings-funding-source-snapshot" author="credesal" dbms="postgresql"><sql><![CDATA[
+ALTER TABLE m_savings_account_transaction ADD COLUMN funding_bank_account_id BIGINT REFERENCES m_treasury_bank_account(id);
+ALTER TABLE m_savings_account_transaction ADD COLUMN funding_source_gl_account_id BIGINT REFERENCES acc_gl_account(id);
+ALTER TABLE m_savings_account_transaction ADD COLUMN internal_settlement BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE m_savings_account ADD COLUMN reinvestment_source_account_id BIGINT REFERENCES m_savings_account(id);
+ ]]></sql></changeSet>
+</databaseChangeLog>

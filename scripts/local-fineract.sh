@@ -56,7 +56,7 @@ require_owned_fineract_process() {
   command_line="$(ps -p "$pid" -o command= 2>/dev/null || true)"
   # macOS ps truncates long Gradle classpaths before the main class name.
   # Ask the JVM for its actual entry point before stopping a port listener.
-  main_class="$(jcmd "$pid" VM.command_line 2>/dev/null | sed -n 's/^java_command: //p' | head -n 1 || true)"
+  main_class="$(jcmd "$pid" VM.command_line 2>/dev/null | sed -n 's/^java_command: \([^[:space:]]*\).*/\1/p' | head -n 1 || true)"
   [[ "$main_class" == "org.apache.fineract.ServerApplication" ]] || \
     die "Refusing to stop PID $pid: the listener is not Fineract ServerApplication"
   [[ "$command_line" == *"$ROOT"* ]] || \

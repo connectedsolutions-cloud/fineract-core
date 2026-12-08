@@ -36,6 +36,12 @@ public class PdfDatatableReportExportService implements DatatableReportExportSer
     @Override
     public ResponseHolder export(String reportName, MultivaluedMap<String, String> queryParams, Map<String, String> reportParams,
             boolean isSelfServiceUserReport, String parameterTypeValue) {
+        if (SavingsTransactionExport.REPORT_NAME.equals(reportName)) {
+            byte[] pdf = SavingsTransactionExport.pdf(this.readExtraDataAndReportingService.retrieveGenericResultset(reportName,
+                    parameterTypeValue, reportParams, isSelfServiceUserReport), reportParams);
+            return new ResponseHolder(Response.Status.OK).contentType("application/pdf")
+                    .addHeader("Content-Disposition", "inline; filename=\"savings-transactions.pdf\"").entity(pdf);
+        }
         final String pdfFileName = this.readExtraDataAndReportingService.retrieveReportPDF(reportName, parameterTypeValue, reportParams,
                 isSelfServiceUserReport);
 

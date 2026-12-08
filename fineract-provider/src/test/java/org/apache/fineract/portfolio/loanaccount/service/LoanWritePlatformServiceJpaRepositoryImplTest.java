@@ -365,4 +365,20 @@ public class LoanWritePlatformServiceJpaRepositoryImplTest {
 
         assertEquals(1L, result.getClientId());
     }
+    @Test
+    void disbursalMustUseTheConfiguredPaymentMethodForCashAndNoncashLoans() {
+        reset(context); // This pure validation test does not use the authenticated-user fixture.
+        Loan target = mock(Loan.class, org.mockito.Answers.RETURNS_DEEP_STUBS);
+        var detail = mock(org.apache.fineract.portfolio.paymentdetail.domain.PaymentDetail.class, org.mockito.Answers.RETURNS_DEEP_STUBS);
+        when(target.getDisbursalMethodPaymentType().getId()).thenReturn(4L);
+        when(detail.getPaymentType().getId()).thenReturn(4L);
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> LoanWritePlatformServiceJpaRepositoryImpl.validateConfiguredDisbursalMethod(target, detail));
+        when(detail.getPaymentType().getId()).thenReturn(1L);
+        assertThrows(GeneralPlatformDomainRuleException.class, () -> LoanWritePlatformServiceJpaRepositoryImpl.validateConfiguredDisbursalMethod(target, detail));
+        when(target.getDisbursalMethodPaymentType().getId()).thenReturn(1L);
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> LoanWritePlatformServiceJpaRepositoryImpl.validateConfiguredDisbursalMethod(target, detail));
+        when(target.getDisbursalMethodPaymentType()).thenReturn(null);
+        assertThrows(GeneralPlatformDomainRuleException.class, () -> LoanWritePlatformServiceJpaRepositoryImpl.validateConfiguredDisbursalMethod(target, detail));
+    }
+
 }
