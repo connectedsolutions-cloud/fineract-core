@@ -1,0 +1,31 @@
+# Share account history read contract
+
+Implements the common/preferred share increment of the [global account-history plan](../../../docs/ACCOUNT_HISTORY_VIEWERS_PLAN.md). The owner is [ShareHistoryReadService](../../fineract-provider/src/main/java/org/apache/fineract/portfolio/shareaccounts/history/ShareHistoryReadService.java). No financial command, migration, new role grant, settlement action, posting, sync or tenant operation is introduced.
+
+## API, scope and projection
+
+`GET /v1/accounts/share/{accountId}/history` accepts the same paging/date/accrual query contract as savings: `includeAccruals=false`, `category=all`, `fromDate`, `toDate`, `offset=0`, `limit=30` (maximum 100). Categories are transaction, lifecycle, certificate, payment, dividend, yield and correction. `GET .../history/{eventId}` opens an exact account-local event, including one hidden from the list. IDs are namespaced: transaction, lifecycle, certificate, printed, cashier, treasury, dividend, settlement and correction. This API reuses the immutable `SavingsHistoryData` event/page/detail/evidence wire records; the savings-only passbook field is null for shares.
+
+The standard scoped share reader runs before history queries, under `READ_SHAREACCOUNTPURCHASE`. Related sources enforce their own existing permission: certificates `READ_SHAREACCOUNT`, dividends `READ_SHAREACCOUNTDIVIDENDS`, cashier `READ_TELLER`, Treasury `READ_TREASURY`, GL `READ_JOURNALENTRY`, charges `READ_SHAREACCOUNTCHARGE`, linked savings `READ_SAVINGSACCOUNT`. Linked savings detail is restricted to an actual same-client individual VISTA outside GSIM. Missing optional sources are unavailable, denied sources restricted, and an authorized empty source not_recorded. The query layer does not grant permissions or reveal raw command payloads.
+
+## Retained events and supporting identities
+
+- All native share transaction rows, including inactive ones, retain their recorded transaction date, type, current status, quantity, unit price, amount and paid/charge amounts. An inactive row is labelled inactive, not assumed to be a reversed cash movement. Purchase records and physical payment records are distinct; no running principal balance is fabricated.
+- Lifecycle entries expose the available submitted/approved/activated/rejected/closed milestones and actors. These are current retained milestone fields, not a complete repeated-transition history.
+- Certificate records expose their certificate date, source system, current native status and serials; the actual recorded print timestamp yields a separate print-confirmation event. The certificate-date row is labelled a record, not an inferred issuance/payment transition. Imports are not redated to migration execution as historical business activity.
+- Preferred-yield entries join the exact subledger `share_transaction_id` once, enriching the native event rather than duplicating it. Routine `ACCRUAL` entries start hidden only after subledger identification and only for nonnegative active rows. Opening balances, inactive/negative rows and unverified entries remain visible. The toggle applies before combined counting/pagination, and a direct detail link still works. Decimal precision is retained as strings.
+- Yield settlements expose the actual settlement ID, effective date, amount, reference and exact savings transaction ID. A generic savings dividend-payout transaction is labelled contractual yield only through this persisted settlement relation.
+- Dividend payments use the linked savings transaction's date. Allocation records without a savings payment explicitly identify their date basis as the dividend pool's recorded date; it is not presented as a cash payment date or inferred from period end. The legacy dividend-pool entity uses `created_date`, not the modern savings UTC audit column.
+- Cashier collection/return rows use the retained `entity_type='share account'` and exact account ID, with their own transaction date and movement ID. They survive clearing purchase payment pointers. These are not paired to a particular original collection without an explicit retained relationship.
+- Bank funding and its persisted reversal movement use actual journal-group relationships to share transactions and `reverses_movement_id`. Active payment evidence also uses the exact `share_payment` + payment-detail ID. No date/amount/prefix matching is used.
+- GL counterentry events and detail links use actual journal rows, `share_transaction_id` and `reversal_id`. Journal route identifiers are persisted group IDs, not journal line IDs or an invented `SH` prefix. Charge-payment detail uses exact charge-paid-by rows, including inactive charge state.
+
+## Coverage and limits
+
+The API reads retained history and does not introduce immutable capture for future payments, term changes, approval undo, certificate issuance/status changes or pledges. Old share-payment undo can clear payment pointers. The viewer preserves independently retained account-owned cashier/bank/GL evidence without inventing a lost purchase-to-receipt link. Certificate state does not reconstruct every issue/print/payment attempt. Charge assessment dates are not manufactured from due dates. Arissto source provenance and full cross-account operation grouping remain separate backlog work.
+
+Like the savings increment, the service materializes retained account sources before filtering/paging and reloads them to validate exact event membership. An indexed/keyset implementation should follow measured size/performance needs. No deployed data completeness or benchmark is claimed.
+
+## Verification
+
+`ShareHistoryReadServiceTest` exercises pre-pagination accrual filtering, inactive/negative/unverified entries, direct hidden-event reads, permission isolation, account scope, failures, malformed input and foreign event IDs. `ShareHistoryJdbcContractTest` executes the actual query projections on a disposable synthetic H2 fixture with native entity/migration column names. It covers precise amounts, original/counter GL groups, certificate printing, dividend date attribution, yield settlement -> savings and retained custody after pointer clearing. These tests never access an operational tenant. PostgreSQL/API/browser acceptance against a deployed matching release remains separate.
