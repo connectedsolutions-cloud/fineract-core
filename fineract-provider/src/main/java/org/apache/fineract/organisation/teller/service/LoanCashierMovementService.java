@@ -139,6 +139,13 @@ public class LoanCashierMovementService {
         return new Selection(chosen, medium, actor.getId(), actor.getStaffId(), available);
     }
 
+    /** The caller must hold the original cashier's session lock for this payout. */
+    public void requireProductCashAvailable(Long cashierId, String currencyCode, BigDecimal amount) {
+        if (availableCash(cashierId, currencyCode).compareTo(amount) < 0) {
+            throw rule("cash.insufficient", "The original cashier has insufficient physical cash for this reversal");
+        }
+    }
+
     BigDecimal availableCash(Long cashierId, String currencyCode) {
         // Opening entries are display-only in the legacy netCash aggregate, but remain spendable physical cash.
         BigDecimal opening = jdbc.queryForObject("SELECT COALESCE(SUM(txn_amount),0) FROM m_cashier_transactions "

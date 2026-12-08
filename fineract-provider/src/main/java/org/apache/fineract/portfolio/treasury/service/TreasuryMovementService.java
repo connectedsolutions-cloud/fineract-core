@@ -50,6 +50,7 @@ public class TreasuryMovementService {
     public static final String LINK_COMITE = "comite_session";
     public static final String LINK_LOAN = "loan_transaction";
     public static final String LINK_SAVINGS = "savings_transaction";
+    public static final String LINK_SHARE_PAYMENT = "share_payment";
     public static final String LINK_STAFF = "staff";
     public static final String TYPE_OPENING = "opening_balance";
     public static final String TYPE_TRANSFER = "bank_transfer";
@@ -61,6 +62,7 @@ public class TreasuryMovementService {
     public static final String TYPE_SAVINGS_DEPOSIT = "savings_bank_deposit";
     public static final String TYPE_FD_PAYOUT = "fixed_deposit_maturity_payout";
     public static final String TYPE_LOAN_REPAYMENT = "loan_repayment";
+    public static final String TYPE_SHARE_FUNDING = "share_purchase_funding";
     public static final String TYPE_EMPLOYEE = "employee_payment";
     public static final String TYPE_PROVIDER = "provider_payment";
 

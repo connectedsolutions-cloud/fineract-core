@@ -32,11 +32,12 @@ html{scroll-padding-top:calc(var(--breadcrumb-height,64px) + 16px)}
 @media(max-width:700px){.page-breadcrumb{gap:8px;align-items:flex-start;padding:8px 0}.page-breadcrumb ol{font-size:13px;gap:0 6px}.page-breadcrumb li{gap:6px}.page-breadcrumb button{font-size:13px;max-width:84px;line-height:1.35}.work-item>summary{gap:12px}.work-detail.pending-item dl{display:block}.work-detail.pending-item dt{margin-top:16px}.work-detail.pending-item dd{margin:4px 0 12px}.work-summary-text h3{font-size:17px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.work-chevron{transition:none}}
 @media print{.page-breadcrumb{display:none!important}.work-item{break-inside:auto}.work-item>summary{break-after:avoid}}
+.chargeback-route{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}.chargeback-route a{overflow-wrap:anywhere}.chargeback-design{border-left:3px solid var(--line);padding-left:18px;margin:24px 0}.chargeback-design h6{font-size:16px;line-height:1.45}
 </style></head><body><a class="skip" href="#main">Skip to document</a><aside><div class="brand">Credesal</div><div class="nav-label">Cashier routing · delivery record</div><nav aria-label="Document sections"><a href="#overview" data-page="overview" aria-current="page">Done &amp; pending <span>Status</span></a><a href="#flows" data-page="flows">Done flows <span>25</span></a><a href="#checks" data-page="checks">Done checks <span>82</span></a><a href="#pending" data-page="pending">Pending work <span>5 items</span></a><a href="#sources" data-page="sources">Sources & evidence <span>Links</span></a></nav><footer>Snapshot: December 6, 2026<br>Work item <strong>30</strong><br>Original runtime <strong>104</strong><br>Original code check <strong>105</strong><br>132 settlements: <strong>16/16 Passed locally</strong><br>130 native cohort: <strong>19/19</strong><p style="margin-top:18px">A reference document.<br>Status changes belong in the checklist and tracker.</p></footer></aside>
 <main id="main"><nav id="page-breadcrumb" class="page-breadcrumb" aria-label="Breadcrumb"><ol></ol><button type="button" id="work-collapse-all" class="text-button" hidden>Collapse all</button></nav><header><h1>What cashier routing covers.<br>What still needs work.</h1><p class="intro">Start with what is done and what is still pending. Follow any item to its flows, checks, evidence or remaining validation and delivery steps.</p><div class="snapshot"><span class="badge">Original focused cohort passed</span><span class="badge pending" id="pr-status">PR review pending</span><span>As of December 6, 2026 · synthetic local sandbox</span></div></header>
 <section class="tabpage" id="overview" aria-labelledby="overview-title"><div class="two-col status-overview" aria-label="Done and pending work">
 <div><h2 id="overview-title">Done</h2><p><span class="badge">Implemented · locally accepted</span></p><ul class="lined-list"><li><a href="#r132-5"><b>#132 · All16 specialized settlement variants passed locally</b></a><p>Settings <a href="#r132-4-1">132.4.1</a> complete. Corrected <a href="#r132-4-5-2">132.4.5.2</a>, <a href="#r132-4-5-3">132.4.5.3</a>, <a href="#r132-4-6-1">132.4.6.1</a>, <a href="#r132-4-6-2">132.4.6.2</a> and <a href="#r132-4-6-3">132.4.6.3</a> now pass; affected132.4.5.1 rechecked. Ten earlier passes retained;7 backend/2 frontend regressions passed. Read the <a href="#r132-5-4">132.5.4 completion decision</a>. Paired PR review, merge and production verification remain pending.</p></li><li><a href="#r130-7"><b>#130 · Numbered acceptance completed locally</b></a><p>130.4.1–130.4.12,130.5.1–130.5.6 and130.6.1–130.6.3 are passed. The final130.4.8 Table/PDF export has actual UI/native/PDF evidence. Read the <a href="#r130-4-8">export result</a> and <a href="#r130-7">130.7 completion decision</a>. Implementation is committed and pushed; review, merge and production rollout remain pending.</p></li><li><a href="#flows"><b>25 covered flow rows</b></a><p>Savings, FD/RD, loan refunds/recovery, share settlement and shared controls. Expand any flow to see what changed.</p></li><li><a href="#checks"><b>82 unique named checks passed</b></a><p>Native, UI/component, unit, ownership and tenant checks from the accepted local cohort. Separate from the regression test totals.</p></li><li><a href="#sources"><b>Implementation committed and pushed</b></a><p>Backend/frontend commits and the original HTML/checklist documentation are in the paired draft PRs. Review and merge remain pending.</p></li><li><a href="#sources"><b>Validation evidence recorded</b></a><p>64 backend / 31 frontend tests, native financial acceptance and clean-commit checks. Work30, runtime 104 and code-only 105.</p></li></ul></div>
-<div><h2>Pending</h2><p><span class="badge pending">2 broader checks +3 delivery steps</span></p><ul class="lined-list"><li><a href="#requirement-147"><b>#147 · Chargeback and broader corrections</b></a><p>Source ownership, missing details and correction/receipt owners.</p></li><li><a href="#requirement-128"><b>#128 · Committee-funded delegated payout</b></a><p>Full bank→vault→cashier→native-loan pipeline; separate work 29.</p></li><li><a href="#delivery-review"><b>Review both draft PRs and resolve their base</b></a><p>Paired backend/frontend review and committee prerequisite.</p></li><li><a href="#delivery-rollout"><b>Merge and authorize rollout</b></a><p>Integration, tenant upgrades and deployment have not been performed by this work.</p></li><li><a href="#delivery-verify"><b>Verify the actual deployed state</b></a><p>New evidence bound to deployed commits and tenant lifetime.</p></li></ul></div></div>
+<div><h2>Pending</h2><p><span class="badge pending">2 broader checks +3 delivery steps</span></p><ul class="lined-list"><li><a href="#requirement-147"><b>#147 · Chargeback and broader corrections</b></a><p><a href="#r147-1">Draft numbered plan</a>: bank funding/undo and closed-session fixes validated; chargeback, explicit correction and confirmation audit remain open. Exact statuses and evidence at147.4.</p></li><li><a href="#requirement-128"><b>#128 · Committee-funded delegated payout</b></a><p>Full bank→vault→cashier→native-loan pipeline; separate work 29.</p></li><li><a href="#delivery-review"><b>Review both draft PRs and resolve their base</b></a><p>Paired backend/frontend review and committee prerequisite.</p></li><li><a href="#delivery-rollout"><b>Merge and authorize rollout</b></a><p>Integration, tenant upgrades and deployment have not been performed by this work.</p></li><li><a href="#delivery-verify"><b>Verify the actual deployed state</b></a><p>New evidence bound to deployed commits and tenant lifetime.</p></li></ul></div></div>
 <p class="meta">“Done” describes the focused local acceptance and delivered source. The numbered #130 acceptance is now locally complete; 132 is also locally complete; broader #147 and separate #128 remain pending. These are separate from the original82 identifiers. This dated snapshot does not assert production acceptance.</p>
 <p>Explore completed work by domain: <a href="#domain-loans">Loans</a>, <a href="#domain-savings">Savings</a>, <a href="#domain-shares">Shares</a>, <a href="#domain-fixed">Fixed deposits</a>, <a href="#domain-recurring">Recurring deposits</a>, <a href="#domain-clients">Client fees</a>, <a href="#domain-accounting">Transfers/accounting</a> and <a href="#domain-shared">Shared controls</a>. Each domain has its own decision map, flow explanations, acceptance links and related pending work.</p><div class="two-col"><div><h2>Rules applied across the work</h2><ul class="lined-list"><li><b>Use the actual funding source</b><p>Reuse configured payment methods, product/channel GL mappings and the existing bank catalog. No second bank catalog or universal routing selector.</p></li><li><b>Keep both people in the audit</b><p>Prefer the confirmer’s eligible own session. Otherwise require explicit office-session selection; save the confirmer separately from the session employee. Existing action permission governs confirmation.</p></li><li><b>Allow a genuine no-session action</b><p>When no eligible session exists, allow the native action without cashier posting and save that decision. A later session must not acquire it.</p></li><li><b>Count physical cash correctly</b><p>Separate cheques from spendable till cash. Enforce cash availability, session state and the shared closure lock.</p></li><li><b>Keep one accounting owner</b><p>Internal transfers, reinvestment and disbursal-settled client fees do not collect or deliver money again. Generated methods stay configurable.</p></li><li><b>Preserve the original source on correction</b><p>Keep saved session, bank, GL, instrument and identities after mapping changes. Reject unsupported closed-session or linked-credit corrections.</p></li></ul></div><div><h2>Read the status accurately</h2><table class="status-table"><tbody><tr><td>Implemented and accepted</td><td>All 25 focused rows; 82 named checks in cohort <code>CFR-23279128</code>.</td></tr><tr><td>Regression evidence</td><td>64 backend tests and 31 frontend tests. These counts are separate from the 82 acceptance identifiers.</td></tr><tr><td>Committed delivery</td><td>Both repos pushed; clean frontend commit passed 31 tests and Angular compilation. Backend scoped hashes match accepted runtime source.</td></tr><tr><td>Pending review</td><td><a href="#delivery-review">Both PRs remain drafts on the committee prerequisite branch.</a></td></tr><tr><td>Pending broader checks</td><td><a href="#requirement-147">147</a> and separate committee <a href="#requirement-128">128</a>.</td></tr><tr><td>Production</td><td>No merge, production rollout or deployed-commit acceptance is asserted.</td></tr></tbody></table><button class="text-button" data-go="pending">See the remaining work</button></div></div></section>
 <section class="tabpage" id="flows" hidden aria-labelledby="flows-title"><h2 id="flows-title">Done flows, grouped by domain</h2><p>Choose a domain, read its money-path decisions, then expand any flow for its own decision map, exact mechanism and acceptance checks. Domain totals still cover the same 25 canonical rows. Loan disbursal/ordinary repayment and existing share purchases remain baseline context, not extra counted rows.</p><div class="toolbar"><label class="field grow">Find a flow<input type="search" id="flow-search" placeholder="Savings, refund, source, delegation…"></label><label class="field">Domain<select id="family"><option value="">All domains</option></select></label><button class="action" id="expand">Expand visible</button><button class="action" id="collapse">Collapse all</button></div><p class="meta" id="flow-count" aria-live="polite"></p><div id="domain-nav" class="domain-nav" aria-label="Jump to a domain"></div><div id="flow-list"></div></section>
@@ -44,8 +45,7 @@ html{scroll-padding-top:calc(var(--breadcrumb-height,64px) + 16px)}
 <section class="tabpage" id="pending" hidden aria-labelledby="pending-title"><h2 id="pending-title" tabindex="-1">Pending work and completed records</h2><p id="work-status-summary"></p><div id="pending-list"></div><h2 style="margin-top:36px">Review and rollout steps</h2><ul class="lined-list"><li id="delivery-review"><span class="badge pending">Pending</span> <b>Review the paired draft PRs</b><p>Backend #2 and frontend #1 remain open drafts. Resolve/land <code>codex/comite-preparation-fee-credit</code> before retargeting to the integration branch.</p></li><li id="delivery-rollout"><span class="badge pending">Pending</span> <b>Merge and authorize rollout</b><p>The delivered commits have not been merged or deployed by this work. Apply tenant migrations through normal Fineract startup when rollout is authorized.</p></li><li id="delivery-verify"><span class="badge pending">Future verification</span> <b>Bind acceptance to the deployed state</b><p>Record actual deployed commits and tenant lifetime, then run the applicable checklist. Context 104 is local runtime evidence; context 105 is a code-only delivery check.</p></li></ul><div class="callout">The FD savings-bridge decision supersedes earlier direct-FD payout and linked-savings funding expectations. Older cohorts remain historical. Recurring-deposit policy is unchanged. Historical blank payment details, payout destinations and financial balances were not guessed or backfilled.</div></section>
 <section class="tabpage sources" id="sources" hidden aria-labelledby="sources-title"><h2 id="sources-title">Sources, commits and evidence</h2><p>This is a dated, self-contained explanation. The checklist owns the flow contract, the tracker owns verification status and the PRs own the review description. Regenerate/reconcile this page when those sources change; its controls do not modify tracker status.</p><div id="pr-links"></div><article><h3>Canonical flow contract</h3><p><a id="checklist-link">cashier-session-routing-checklist.md · exact backend commit</a><br><a id="audit-link">Broader money-movement coverage audit</a></p><small>25 rows · 82 unique named checks · original mechanisms and outcomes are retained in each expanded flow. A generated snapshot of the checklist contract is embedded in this HTML.</small></article><article><h3>Current accepted local cohort</h3><p><code>CFR-23279128</code> · work 30 · context 104 · December 5, 2026</p><p>Requirements135/148/144/133/136 passed through attempts171–175: shares, FD policy, original/current regression, refunds and dedicated recovery. Both registered local tenants have migrations 0459–0464 once and eight source FKs. Financial fixtures were synthetic sandbox only; temporary users were disabled and shared fixture mappings restored.</p><div class="references" id="evidence-links"></div><p class="meta">Local evidence links work on the author’s machine when this HTML is opened as a local file. They are not public PR attachments. This page embeds no financial fixture payloads or raw tracker database.</p></article><article><h3>Committed-source delivery</h3><p>Code-only context 105 · requirement 145 · passed attempt 177. Backend’s 60 scoped files match the accepted runtime hashes. Frontend differs only by excluded unrelated translation keys; the relevant bridge/refund keys match, and an isolated exact-commit export passed 31 tests across 6 suites plus Angular compilation.</p><p>Frontend ESLint/Prettier hooks and diff checks passed. One existing unrelated unused-import warning remains in <code>LoansViewComponent</code>. The initial wrong-config compiler invocation is retained as failed attempt 176; its corrected run passed.</p><div class="references" id="delivery-links"></div></article><article><h3>Conversation decisions used</h3><ul><li>Allow native money actions without a cashier transaction when there is no eligible open session.</li><li>Record delegated confirmer separately from the session employee.</li><li>Use configured payment details/defaults rather than blanket event-name exclusions.</li><li>Client fees captured at disbursal are accounting-only at registration.</li><li>Share and FD payouts use savings as the bridge; purchases/funding stay direct.</li><li>Recurring behavior remains unchanged under the agreed scope.</li></ul><small>These are decisions from the supplied conversation, reflected in the checklist and PRs. The chat has no supplied stable public URL; no conversation link is invented.</small></article><article><h3>How to validate again</h3><p>Use the versioned checklist’s “Run validation against this document” commands and the scripts under <a id="scripts-link">scripts/cashier-routing</a>. Collect native, rendered, unit and tenant evidence from the same source/cohort, then run <code>validate_document.py</code>. The gate rejects missing results or stale contract hashes.</p><p>Opening this HTML executes no financial actions. It makes no network requests for data and runs without external libraries.</p><button class="action" id="print">Print / save PDF</button> <button class="action" id="download">Download coverage data</button></article></section>
 <footer class="foot">Credesal cashier routing · snapshot December 5, 2026 · focused acceptance complete; wider checks and delivery remain separate. <span class="print-note">For all expanded flow details, use “Expand visible” before printing.</span></footer></main>
-<script id="coverage-data" type="application/json">
-{
+<script id="coverage-data" type="application/json">{
   "flows": [
     {
       "id": "SAV-DEP",
@@ -4937,9 +4937,1280 @@ html{scroll-padding-top:calc(var(--breadcrumb-height,64px) + 16px)}
         "observedOn": "2026-12-06"
       }
     }
+  },
+  "check147Plan": {
+    "title": "147 · Chargeback, broader correction and existing-owner alignment",
+    "status": "Fixes validated — three packages remain open",
+    "taskCount": 7,
+    "firstNext": "147.5.1",
+    "date": "2026-12-06",
+    "currentFindings": [
+      {
+        "number": "147.1.1",
+        "title": "Scope and current state",
+        "text": "147.4.1 historical reconciliation and147.4.3 route contract complete.147.7.4 bank funding/undo now passes native/UI validation.147.6.7.1 marks buy-down as not applicable because it is outside Credesal’s operation catalog. Three packages remain open:147.5.1 chargeback routing,147.6.1 explicit correction construction/source inheritance, and147.7.1 confirmation audit alignment after its closed/expired-session fix passed. The superseded37-step crosswalk remains historical. User has now defined chargeback settlement in147.5.1.1–147.5.1.8: staged pending flows with fixed effective date and explicit custody owners. This new design is not yet implemented."
+      },
+      {
+        "number": "147.1.2",
+        "title": "Verified source observations, not confirmed runtime defects",
+        "text": "The chargeback detail dialog already requires paymentTypeId; the backend creates/persists supplied details but permits absent API details. Native chargeback accounting uses configured FUND_SOURCE. LoanSettlementMovementService currently lists refunds/recovery and excludes CHARGEBACK. ShareAccountPaymentService already creates explicit manual cashier collection and original-cashier reversal. These facts justify the ownership/configuration checks; none alone proves a valid-configuration financial defect. The transaction list also exposes capitalized-income and buy-down-fee adjustment forms; buy-down-fee accounting switches between BUY_DOWN_EXPENSE and FUND_SOURCE by merchant configuration. These are named in 147.6.7.1/147.6.7.2 rather than inferred from repayment correction. Existing ShareAccountPaymentServiceTest source already names cash collection, channel funding and undo tests. Their existence is source evidence, not a newly observed passing run or native UI acceptance; reuse an archived execution if located before running anything again."
+      },
+      {
+        "number": "147.1.3",
+        "title": "Review and amendment rule",
+        "text": "This follow-up implements only the requested certificate session and Treasury fixes. Native bank movements follow configured GL mappings; closed/expired sessions are rejected through the existing shared lock. No schema, migration, tenant-wide defaults or tax settings changed. Owned product mappings temporarily changed for original-source probes were restored. Initial failures are preserved; six native rechecks passed and one explicit correction probe failed before replacement persistence. Exact results, applicability, remaining audit work and uncommitted delivery are separated under their numerals. User clarification: repayments are inflows selected by payment method and existing receipt-destination configuration; no repayment funding-source input is planned. Buy-down is outside Credesal’s operation catalog and is not a remaining #147 requirement. The user expressly authorized the chargeback pending-flow/date design extension within147.5.1; its exact branches and acceptance outcomes are now numbered there. Other #147 tasks and historical acceptance remain unchanged."
+      }
+    ],
+    "retained": [
+      {
+        "number": "147.2.1",
+        "title": "Customer refunds and returned funds",
+        "state": "Retained accepted baseline",
+        "proof": "LOAN-REF: native refund directions, original bank/cashier snapshots, delegated/no-session behavior and tested refund undo; work 30/context 104 requirement 133 attempt 174.",
+        "limit": "Refund undo and mapping-change behavior already passed. Do not rerun them by default. 147.6.1 only compares unproven list/detail commands with the accepted handler; CHARGEBACK is a distinct owner reviewed by 147.5.1.",
+        "refs": [
+          [
+            "Accepted loan refund flow",
+            "#flow-LOAN-REF"
+          ],
+          [
+            "Bank mapping-change proof",
+            "#check-live.loan_refund_mapping_change"
+          ]
+        ],
+        "remaining": [
+          "147.5.1",
+          "147.6.1"
+        ]
+      },
+      {
+        "number": "147.2.2",
+        "title": "Dedicated written-off-loan recovery",
+        "state": "Retained accepted baseline",
+        "proof": "LOAN-REC: native recovery entry, permission/template scope, delegated/no-session receipt and UI refresh; work 30/context 104 requirement 136 attempt 175.",
+        "limit": "Keep recovery entry/UI passes. 147.6.1 checks whether recovery correction reaches the already-tested source-preserving owner; only a demonstrated difference can require a targeted execution. Full custom receipts stay with work 14.",
+        "refs": [
+          [
+            "Accepted dedicated recovery",
+            "#flow-LOAN-REC"
+          ]
+        ],
+        "remaining": [
+          "147.6.1"
+        ]
+      },
+      {
+        "number": "147.2.3",
+        "title": "Savings/RD source preservation and 130 correction UI",
+        "state": "Retained accepted baseline",
+        "proof": "COR-UNDO plus completed 130.4.8/130.6: original cash/bank reversal, changed mapping, closed original session, linked-credit guards, amount-changing interest and the permissioned savings export.",
+        "limit": "Retain savings correction, original-source and 130/132 acceptance. 147.6.1 is a source/evidence equivalence review for any remaining RD/FD/loan entry points, not an automatic rerun.",
+        "refs": [
+          [
+            "Original-source undo",
+            "#flow-COR-UNDO"
+          ],
+          [
+            "130 transaction/export acceptance",
+            "#r130-4-8"
+          ],
+          [
+            "130 amount-changing corrections",
+            "#r130-6"
+          ]
+        ],
+        "remaining": [
+          "147.6.1"
+        ]
+      },
+      {
+        "number": "147.2.4",
+        "title": "Shared eligibility, audit and closure safeguards",
+        "state": "Retained accepted baseline",
+        "proof": "GUARD-SCOPE and 130.4.9 already cover own preference, explicit delegation, no-session freezing, office/funds rejection, instrument separation and an observed shared closure-lock race.",
+        "limit": "No separate reruns of own/delegated/no-session, closed source, office/currency, funds or closure-race checks. In 147.5.1/147.7.1/147.7.4, prove connection to the accepted owner; execute a control only if that owner is bypassed or materially changed.",
+        "refs": [
+          [
+            "Shared safeguard results",
+            "#flow-GUARD-SCOPE"
+          ],
+          [
+            "Cashier journal/audit UI",
+            "#r130-4-9"
+          ]
+        ],
+        "remaining": [
+          "147.5.1",
+          "147.7.1",
+          "147.7.4"
+        ]
+      },
+      {
+        "number": "147.2.5",
+        "title": "Share savings bridge and completed term-settlement scope",
+        "state": "Retained accepted baseline",
+        "proof": "SHARE-RED/context 104 requirement 135 plus completed 132/context 144 attempt 219 establish savings-only share/FD payouts, internal renewals and explicit native residual ownership. Native linked-credit protection already exists.",
+        "limit": "Share redemption and term settlement are complete and excluded from new execution. Certificate purchase collection/channel payment remain distinct existing owners to reconcile under 147.7.1/147.7.4; purchases still fund directly.",
+        "refs": [
+          [
+            "Accepted share redemption",
+            "#flow-SHARE-RED"
+          ],
+          [
+            "Completed132 decision",
+            "#r132-5"
+          ]
+        ],
+        "remaining": [
+          "147.7.1",
+          "147.7.4"
+        ]
+      },
+      {
+        "number": "147.2.6",
+        "title": "Custom receipt engine — existing code, separate acceptance",
+        "state": "Existing owner; not a claimed147 pass",
+        "proof": "LoanRecoveryReceiptService creates explicit incoming cash/cheque/bank receipts and allocates clearing during native disbursal undo. Work 14 requirements 63/73 own that broader acceptance; those records currently have no required runtime context.",
+        "limit": "No separate 147 execution. Keep full custom receipt/disbursal-reversal acceptance in work 14 requirements 63/73. 147.6.1 records the boundary only; it must not add a second receipt owner.",
+        "refs": [
+          [
+            "Dedicated recovery boundary",
+            "#flow-LOAN-REC"
+          ]
+        ],
+        "remaining": []
+      }
+    ],
+    "assertions": [
+      {
+        "number": "147.3.3.1",
+        "title": "Configuration determines actual settlement",
+        "text": "Resolve the effective payment details, native GL role, saved source and real handover context. Actual cash changes one eligible session; a mapped bank changes its resolved bank book without cashier custody; account-only/internal effects create no extra handover. Do not classify a command by its name alone.",
+        "appliesTo": [
+          "147.4.1",
+          "147.4.3",
+          "147.5.1",
+          "147.6.7.1",
+          "147.7.1",
+          "147.7.4"
+        ]
+      },
+      {
+        "number": "147.3.3.2",
+        "title": "Original-source correction and distinct owners",
+        "text": "Preserve original bank/session/GL/instrument, transaction relation and existing receipt/funding owner through allowed correction/undo. Reverse or apply the native delta once; reject ambiguous legacy ownership instead of guessing a new source.",
+        "appliesTo": [
+          "147.4.1",
+          "147.4.3",
+          "147.5.1",
+          "147.6.1",
+          "147.6.7.1",
+          "147.7.1",
+          "147.7.4"
+        ]
+      },
+      {
+        "number": "147.3.3.3",
+        "title": "Session, instrument and confirming-actor integrity",
+        "text": "Use existing own/delegated eligibility rules where the native action supports them; retain confirmer separately from the session employee. General native no-session decisions stay frozen. Explicit cashier-owned commands keep their declared mandatory-source contract. Cheque custody stays separate from spendable cash.",
+        "appliesTo": [
+          "147.5.1",
+          "147.7.1",
+          "147.7.4"
+        ]
+      },
+      {
+        "number": "147.3.3.4",
+        "title": "Atomicity and native command semantics",
+        "text": "A rejected command leaves account/GL/cashier/bank state unchanged. Existing owners post once per accepted native command; repeat protection uses actual native command identity/capacity rules, not an invented prohibition on legitimate partial transactions.",
+        "appliesTo": [
+          "147.5.1",
+          "147.6.1",
+          "147.7.1",
+          "147.7.4"
+        ]
+      },
+      {
+        "number": "147.3.3.5",
+        "title": "Actual UI and reconciled evidence",
+        "text": "Capture rendered controls/messages, submitted method/source and native results separately. List/detail/books and existing search/filter/sort/export agree with native saved data. An absent native/UI capability needs named evidence; do not label an API call as a rendered UI pass.",
+        "appliesTo": [
+          "147.5.1",
+          "147.6.1",
+          "147.7.1",
+          "147.7.4"
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "number": "147.4",
+        "title": "Evidence reconciliation and chargeback contract",
+        "why": "Evidence reconciliation and chargeback route contract are complete; current execution status is listed per numeral.",
+        "sources": [
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/service/LoanWritePlatformServiceJpaRepositoryImpl.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/serialization/LoanTransactionValidatorImpl.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/LoanSettlementMovementService.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/LoanCashierMovementService.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/accounting/journalentry/service/CashBasedAccountingProcessorForLoan.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/accounting/journalentry/service/AccrualBasedAccountingProcessorForLoan.java"
+          ],
+          [
+            "frontend",
+            "src/app/loans/loans-view/transactions/view-transaction/view-transaction.component.ts"
+          ],
+          [
+            "frontend",
+            "src/app/loans/loans-view/transactions-tab/transactions-tab.component.ts"
+          ],
+          [
+            "frontend",
+            "src/app/loans/loans-view/transactions/edit-transaction/edit-transaction.component.ts"
+          ],
+          [
+            "frontend",
+            "src/app/savings/savings-account-view/transactions/edit-transaction/edit-transaction.component.ts"
+          ],
+          [
+            "frontend",
+            "src/app/deposits/recurring-deposits/recurring-deposits-account-view/transactions-tab/edit-transaction/edit-transaction.component.ts"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/portfolio/shareaccounts/service/ShareAccountPaymentService.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/portfolio/shareaccounts/service/ShareAccountWritePlatformServiceJpaRepositoryImpl.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/portfolio/shareaccounts/service/ShareRedemptionSettlementService.java"
+          ],
+          [
+            "frontend",
+            "src/app/teller/share-certificate-collection-dialog/share-certificate-collection-dialog.component.ts"
+          ],
+          [
+            "frontend",
+            "src/app/shares/shares-account-actions/mark-share-account-paid/mark-share-account-paid.component.ts"
+          ],
+          [
+            "frontend",
+            "src/app/shares/shares-account-actions/undo-share-account-payment/undo-share-account-payment.component.ts"
+          ]
+        ],
+        "tasks": [
+          {
+            "number": "147.4.1",
+            "title": "Reconcile existing evidence before planning reruns",
+            "surface": "Archived results.json/JUnit, completed 130/132 records and 147.2 coverage links",
+            "why": "The first draft incorrectly converted a new tracker requirement into 37 fresh steps.",
+            "procedure": "Match named accepted evidence to the proposed work and distinguish exact prior proof, shared baseline and unverified owner differences. Preserve old numeral links in 147.8.",
+            "done": "147.2 names accepted proof and its limits; 147.8 disposes all 37 old entries; only the six packages in 147.4 remain pending.",
+            "requires": [],
+            "assertions": [
+              "147.3.3.1",
+              "147.3.3.2"
+            ],
+            "status": "Completed — evidence review only",
+            "actual": "Reviewed CFR-23279128 results.json and archived LoanSettlementMovementService, LoanCashierMovementService and ProductCashierMovementService JUnit: 11/14/14 tests, zero failures. Named live refund undo/mapping change, recovery routes, cash/bank undo and shared safeguards passed. Existing 130/132 records remain accepted. No new financial test or 147 runtime pass claimed."
+          },
+          {
+            "number": "147.4.3",
+            "title": "Confirm the chargeback settlement contract and valid routes",
+            "surface": "Loan transaction detail → Chargeback; native CHARGEBACK command and configured FUND_SOURCE",
+            "why": "CHARGEBACK is not listed by the existing refund/recovery movement owner; accounting credit alone does not define a physical handover.",
+            "procedure": "Review effective payment details/product/channel GL and original transaction relation. Name whether configured account-only, cash, bank or cheque behavior is supported, the direction and the single settlement owner. Reuse existing valid method/bank catalogs; record original values before any later fixture change. No tenant setup campaign.",
+            "done": "A supported route/owner table and exact expected amounts/directions are recorded for 147.5.1. Unresolved business/route meaning stays blocked; absence of a configuration is not a confirmed bug.",
+            "requires": [
+              "147.4.1"
+            ],
+            "assertions": [
+              "147.3.3.1",
+              "147.3.3.2"
+            ],
+            "status": "Completed — supported route contract established",
+            "actual": "Configuration verified through native APIs: product 14 and shareproduct8 map method45 to active synthetic bank 51/GL 2625. Native chargeback uses selected method FUND_SOURCE: method2(non-cash adjustment) is account-only here; method10cash requires a session payout; method45bank requires Treasury credit/outflow. Native diagnostics51467/51470/51473 eachpost10 balancedGL; only account-only custody outcome passes. Cheque remains configured instrument separation only, with lifecycle excluded. No global settings were changed.",
+            "evidence": [
+              [
+                "Native outcomes / IDs",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/native-results.json"
+              ],
+              [
+                "Source and equivalence review",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/source-review.json"
+              ],
+              [
+                "Fixture restoration manifest",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/restoration-manifest.json"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "147.5",
+        "title": "Distinct chargeback settlement",
+        "why": "One focused execution package, using only supported routes agreed in 147.4.3.",
+        "sources": [
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/service/LoanWritePlatformServiceJpaRepositoryImpl.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/serialization/LoanTransactionValidatorImpl.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/LoanSettlementMovementService.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/LoanCashierMovementService.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/accounting/journalentry/service/CashBasedAccountingProcessorForLoan.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/accounting/journalentry/service/AccrualBasedAccountingProcessorForLoan.java"
+          ],
+          [
+            "frontend",
+            "src/app/loans/loans-view/transactions/view-transaction/view-transaction.component.ts"
+          ]
+        ],
+        "tasks": [
+          {
+            "number": "147.5.1",
+            "title": "Validate only the distinct chargeback owner",
+            "surface": "Loan transaction detail → Chargeback and its supported correction/undo",
+            "why": "Prior customer-refund/recovery passes do not execute CHARGEBACK.",
+            "procedure": "Implement the user-directed chargeback pending-flow design at147.5.1.1–147.5.1.8, using existing payment-method configuration and explicit actual outgoing amount. Cash shortage triggers vault funding and cashier receipt approval before native chargeback, followed by linked manual cashier outgoing. Cheque/bank payout requires vault execution completion before native reversal. No outgoing payment posts native reversals/history only. Preserve selected execution date D across delayed completion and separately audit actual timestamps. Reuse the committee pending/custody pattern with a chargeback-specific builder and one posting owner per effect. Validate only the seven named acceptance outcomes147.5.1.8.1–147.5.1.8.7.",
+            "done": "All applicable outcomes147.5.1.8.1–147.5.1.8.7 have actual native/UI evidence; department prerequisites gate native posting, full effect is completed only after required custody actions, D is retained and actual timestamps remain accurate. No duplicated GL/custody, stale-session use or replayed external payment. Previous direct-route diagnostic failures remain historical evidence, not proof of this new design.",
+            "requires": [
+              "147.4.3"
+            ],
+            "assertions": [
+              "147.3.3.1",
+              "147.3.3.2",
+              "147.3.3.3",
+              "147.3.3.4",
+              "147.3.3.5"
+            ],
+            "status": "Design updated — pending-flow implementation required",
+            "actual": "User specified staged chargeback settlement through Pending Items. This update documents the approved operational decisions, step owners, sequencing, single-owner accounting/custody links and fixed execution-date rule. Existing committee/pending callbacks were source-reviewed; they are reusable patterns, not an implemented chargeback flow. In particular current committee callbacks use completion-day date and native chargeback posts immediately, so dated staged finalization requires application changes. No source code, settings, migration, fixture or financial execution changed in this design update.",
+            "evidence": [
+              [
+                "Pending flow design and user decisions",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-chargeback-pending-design-20261206/chargeback-pending-design.json"
+              ],
+              [
+                "Committee/pending source review",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-chargeback-pending-design-20261206/source-review.json"
+              ],
+              [
+                "Native outcomes / IDs",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/native-results.json"
+              ],
+              [
+                "Source and equivalence review",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/source-review.json"
+              ],
+              [
+                "Fixture restoration manifest",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/restoration-manifest.json"
+              ],
+              [
+                "Rendered UI inspection",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/ui-inspection.json"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "147.6",
+        "title": "Correction and adjustment differences",
+        "why": "Two source/evidence reviews first; no automatic repeat financial execution.",
+        "sources": [
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/service/LoanWritePlatformServiceJpaRepositoryImpl.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/serialization/LoanTransactionValidatorImpl.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/LoanSettlementMovementService.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/LoanCashierMovementService.java"
+          ],
+          [
+            "frontend",
+            "src/app/loans/loans-view/transactions-tab/transactions-tab.component.ts"
+          ],
+          [
+            "frontend",
+            "src/app/loans/loans-view/transactions/edit-transaction/edit-transaction.component.ts"
+          ],
+          [
+            "frontend",
+            "src/app/savings/savings-account-view/transactions/edit-transaction/edit-transaction.component.ts"
+          ],
+          [
+            "frontend",
+            "src/app/deposits/recurring-deposits/recurring-deposits-account-view/transactions-tab/edit-transaction/edit-transaction.component.ts"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/organisation/teller/service/ProductCashierMovementService.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/handler/UndoTransactionFixedDepositAccountCommandHandler.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/accounting/journalentry/service/AccrualBasedAccountingProcessorForLoan.java"
+          ]
+        ],
+        "tasks": [
+          {
+            "number": "147.6.1",
+            "title": "Review correction entry points for actual differences",
+            "surface": "Loan list/detail edit/undo; refund and recovery correction; savings/RD correction; FD funding undo; custom receipt boundary",
+            "why": "These entry points may share the already-tested owner; separate forms alone do not justify repeat financial tests.",
+            "procedure": "Compare each named command, movement owner and source-preservation path with 147.2.1–147.2.5 accepted evidence. For an identical path, link exact evidence and source identity and close the comparison without a run. For a materially distinct path, record its command, difference and precise missing assertion under this numeral for review before execution. Keep custom receipt/reversal acceptance in work 14. For repayment correction, evaluate an inflow using the existing payment method and configured receipt destination. Preserve the original receipt links; do not introduce a funding-source selection step.",
+            "done": "All seven named surfaces have either an explicit evidence-backed equivalence, a native-supported restriction, or a reviewed targeted delta with actual outcome. Do not claim all loan/RD/FD corrections passed from a generic undo test; do not rerun completed savings/132 settlement by default.",
+            "requires": [
+              "147.4.1"
+            ],
+            "assertions": [
+              "147.3.3.2",
+              "147.3.3.4",
+              "147.3.3.5"
+            ],
+            "status": "Failed — explicit replacement lacks its loan link",
+            "actual": "Repayments are inflows. The operator selects a payment method (cash, bank transfer or cheque); existing configuration determines the receiving cashier, bank or cheque custody. No additional repayment funding-source selector is required. A correction must preserve the original receipt destination and its saved accounting/custody links. Loan disbursal funding is a separate outflow. The technical database names funding_bank_account_id and funding_source_gl_account_id also occur on receipt records; these names do not change the business direction. The explicit edit entry point already inherits original payment details. In the recorded refund probe, transaction 51477 retains bank 51 / GL 2625, but its replacement on loan 2842 failed with loan_id=null before the original-destination assertion could run. The command rolled back and the owned product mapping was restored. This defect remains open: repair replacement attachment and inherit the corrected transaction’s original bank/GL/cashier links. No new source input, product setting or accounting rule was introduced by this clarification.",
+            "evidence": [
+              [
+                "Follow-up validation summary",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/followup/validation-summary.json"
+              ],
+              [
+                "Native rechecks / saved sources",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/followup/147-6-1-original-source-probe.json"
+              ],
+              [
+                "Tested source / runtime identity",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/followup/source-identity.json"
+              ]
+            ]
+          },
+          {
+            "number": "147.6.7.1",
+            "title": "Other adjustments — buy-down not applicable",
+            "surface": "Loan transaction list → capitalized-income adjustment / buy-down-fee adjustment",
+            "why": "The source review encountered optional native commands. Credesal excludes buy-down from its business catalog; capitalized-income classification is already retained without adding a new settlement flow.",
+            "procedure": "Retain the completed source classification for capitalized-income adjustment. Buy-down fees, both merchant and nonmerchant modes, are excluded from Credesal’s operation catalog by the user’s scope decision. Do not implement routing, enable settings, create fixtures or add financial checks for buy-down under #147.",
+            "done": "The HTML and tracker explicitly mark buy-down as not applicable to Credesal. The existing capitalized-income account-only classification is retained. Buy-down is not a closing requirement or a pending settlement decision.",
+            "requires": [
+              "147.4.1"
+            ],
+            "assertions": [
+              "147.3.3.1",
+              "147.3.3.2"
+            ],
+            "status": "Not applicable — buy-down outside Credesal operation catalog",
+            "actual": "User confirmed that buy-down fees are not part of Credesal’s operation catalog. Both merchant and nonmerchant variants are not applicable to #147; no remaining financial validation or implementation is required for them. The earlier sandbox observation (0 of 13 loan products enabled the feature) remains historical supporting evidence, not the reason for exclusion. A configuration toggle alone does not reopen this scope; including buy-down would require an explicit reviewed change to the business catalog. Capitalized-income adjustment retains its source-reviewed account-only classification; prior code and financial evidence are unchanged.",
+            "evidence": [
+              [
+                "Follow-up validation summary",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/followup/validation-summary.json"
+              ],
+              [
+                "Native rechecks / saved sources",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/followup/native-rechecks.json"
+              ],
+              [
+                "Tested source / runtime identity",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/followup/source-identity.json"
+              ],
+              [
+                "Apache Fineract buy-down documentation",
+                "https://fineract.apache.org/docs/1.16.0/"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "number": "147.7",
+        "title": "Existing certificate purchase owners",
+        "why": "Two focused ownership packages; share redemption and term payouts stay completed.",
+        "sources": [
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/portfolio/shareaccounts/service/ShareAccountPaymentService.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/portfolio/shareaccounts/service/ShareAccountWritePlatformServiceJpaRepositoryImpl.java"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/portfolio/shareaccounts/service/ShareRedemptionSettlementService.java"
+          ],
+          [
+            "frontend",
+            "src/app/teller/share-certificate-collection-dialog/share-certificate-collection-dialog.component.ts"
+          ],
+          [
+            "frontend",
+            "src/app/shares/shares-account-actions/mark-share-account-paid/mark-share-account-paid.component.ts"
+          ],
+          [
+            "frontend",
+            "src/app/shares/shares-account-actions/undo-share-account-payment/undo-share-account-payment.component.ts"
+          ],
+          [
+            "backend",
+            "fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/service/LoanRecoveryReceiptService.java"
+          ],
+          [
+            "frontend",
+            "src/app/loans/recovery-receipts/recovery-receipts.service.ts"
+          ]
+        ],
+        "tasks": [
+          {
+            "number": "147.7.1",
+            "title": "Reconcile certificate cash purchase collection and undo",
+            "surface": "Caja → certificate collection; shares → undo payment",
+            "why": "This is an existing explicit manual cashier owner, distinct from redemption-to-savings.",
+            "procedure": "First reuse any archived certificate cash collection/undo execution and existing unit tests. Validate only missing native/UI proof for direct cash collection and reversal to the original cashier. Confirm balance/audit/GL and certificate state move once; preserve the command’s declared cashier requirement. Compare its owner with shared controls: delegation, closed-session and other guards require a targeted delta only where this explicit owner bypasses the accepted implementation.",
+            "done": "Cash collection and supported original-cashier undo have exact evidence and no second receipt. State/amount/GL/session/confirmer reconcile. Any distinct-control gap is named and resolved or remains blocked at this numeral. No rerun of redemption/132.",
+            "requires": [
+              "147.4.1"
+            ],
+            "assertions": [
+              "147.3.3.1",
+              "147.3.3.2",
+              "147.3.3.3",
+              "147.3.3.4",
+              "147.3.3.5"
+            ],
+            "status": "Session fix validated — confirmation audit remains open",
+            "actual": "Implemented shared locked session eligibility in ShareAccountPaymentService for collection and original-cashier undo, plus current business-date validation and the shared physical-cash availability check for undo. Native rechecks passed: collection into expired cashier 53 rejected before mutation; valid cashier 51 collection +100 / undo −100; original cashier 54 closed after collection then undo rejected with unchanged account/transaction/journal counts. Never substitute another session. Existing manual receipt remains the sole cash owner. Requested closed/expired-session defect is fixed and validated; separate confirmation-actor/session-employee snapshot/display alignment from the full147.7.1criterion remains open. No full-package acceptance claimed.",
+            "evidence": [
+              [
+                "Follow-up validation summary",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/followup/validation-summary.json"
+              ],
+              [
+                "Native rechecks / saved sources",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/followup/native-rechecks.json"
+              ],
+              [
+                "Tested source / runtime identity",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/followup/source-identity.json"
+              ]
+            ]
+          },
+          {
+            "number": "147.7.4",
+            "title": "Reconcile certificate channel purchase payment and undo",
+            "surface": "Shares → Mark as Paid / undo payment",
+            "why": "Existing native channel accounting must have one bank/clearing owner and must not also create till cash.",
+            "procedure": "Reuse existing unit/native evidence first. Validate only missing supported bank payment and original-source undo proof, including a source/mapping-change assertion if the owner differs from the already-tested snapshot implementation. For cheque, record configured custody/clearing ownership and cash separation only; do not run the separate clearance/bounce lifecycle. Native rejection of cash on this channel is retained, not a new generic cash flow.",
+            "done": "Supported channel funding/undo reconciles configured GL and its bank/clearing book once with no spendable cashier cash. Source preservation and certificate state have exact evidence; no unsupported or unresolved route is labelled passed.",
+            "requires": [
+              "147.4.1"
+            ],
+            "assertions": [
+              "147.3.3.1",
+              "147.3.3.2",
+              "147.3.3.3",
+              "147.3.3.4",
+              "147.3.3.5"
+            ],
+            "status": "Passed — bank funding and original-source undo",
+            "actual": "Implemented native-owned share_purchase_funding Treasury receipt using the bank resolved from the selected share-product/channel GL. Native share GL remains sole journal owner; Treasury adds no duplicate GL. Receipt identity is persisted payment_detail_id (one payment can fund multiple purchases), so undo uses its saved movement/bank and a later payment gets a fresh identity. Actual MarkasPaid UI on share 79 posted 100: bank 51+100, one native Treasury receipt 468, GL bank/equity matched, no cashier row; refreshed Treasury UI displayed it with localized label. Product 8 mapping temporarilychanged to bank 50 / GL 2610: undo debited originalbank 51−100, left bank 50 unchanged and reversed original GL. Mapping restored. Re-payment got a different receipt and posted once; cleanup undo returned the bank balance. All three native bank checks passed. No schema/migration/globalsetting change; bank configuration remains native parametrized.",
+            "evidence": [
+              [
+                "Follow-up validation summary",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/followup/validation-summary.json"
+              ],
+              [
+                "Native rechecks / saved sources",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/followup/native-rechecks.json"
+              ],
+              [
+                "Tested source / runtime identity",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/followup/source-identity.json"
+              ],
+              [
+                "Actual payment and Treasury UI",
+                "file:///Users/robertayala/Desktop/endomotion/projects/experiments/credesal/credesal-sistema/fineract-core/tools/arissto-sync/.arissto-sync/project-evidence/cashier-money-movement-coverage-audit/check147-execution-20261206/followup/147-7-4-bank-ui.json"
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "closure": [
+      {
+        "number": "147.9.1",
+        "title": "Inventory and settlement contract approved",
+        "requires": [
+          "147.4.1",
+          "147.4.3"
+        ],
+        "done": "User approved the six current packages.147.4.1 retains old proof and147.4.3 records effective methods/product-channel bank mapping and supported chargeback route expectations. This is not a financial acceptance pass for147.",
+        "status": "Satisfied — reduced scope approved and route contract recorded"
+      },
+      {
+        "number": "147.9.2",
+        "title": "Every named task has a final disposition",
+        "requires": [
+          "147.4.1",
+          "147.4.3",
+          "147.5.1",
+          "147.6.1",
+          "147.6.7.1",
+          "147.7.1",
+          "147.7.4"
+        ],
+        "done": "The seven current index entries (one evidence reconciliation plus six remaining packages) have final evidence-backed dispositions. Exact reusable results remain linked; source reviews are labelled as such. Any distinct supported delta discovered in 147.6.1/147.6.7.1 or shared controls must be explicitly reviewed, named and resolved before closure. No pending/failed/blocked supported behavior is hidden by merging the old 37 steps.",
+        "status": "Not satisfied —147.5.1, 147.6.1 and confirmation audit in147.7.1 remain open"
+      },
+      {
+        "number": "147.9.3",
+        "title": "Valid-configuration defects and accounting/custody reconciliation resolved",
+        "requires": [
+          "147.5.1",
+          "147.6.1",
+          "147.6.7.1",
+          "147.7.1",
+          "147.7.4"
+        ],
+        "done": "Resolve only confirmed valid-configuration defects in the named packages. Reconcile their native/account/GL and actual source balances/audit once. Reuse unchanged shared implementation evidence; no independent sweep of guards, export or EN/ES is required unless the named change affects it. For chargeback, use147.5.1.8 as the explicit acceptance scope for the newly requested staged flows; the old immediate-custody probes do not establish completion.",
+        "status": "Not satisfied — chargeback/correction defects and cashier confirmation audit remain"
+      },
+      {
+        "number": "147.9.4",
+        "title": "Synchronize completion, validation and delivery independently",
+        "requires": [
+          "147.9.1",
+          "147.9.2",
+          "147.9.3"
+        ],
+        "done": "Only after 147.9.1–147.9.3 pass, update the HTML/task results and append a passed requirement 147 attempt in its actual runtime context. Keep prior failures and contexts. Place 147 under Completed work with separate validation and delivery rows; a plan/document/commit/PR pass alone does not complete 147.",
+        "status": "Not satisfied — execution not started"
+      }
+    ],
+    "exclusions": [
+      {
+        "number": "147.10.1",
+        "title": "Completed 130/132 and original 25-flow/82-check contract",
+        "text": "Retain exact matching evidence; no automatic full rerun, new financial calculator or redefinition of the agreed share/FD/RD policy.",
+        "href": "#completed-work"
+      },
+      {
+        "number": "147.10.2",
+        "title": "Dedicated cheque processing lifecycle",
+        "text": "147.5.1/147.7.4 include only configured cheque ownership and separation from spendable cash. The later dedicated cheque work owns clearance, bounce and lifecycle.",
+        "href": "#r147-7-4"
+      },
+      {
+        "number": "147.10.3",
+        "title": "Full committee and custom disbursal-reversal pipelines",
+        "text": "Committee pipeline remains 128/work 29. Full custom receipt/disbursal-reversal acceptance remains work 14 requirements 63/73; 147.6.1 records only the interface boundary.",
+        "href": "#r147-6-1"
+      },
+      {
+        "number": "147.10.4",
+        "title": "Historical backfill, production and unlisted feature expansion",
+        "text": "No guessed historical custody/defaults, tenant reset, production deployment, new universal funding selector or report on a screen without export. No additional validation task is implied: propose a justified numbered amendment and review it before extending 147.",
+        "href": "#r147-1-3"
+      }
+    ],
+    "parents": {
+      "147.6.7": "Other existing loan adjustment commands"
+    },
+    "remainingCount": 3,
+    "draftCrosswalk": [
+      {
+        "number": "147.4.1",
+        "title": "Inventory the exact UI/API correction and existing-owner surfaces",
+        "disposition": "Current package",
+        "target": "147.4.1",
+        "note": "Use the revised procedure; this is not an additional task."
+      },
+      {
+        "number": "147.4.2",
+        "title": "Prepare the effective configuration/source matrix and restoration record",
+        "disposition": "No separate setup task",
+        "target": "147.4.3",
+        "note": "Resolve effective settings only for the named supported route; record/restorable changes if later needed."
+      },
+      {
+        "number": "147.4.3",
+        "title": "Write the chargeback settlement and original-source contract",
+        "disposition": "Current package",
+        "target": "147.4.3",
+        "note": "Use the revised procedure; this is not an additional task."
+      },
+      {
+        "number": "147.5.1",
+        "title": "Account-only/internal chargeback",
+        "disposition": "Current package",
+        "target": "147.5.1",
+        "note": "Use the revised procedure; this is not an additional task."
+      },
+      {
+        "number": "147.5.2",
+        "title": "Mapped-bank chargeback",
+        "disposition": "Merged into chargeback package",
+        "target": "147.5.1",
+        "note": "Named route/control assertion on the distinct owner; reuse shared proof where the owner is unchanged."
+      },
+      {
+        "number": "147.5.3",
+        "title": "Cash chargeback with the confirmer’s own session",
+        "disposition": "Merged into chargeback package",
+        "target": "147.5.1",
+        "note": "Named route/control assertion on the distinct owner; reuse shared proof where the owner is unchanged."
+      },
+      {
+        "number": "147.5.4",
+        "title": "Delegated cash chargeback",
+        "disposition": "Merged into chargeback package",
+        "target": "147.5.1",
+        "note": "Named route/control assertion on the distinct owner; reuse shared proof where the owner is unchanged."
+      },
+      {
+        "number": "147.5.5",
+        "title": "Cash chargeback with no eligible office session",
+        "disposition": "Merged into chargeback package",
+        "target": "147.5.1",
+        "note": "Named route/control assertion on the distinct owner; reuse shared proof where the owner is unchanged."
+      },
+      {
+        "number": "147.5.6",
+        "title": "Chargeback cheque custody without physical-cash change",
+        "disposition": "Merged into chargeback package",
+        "target": "147.5.1",
+        "note": "Named route/control assertion on the distinct owner; reuse shared proof where the owner is unchanged."
+      },
+      {
+        "number": "147.5.7",
+        "title": "Partial chargeback, remaining capacity and command replay",
+        "disposition": "Merged into chargeback package",
+        "target": "147.5.1",
+        "note": "Named route/control assertion on the distinct owner; reuse shared proof where the owner is unchanged."
+      },
+      {
+        "number": "147.5.8",
+        "title": "Supported chargeback undo/correction after source configuration changes",
+        "disposition": "Merged into chargeback package",
+        "target": "147.5.1",
+        "note": "Named route/control assertion on the distinct owner; reuse shared proof where the owner is unchanged."
+      },
+      {
+        "number": "147.6.1",
+        "title": "Ordinary loan repayment edit/undo from list and detail",
+        "disposition": "Current package",
+        "target": "147.6.1",
+        "note": "Use the revised procedure; this is not an additional task."
+      },
+      {
+        "number": "147.6.2.1",
+        "title": "Cash refund correction/undo surface",
+        "disposition": "Evidence/source comparison first",
+        "target": "147.6.1",
+        "note": "Prior accepted behavior is retained; only a demonstrated handler/owner difference can justify a targeted delta."
+      },
+      {
+        "number": "147.6.2.2",
+        "title": "Bank refund correction after mapping change",
+        "disposition": "Evidence/source comparison first",
+        "target": "147.6.1",
+        "note": "Prior accepted behavior is retained; only a demonstrated handler/owner difference can justify a targeted delta."
+      },
+      {
+        "number": "147.6.3.1",
+        "title": "Dedicated recovery cash correction/undo",
+        "disposition": "Evidence/source comparison first",
+        "target": "147.6.1",
+        "note": "Prior accepted behavior is retained; only a demonstrated handler/owner difference can justify a targeted delta."
+      },
+      {
+        "number": "147.6.3.2",
+        "title": "Dedicated recovery bank correction/undo",
+        "disposition": "Evidence/source comparison first",
+        "target": "147.6.1",
+        "note": "Prior accepted behavior is retained; only a demonstrated handler/owner difference can justify a targeted delta."
+      },
+      {
+        "number": "147.6.4",
+        "title": "Savings correction evidence and UI equivalence",
+        "disposition": "Evidence/source comparison first",
+        "target": "147.6.1",
+        "note": "Prior accepted behavior is retained; only a demonstrated handler/owner difference can justify a targeted delta."
+      },
+      {
+        "number": "147.6.5",
+        "title": "Recurring-deposit correction surface",
+        "disposition": "Evidence/source comparison first",
+        "target": "147.6.1",
+        "note": "Prior accepted behavior is retained; only a demonstrated handler/owner difference can justify a targeted delta."
+      },
+      {
+        "number": "147.6.6",
+        "title": "Fixed-deposit funding undo and protected bridge/renewal lineage",
+        "disposition": "Evidence/source comparison first",
+        "target": "147.6.1",
+        "note": "Prior accepted behavior is retained; only a demonstrated handler/owner difference can justify a targeted delta."
+      },
+      {
+        "number": "147.6.7.1",
+        "title": "Capitalized-income adjustment source ownership",
+        "disposition": "Current package",
+        "target": "147.6.7.1",
+        "note": "Use the revised procedure; this is not an additional task."
+      },
+      {
+        "number": "147.6.7.2",
+        "title": "Buy-down-fee adjustment — merchant and nonmerchant source roles",
+        "disposition": "Not applicable — Credesal business scope",
+        "target": "147.6.7.1",
+        "note": "Buy-down, including both merchant accounting modes, is outside Credesal’s operation catalog. No financial execution or routing work remains for it; see 147.6.7.1."
+      },
+      {
+        "number": "147.7.1",
+        "title": "Certificate cash collection — own eligible session",
+        "disposition": "Current package",
+        "target": "147.7.1",
+        "note": "Use the revised procedure; this is not an additional task."
+      },
+      {
+        "number": "147.7.2",
+        "title": "Certificate cash collection — authorized delegate",
+        "disposition": "Merged into certificate owner package",
+        "target": "147.7.1",
+        "note": "Reuse existing collection/undo proof; validate only the missing distinct-owner behavior."
+      },
+      {
+        "number": "147.7.3",
+        "title": "Undo certificate cash collection on its original source",
+        "disposition": "Merged into certificate owner package",
+        "target": "147.7.1",
+        "note": "Reuse existing collection/undo proof; validate only the missing distinct-owner behavior."
+      },
+      {
+        "number": "147.7.4",
+        "title": "Bank share/certificate purchase through Mark as Paid",
+        "disposition": "Current package",
+        "target": "147.7.4",
+        "note": "Use the revised procedure; this is not an additional task."
+      },
+      {
+        "number": "147.7.5",
+        "title": "Cheque share/certificate purchase through Mark as Paid",
+        "disposition": "Merged into certificate owner package",
+        "target": "147.7.4",
+        "note": "Reuse existing collection/undo proof; validate only the missing distinct-owner behavior."
+      },
+      {
+        "number": "147.7.6",
+        "title": "Undo bank share/certificate payment after mapping change",
+        "disposition": "Merged into certificate owner package",
+        "target": "147.7.4",
+        "note": "Reuse existing collection/undo proof; validate only the missing distinct-owner behavior."
+      },
+      {
+        "number": "147.7.7",
+        "title": "Review custom recovery-receipt ownership interface; retain separate acceptance",
+        "disposition": "Separate work — not 147 execution",
+        "target": "147.6.1",
+        "note": "Work 14 requirements 63/73 own custom receipt/disbursal reversal; record interface boundary only."
+      },
+      {
+        "number": "147.8.1.1",
+        "title": "Closed/stale selected session and closed original source",
+        "disposition": "Conditional assertion — no independent rerun",
+        "target": "147.5.1",
+        "note": "Shared safeguards and presentation evidence already exist (147.2.3/147.2.4). For 147.5.1/147.7.1/147.7.4, a bypass or material owner/UI change must identify the precise affected assertion before a delta check. No full export, locale, race or regression campaign."
+      },
+      {
+        "number": "147.8.1.2",
+        "title": "Foreign office, wrong currency/date and explicit-session requirements",
+        "disposition": "Conditional assertion — no independent rerun",
+        "target": "147.5.1",
+        "note": "Shared safeguards and presentation evidence already exist (147.2.3/147.2.4). For 147.5.1/147.7.1/147.7.4, a bypass or material owner/UI change must identify the precise affected assertion before a delta check. No full export, locale, race or regression campaign."
+      },
+      {
+        "number": "147.8.1.3",
+        "title": "Insufficient physical cash for a payout or receipt undo",
+        "disposition": "Conditional assertion — no independent rerun",
+        "target": "147.5.1",
+        "note": "Shared safeguards and presentation evidence already exist (147.2.3/147.2.4). For 147.5.1/147.7.1/147.7.4, a bypass or material owner/UI change must identify the precise affected assertion before a delta check. No full export, locale, race or regression campaign."
+      },
+      {
+        "number": "147.8.1.4",
+        "title": "Action permission and lookup failure",
+        "disposition": "Conditional assertion — no independent rerun",
+        "target": "147.5.1",
+        "note": "Shared safeguards and presentation evidence already exist (147.2.3/147.2.4). For 147.5.1/147.7.1/147.7.4, a bypass or material owner/UI change must identify the precise affected assertion before a delta check. No full export, locale, race or regression campaign."
+      },
+      {
+        "number": "147.8.1.5",
+        "title": "Ambiguous legacy origin or attempted source substitution",
+        "disposition": "Conditional assertion — no independent rerun",
+        "target": "147.5.1",
+        "note": "Shared safeguards and presentation evidence already exist (147.2.3/147.2.4). For 147.5.1/147.7.1/147.7.4, a bypass or material owner/UI change must identify the precise affected assertion before a delta check. No full export, locale, race or regression campaign."
+      },
+      {
+        "number": "147.8.1.6",
+        "title": "Close-versus-confirm race at newly integrated owner",
+        "disposition": "Conditional assertion — no independent rerun",
+        "target": "147.5.1",
+        "note": "Shared safeguards and presentation evidence already exist (147.2.3/147.2.4). For 147.5.1/147.7.1/147.7.4, a bypass or material owner/UI change must identify the precise affected assertion before a delta check. No full export, locale, race or regression campaign."
+      },
+      {
+        "number": "147.8.2",
+        "title": "Reconcile the existing journal/detail/filter/sort/export surfaces",
+        "disposition": "Conditional assertion — no independent rerun",
+        "target": "147.5.1",
+        "note": "Shared safeguards and presentation evidence already exist (147.2.3/147.2.4). For 147.5.1/147.7.1/147.7.4, a bypass or material owner/UI change must identify the precise affected assertion before a delta check. No full export, locale, race or regression campaign."
+      },
+      {
+        "number": "147.8.3",
+        "title": "English/Spanish, narrow layout and action refresh",
+        "disposition": "Conditional assertion — no independent rerun",
+        "target": "147.5.1",
+        "note": "Shared safeguards and presentation evidence already exist (147.2.3/147.2.4). For 147.5.1/147.7.1/147.7.4, a bypass or material owner/UI change must identify the precise affected assertion before a delta check. No full export, locale, race or regression campaign."
+      },
+      {
+        "number": "147.8.4",
+        "title": "Run targeted regression and bind the tested source identity",
+        "disposition": "Conditional assertion — no independent rerun",
+        "target": "147.5.1",
+        "note": "Shared safeguards and presentation evidence already exist (147.2.3/147.2.4). For 147.5.1/147.7.1/147.7.4, a bypass or material owner/UI change must identify the precise affected assertion before a delta check. No full export, locale, race or regression campaign."
+      }
+    ],
+    "chargebackWorkflow": {
+      "status": "User-directed design — not implemented or financially validated",
+      "interpretation": "Applying the chargeback means posting the native loan transaction/journals that reverse the selected original loan credit. It does not mean posting a chargeback immediately and later undoing that chargeback again. Approval, departmental custody completion, native posting and overall flow completion are distinct milestones.",
+      "sections": [
+        {
+          "number": "147.5.1.1",
+          "title": "Approve and freeze the chargeback request",
+          "text": [
+            "Keep the existing payment-method selection/inheritance logic; do not introduce a universal funding-source picker. Preserve an explicit account-only outcome when there is no outgoing payment. Missing payment details must never silently imply physical cash.",
+            "Save one request identity, original loan/transaction, office, currency, chargeback amount, actual outgoing amount (including zero), effective payment method and resolved bank/clearing/cashier route, initiating/approving users, selected execution date D and real creation timestamp. Resolve routes from configuration and actual settlement intent, not merely the word chargeback.",
+            "The requested execution date is the date selected on the creation form, not necessarily the calendar day the request is created. Do not post native loan reversals or debit external custody merely because a dependent request was approved. Pending and completed events must be visible in the loan history viewer, linked to the request, flow and resulting native transactions."
+          ]
+        },
+        {
+          "number": "147.5.1.2",
+          "title": "Route by actual outgoing payment and session availability",
+          "text": [
+            "Choose exactly one route below. The existing no-open-session allowance remains unchanged unless the user explicitly replaces it; closed or expired sessions never count as available."
+          ],
+          "table": {
+            "headers": [
+              "Condition",
+              "Action / owner",
+              "When the loan chargeback may post"
+            ],
+            "rows": [
+              [
+                "No outgoing payment",
+                "Post native chargeback and its loan-history event. No cash, bank or cheque disbursement and no custody-dependent funding flow.",
+                "Immediately when the action is confirmed; effective date D."
+              ],
+              [
+                "Cash; eligible active session; sufficient available funds",
+                "Use existing own-session preference or explicit delegated office-session selection. Link one cashier payout and retain confirmer separately from the session employee.",
+                "Native chargeback and one cashier payout finalize together, dated D."
+              ],
+              [
+                "Cash; eligible active session; insufficient available funds",
+                "Automatically create the vault-to-cashier funding flow in 147.5.1.3. Do not reject solely for insufficient cash or allow a negative balance.",
+                "After the cashier confirms receipt of funding; final manual outgoing action is still required before the overall flow is complete."
+              ],
+              [
+                "Cheque or bank transfer outgoing",
+                "Create the vault-operated payout flow in 147.5.1.4, using the configured bank/clearing route. Do not debit cashier physical cash.",
+                "Only after the vault operator records execution and completes the dependent payout item."
+              ],
+              [
+                "Cash; no eligible open session",
+                "Retain the previously agreed allowance: native action may proceed without a cashier transaction. Save that no-session decision; a later session must not acquire it.",
+                "No automatic closed-session selection, silent reassignment or invented vault funding for an absent receiving session."
+              ]
+            ]
+          }
+        },
+        {
+          "number": "147.5.1.3",
+          "title": "Insufficient cashier cash — vault funding and linked manual payout",
+          "text": [
+            "Create one pending flow tied to the approved chargeback. Use the current shortfall (outgoing amount minus available unreserved physical cash) as the funding request; freeze the approved amount and record any later adjustment explicitly. Recheck/reserve funds when ready so concurrent payouts cannot spend the same balance.",
+            "The cashier receipt approval is a prerequisite to applying the native chargeback. As requested, the cashier then manually records the outgoing event. That manual action must be launched from or linked to this pending item, for the same approved amount and currency. It is not an unrelated second payout."
+          ],
+          "steps": [
+            {
+              "number": "147.5.1.3.1",
+              "title": "Create funding request",
+              "owner": "System / action approver",
+              "effect": "Automatically open the pending flow with chargeback request, amount, shortfall, receiving office/session and fixed date D. No loan reversal or cashier payout yet."
+            },
+            {
+              "number": "147.5.1.3.2",
+              "title": "Vault prepares and transfers funds",
+              "owner": "Vault operator; Treasury only if bank-to-vault replenishment is actually needed",
+              "effect": "Use the existing bank→vault→cashier transfer facilities and their configured GL mappings. An optional linked bank-funding dependency is required only if the vault itself lacks available funds. Internal funding is not a client payout or a second loan reversal."
+            },
+            {
+              "number": "147.5.1.3.3",
+              "title": "Cashier confirms receipt",
+              "owner": "Employee responsible for the eligible receiving session",
+              "effect": "Confirm actual receipt, link the vault transfer and one inward custody entry, retain initiating approver and receiving employee, and reserve the approved outgoing amount. A stale/closed receiving session blocks progress; do not silently pick another."
+            },
+            {
+              "number": "147.5.1.3.4",
+              "title": "Apply the native loan chargeback",
+              "owner": "Chargeback finalization callback",
+              "effect": "After receipt approval, post the native loan reversal once, using date D and the saved accounting route. Mark it as awaiting the linked manual cash payout. Suppress any automatic duplicate cashier payout for this manually owned branch."
+            },
+            {
+              "number": "147.5.1.3.5",
+              "title": "Cashier manually records the outgoing event",
+              "owner": "Cashier",
+              "effect": "Record one cash outgoing action linked to the pending request/native chargeback, consuming its reservation. Update cashier custody once. Reuse the chargeback journal ownership; do not create a second independent loan/cash reversal journal."
+            },
+            {
+              "number": "147.5.1.3.6",
+              "title": "Complete the flow and loan-history event",
+              "owner": "System reconciliation",
+              "effect": "Only after the native posting, vault receipt and linked manual outgoing references reconcile by amount/currency/source, mark the full effect completed. Until then show the precise pending stage, even if the native loan chargeback is already posted."
+            }
+          ]
+        },
+        {
+          "number": "147.5.1.4",
+          "title": "Cheque / bank transfer — vault execution gates the loan reversal",
+          "text": [
+            "Use a separate pending blueprint for a client payout executed by the vault operator. The amount, instrument, bank/clearing route, beneficiary, request identity and date D come from the approved operation; no cashier physical-cash debit is created.",
+            "The operation must retain durable execution evidence. A retry after cheque issuance or bank transfer must retry only missing posting/finalization, never instruct the operator to issue/pay again. The later dedicated cheque work still owns clearance, bounce and the full cheque lifecycle. This scope owns initiation, proof, custody linkage and chargeback completion only."
+          ],
+          "steps": [
+            {
+              "number": "147.5.1.4.1",
+              "title": "Create vault payout item",
+              "owner": "System / action approver",
+              "effect": "Open a linked pending item with the approved amount and configured cheque/bank method. Native loan chargeback remains unposted."
+            },
+            {
+              "number": "147.5.1.4.2",
+              "title": "Execute and acknowledge payout",
+              "owner": "Vault operator",
+              "effect": "Issue the cheque or perform the transfer; retain cheque/transfer reference, actual executor and actual timestamp. Link the existing instrument/bank custody event or create its single approved owner. Save execution proof independently of retryable final accounting."
+            },
+            {
+              "number": "147.5.1.4.3",
+              "title": "Complete the dependent vault item",
+              "owner": "Vault operator",
+              "effect": "Verify execution evidence, amount/currency/bank and mark the payout item done. A mere approval without execution proof does not release the loan chargeback."
+            },
+            {
+              "number": "147.5.1.4.4",
+              "title": "Apply loan reversal and reconcile custody",
+              "owner": "Chargeback finalization callback",
+              "effect": "After vault completion, post native chargeback once with date D. Link the Treasury/custody update to the same native journal, or reuse the already-recorded update. Do not repeat the bank debit/credit or create a second independent journal for the same payout."
+            },
+            {
+              "number": "147.5.1.4.5",
+              "title": "Mark full effect completed",
+              "owner": "System reconciliation",
+              "effect": "Require the vault execution reference, native loan transaction/journals, applicable Treasury/cheque custody and audit identities to reconcile; then show the completed event in loan history. Posting failure leaves a named posting-pending state, not another payment request."
+            }
+          ]
+        },
+        {
+          "number": "147.5.1.5",
+          "title": "One posting owner per effect — no duplicate custody or journals",
+          "table": {
+            "headers": [
+              "Effect",
+              "Single owner",
+              "Other steps must do"
+            ],
+            "rows": [
+              [
+                "Loan credit reversal / chargeback GL",
+                "Native loan chargeback posting",
+                "Link its transaction/journal IDs; do not add a manual duplicate reversal journal."
+              ],
+              [
+                "Bank→vault or vault→cashier funding",
+                "Existing configured funding/transfer operation",
+                "Treat this as internal custody funding, with its own transfer references; do not call it another chargeback or client payout."
+              ],
+              [
+                "Cash payout after funding",
+                "The linked manual cashier outgoing action",
+                "Native chargeback routing must recognize this external custody owner and not automatically debit the session again."
+              ],
+              [
+                "Cheque/transfer payout custody / Treasury book",
+                "The linked vault execution owner and native journal reference",
+                "Record or reuse one bank/clearing/instrument movement. If native GL owns the payout accounting, the Treasury link is native-owned and does not generate duplicate GL. Separate instrument-clearing entries, where configured, must represent a distinct transfer rather than repeat the payout."
+              ],
+              [
+                "Workflow completion",
+                "Pending-flow reconciliation",
+                "Completion requires all required links and matching amounts; an approval or a green step alone is not proof that money moved."
+              ]
+            ]
+          }
+        },
+        {
+          "number": "147.5.1.6",
+          "title": "Fixed execution date and actual audit timestamps",
+          "text": [
+            "D is selected once on the chargeback creation form and retained immutably throughout the operation. The approved operation’s loan transaction, linked journals and workflow-owned custody/transfer effects carry D even if departments finish days later. Actual creation, approval, cash receipt, cheque/transfer execution and completion timestamps remain separately recorded. Do not relabel a late physical handover as having physically happened on D.",
+            "Example: selected date December 6; vault executes December 8; cashier finishes December 9. The operation’s effective execution date remains December 6. Audit history shows December 8 and December 9 as actual step timestamps. Do not substitute completion-day business date in callbacks.",
+            "Validate session eligibility, actual funds and approvals at the time each custody step is executed. The fixed effective date does not authorize using a session that has since closed. If its receiving session becomes stale, block the dependent action and require an explicit recorded reauthorization; never silently transfer ownership.",
+            "Honor existing accounting-cutoff/period-closure and transaction constraints. If D is no longer legally postable under the configured native controls, keep the operation in a visible posting-blocked state for authorized resolution; do not silently change D, bypass locks or repeat a payment already made. This is an implementation constraint, not an additional posting policy imposed by the document."
+          ]
+        },
+        {
+          "number": "147.5.1.7",
+          "title": "Existing mechanisms to reuse and concrete gaps",
+          "table": {
+            "headers": [
+              "Mechanism inspected",
+              "What exists",
+              "Required chargeback change"
+            ],
+            "rows": [
+              [
+                "PendingStepWritePlatformServiceImpl.complete",
+                "Sequential predecessor checks, audited completion, next-step creation and builder callbacks in a transaction.",
+                "Add a chargeback-specific builder/blueprints and explicit stage/receipt links. A final callback must not mark the overall request fully completed while manual cash payout or native posting remains outstanding."
+              ],
+              [
+                "TransferenciaEfectivoComiteBuilder.onStepCompleted",
+                "Vault reception posts configured committee funding; cashier reception/clearing posts and records readiness.",
+                "Reuse the funding/custody pattern, not committee-specific loan approvals or journal amounts. Its context currently uses DateUtils.getBusinessLocalDate at completion; the new builder must use saved D."
+              ],
+              [
+                "LoanCommitteeFundingService / LoanCommitteeCashCustodyService",
+                "Recorded funding/readiness/native disbursal ownership and receipt/payout checks.",
+                "Reuse explicit custody ownership, funds checks and linked IDs. Never copy committee member allocation rules into chargeback."
+              ],
+              [
+                "Native chargeback API / UI",
+                "Current dialog chooses method/amount; API posts immediately and uses current business date.",
+                "Add selected execution date, pending request initiation and staged finalization. Existing chargeback validation currently lacks the required dated/pending payload contract."
+              ],
+              [
+                "Shared cashier eligibility and date checks",
+                "Reject closed/expired sessions and require current business date for current direct custody paths.",
+                "Separate actual-session eligibility time from immutable effective date D for delayed approved flows. Preserve closed-session rejection and current available-cash validation."
+              ],
+              [
+                "Native Treasury receipt ownership",
+                "Existing recordNative/reverseNative links bank books to a native journal without duplicating GL.",
+                "Link or reuse the vault payout’s bank/clearing movement and execution proof; keep retry identities stable across callbacks."
+              ]
+            ]
+          }
+        },
+        {
+          "number": "147.5.1.8",
+          "title": "Acceptance scope for this requested design",
+          "text": [
+            "These are the named outcomes required by the new user-requested branches. They replace the earlier simplistic assumption that every selected cash/bank method should immediately move custody. They do not create a new 37-step campaign. No outcome below has been implemented or executed by this documentation update."
+          ],
+          "table": {
+            "headers": [
+              "Numeral",
+              "Evaluate",
+              "Done criterion"
+            ],
+            "rows": [
+              [
+                "147.5.1.8.1",
+                "No outgoing payment",
+                "Native reversal and loan-history event dated D; no external custody movement or funding flow."
+              ],
+              [
+                "147.5.1.8.2",
+                "Cash with available active session/funds",
+                "One eligible linked payout; own/delegated/no-session policy and actor audit retained; no closed-session selection."
+              ],
+              [
+                "147.5.1.8.3",
+                "Cash shortfall and vault funding",
+                "Automatic flow; linked funding; cashier receipt approval precedes native chargeback; one linked manual cash outgoing; overall completion waits for it."
+              ],
+              [
+                "147.5.1.8.4",
+                "Cheque outgoing",
+                "Vault item and execution proof gate the native chargeback; one configured instrument/custody effect, no physical cash debit or duplicated bank/GL posting."
+              ],
+              [
+                "147.5.1.8.5",
+                "Bank transfer outgoing",
+                "Vault completion gates native chargeback; original selected bank route, one Treasury effect and journal owner; no second transfer on callback retry."
+              ],
+              [
+                "147.5.1.8.6",
+                "Completion on a later calendar day",
+                "All approved operation effects retain selected D; actual step timestamps remain accurate; stale sessions and unpostable periods block visibly without date substitution."
+              ],
+              [
+                "147.5.1.8.7",
+                "Retry, rejection and cancellation within these branches",
+                "No duplicate request/funding/receipt/payout/native reversal; no early loan posting while prerequisites are unmet; retain external execution proof and partial-stage history. Once money has moved, cancellation requires a linked compensating action rather than deletion."
+              ]
+            ]
+          }
+        }
+      ]
+    }
   }
-}
-</script>
+}</script>
 <script>
 'use strict';
 const data=JSON.parse(document.getElementById('coverage-data').textContent),$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),repo='https://github.com/connectedsolutions-cloud/fineract-core',commit=repo+'/blob/'+data.sha+'/',checkMap=Object.fromEntries(data.checks.map(c=>[c.id,c]));
@@ -4950,7 +6221,7 @@ document.querySelectorAll('[data-page]').forEach(a=>a.addEventListener('click',(
 function openFlow(id){$('flow-search').value='';$('family').value='';renderFlows();go('flow-'+id);const el=$('flow-'+id);el.open=true;el.scrollIntoView({block:'start'});}
 function openCheck(id){$('check-search').value=id;$('kind').value='';$('check-flow').value='';renderChecks();location.hash='check-'+id;show('checks');$('check-'+id)?.scrollIntoView({block:'center'});}
 const aliases130={"130-completion": "r130-7", "130-close-ui": "r130-4", "130-close-accrual": "r130-5", "130-close-recalc": "r130-6", "130-ui-plan": "r130-4", "130-A": "r130-9", "130-B": "r130-5", "130-C": "r130-6", "130-D": "r130-2", "130-E": "r130-4", "130-F": "r130-9", "ui130-01": "r130-4-1", "ui130-02": "r130-4-2", "ui130-03": "r130-4-3", "ui130-04": "r130-4-4", "ui130-05": "r130-4-5", "ui130-06": "r130-4-6", "ui130-07": "r130-4-7", "ui130-08": "r130-4-8", "ui130-09": "r130-4-9", "ui130-10": "r130-4-10", "ui130-11": "r130-4-11", "ui130-12": "r130-4-12"};
-function route(){const h=decodeURIComponent(location.hash.slice(1));if(aliases130[h]){history.replaceState(null,'','#'+aliases130[h]);route();return}if(/^r(?:130|132)(?:-\d+)*$/.test(h)){show('pending');revealWorkTarget(h);return}if(h.startsWith('domain-')){if(data.domains.some(g=>'domain-'+g.id===h)){show('flows');if(!document.getElementById(h)){$('family').value='';$('flow-search').value='';renderFlows()}document.getElementById(h)?.scrollIntoView({block:'start'})}return}if(h.startsWith('flow-')){const id=h.slice(5);if(data.flows.some(f=>f.id===id)){show('flows');let el=$('flow-'+id);if(!el){$('family').value='';$('flow-search').value='';renderFlows();el=$('flow-'+id)}if(el){el.open=true;el.scrollIntoView()};return}}if(/^(completed-work|work-pending-checks|work-delivery|requirement-(130|132|147|128)|130-[A-F]|130-ui-plan|130-completion|130-close-(ui|accrual|recalc)|ui130-(0[1-9]|1[0-2])|delivery-(review|rollout|verify))$/.test(h)){show('pending');revealWorkTarget(h);return}if(h.startsWith('check-')){const id=h.slice(6);show('checks');if(checkMap[id]){if($('check-search').value!==id||$('kind').value||$('check-flow').value){$('check-search').value=id;$('kind').value='';$('check-flow').value='';renderChecks()}$('check-'+id)?.scrollIntoView({block:'center'})}return}show(h||'overview');if(h==='pending'){collapseWorkItems();$('pending-title').scrollIntoView({block:'start'})}updateWorkBreadcrumb()};window.addEventListener('hashchange',route);
+function route(){const h=decodeURIComponent(location.hash.slice(1));if(aliases130[h]){history.replaceState(null,'','#'+aliases130[h]);route();return}if(/^r(?:130|132|147)(?:-\d+)*$/.test(h)){show('pending');revealWorkTarget(h);return}if(h.startsWith('domain-')){if(data.domains.some(g=>'domain-'+g.id===h)){show('flows');if(!document.getElementById(h)){$('family').value='';$('flow-search').value='';renderFlows()}document.getElementById(h)?.scrollIntoView({block:'start'})}return}if(h.startsWith('flow-')){const id=h.slice(5);if(data.flows.some(f=>f.id===id)){show('flows');let el=$('flow-'+id);if(!el){$('family').value='';$('flow-search').value='';renderFlows();el=$('flow-'+id)}if(el){el.open=true;el.scrollIntoView()};return}}if(/^(completed-work|work-pending-checks|work-delivery|requirement-(130|132|147|128)|130-[A-F]|130-ui-plan|130-completion|130-close-(ui|accrual|recalc)|ui130-(0[1-9]|1[0-2])|delivery-(review|rollout|verify))$/.test(h)){show('pending');revealWorkTarget(h);return}if(h.startsWith('check-')){const id=h.slice(6);show('checks');if(checkMap[id]){if($('check-search').value!==id||$('kind').value||$('check-flow').value){$('check-search').value=id;$('kind').value='';$('check-flow').value='';renderChecks()}$('check-'+id)?.scrollIntoView({block:'center'})}return}show(h||'overview');if(h==='pending'){collapseWorkItems();$('pending-title').scrollIntoView({block:'start'})}updateWorkBreadcrumb()};window.addEventListener('hashchange',route);
 data.domains.forEach(g=>$('family').add(new Option(g.name,g.name)));[...new Set(data.checks.map(c=>c.kind))].forEach(x=>$('kind').add(new Option(x,x)));data.flows.forEach(f=>$('check-flow').add(new Option(f.id+' · '+f.title,f.id)));
 function targetLabel(href){if(href?.startsWith('#flow-'))return 'Open '+(data.flows.find(f=>'#flow-'+f.id===href)?.title||href.slice(6));if(href?.startsWith('#requirement-'))return ([130,132].includes(Number(href.slice(13)))?'Completed local requirement ':'Pending requirement ')+href.slice(13);if(href==='#delivery-verify')return 'Pending deployed-state verification';return 'Read the linked detail'}
 function decisionTree(n){return '<div class="decision-question">'+esc(n.question)+'</div><ul class="decision-branches">'+n.branches.map(b=>'<li class="decision-branch'+(b.pending?' pending-path':'')+'"><div class="decision-path"><span class="decision-when">'+esc(b.when)+'</span><div class="decision-result">'+(b.text?'<p>'+esc(b.text)+'</p>':'')+(b.pending?'<span class="badge pending">Wider check pending</span>':'')+(b.href?'<a href="'+esc(b.href)+'">'+esc(targetLabel(b.href))+'</a>':'')+'</div></div>'+(b.next?'<div class="decision-nested">'+decisionTree(b.next)+'</div>':'')+'</li>').join('')+'</ul>'}
@@ -4985,7 +6256,24 @@ function head132(n,title,level=4){return '<h'+level+' id="r'+n.replaceAll('.','-
 function links132(entries){return '<div class="references">'+entries.map(([label,url])=>link(label,url)).join('')+'</div>'}
 function plan132(){const p=data.check132Plan;return '<div class="acceptance130 acceptance132">'+head132('132.1','Purpose, status and boundaries')+'<p class="callout"><b>'+esc(p.status)+'</b><br>'+esc(p.identity)+'</p><nav aria-label="132 numbered index">'+['132.1','132.2','132.3','132.4','132.5','132.6'].map(ref132).join(' · ')+'</nav>'+head132('132.1.1','What132 evaluates',5)+'<p>Compound native closeout amounts and positive renewal residuals: savings, fixed deposits and recurring deposits. The retained routing evidence is132.2; the only new execution list is132.4. Review '+ref132(p.firstNext)+'.</p>'+head132('132.1.2','What this review completed',5)+'<p>'+esc(p.progressSummary)+'</p>'+head132('132.1.3','Decisions preserved',5)+'<p>FD funding remains direct; FD client payouts and principal-only residual delivery use the eligible savings bridge. RD policy stays unchanged. Configured book-only entries and retained renewal funding do not become external handovers. The dedicated cheque lifecycle is excluded by '+ref132('132.6.1')+'.</p>'+head132('132.2','Already covered — retained evidence, not new132 executions')+p.covered.map(c=>head132(c.number,c.title,5)+'<p><span class="badge">Retained passed evidence</span></p><dl><dt>Proven</dt><dd>'+esc(c.proven)+'</dd><dt>Boundary of that proof</dt><dd>'+esc(c.limit)+'</dd><dt>Remaining numbered scope</dt><dd>'+c.remaining.map(ref132).join(' · ')+'</dd></dl><div class="references">'+c.flows.map(id=>'<a href="#flow-'+id+'">Flow '+esc(id)+'</a>').join('')+c.checks.map(id=>'<a href="#check-'+id+'">'+esc(id)+'</a>').join('')+'</div>'+links132(c.evidence.map(path=>['Accepted evidence: '+path.split('/').pop(),data.backendBase+path]))).join('')+head132('132.3','Execution, evidence and expected behaviors')+head132('132.3.1','Required configuration and native amounts for every named variant',5)+'<p>Save tenant/lifetime, source identities, business date, operator and session; account/product and effective rate chart; tax group/rate/GL; penalty basis/rate if applicable; generated-payment defaults; bank/GL or session ownership; closure instruction and savings destination if applicable. Record principal P, existing balance/postings, new gross interest, withholding and actual penalty effect, native final available net N, renewed amount R and residual D. These are native observed values, not a parallel calculator. Every item is evaluated by '+ref132('132.4.1')+' and retained with each named variant in '+ref132('132.4.2')+'–'+ref132('132.4.7')+'.</p>'+head132('132.3.2','Native reconciliation arithmetic',5)+'<p>N is the native saved settlement balance/amount after the applicable saved component postings. Reconcile beginning balance plus actual new credits minus actual new debits to N; do not add already-posted interest again. A premature-rate penalty may already reduce interest and is not automatically a separate debit. Full renewal: R=N,D=0. Principal-only renewal: R=P,D=N−P&gt;0. The maturity/premature variants require positive interest and withholding; premature variants also require an observable penalty effect. A zero-rounded residual cannot satisfy '+ref132('132.4.6')+'.</p>'+head132('132.3.3','Expected behaviors and exact evaluating variants',5)+p.assertions.map(a=>head132(a.number,a.title,6)+'<p>'+esc(a.text)+'</p><p><b>Evaluated by:</b> '+a.appliesTo.map(ref132).join(' · ')+'</p>').join('')+head132('132.3.4','Evidence to retain for every132.4 variant',5)+'<p>Save the configuration/preview, before/after native account and destination balances, component and settlement transaction IDs, native GL IDs/debit-credit totals, transfer/renewed-account IDs, cashier/bank movement IDs or proof of absence, source delta and confirmer/session identities. For the exact rendered close/reinvestment/withdrawal form: capture visible amount/destination/method/notice, submitted request/response and refreshed result. Automatic FD variants record instruction configuration UI plus targeted native execution; do not label an API result as UI execution. Inspect affected native transaction list/detail and existing report/export where changed output fields require it; reuse '+ref130('130.4.8')+' rather than building a new report. Store timestamp, evidence link, actual result and exact variant numeral. Execution errors retain their diagnostic evidence.</p>'+head132('132.3.5','Statuses and unsupported disposition',5)+'<p>Pending = not run; Passed = the named procedure, amount and applicable expectations satisfied with132.3.4 evidence; Failed = observed mismatch; Blocked = a prerequisite/valid-fixture/native supported-route issue prevents completion. Unsupported requires named native API/enum/validation evidence and actual UI availability/rejection, plus the reason that this exact combination is not offered; a missing payment/tax mapping, permission, positive residual or implementation for an otherwise supported instruction is not Unsupported. No bank/cash path is invented to make a case pass. Keep such a variant blocked and identify the required decision/fix at that numeral.</p>'+head132('132.4','Execution results — settings and sixteen named settlement variants')+'<p>'+esc(p.progressSummary)+'</p><div class="table-wrap"><table><thead><tr><th>Task/variant</th><th>Status</th><th>Evaluate</th></tr></thead><tbody>'+p.tasks.flatMap(g=>g.variants.length?g.variants.map(v=>'<tr><td>'+ref132(v.number)+'</td><td>'+esc(v.status.split(' · ')[0])+'</td><td>'+esc(v.title)+'</td></tr>'):['<tr><td>'+ref132(g.number)+'</td><td>'+esc(g.status.split(' · ')[0])+'</td><td>'+esc(g.title)+'</td></tr>']).join('')+'</tbody></table></div>'+p.tasks.map(g=>'<section class="numbered-task">'+head132(g.number,g.title,5)+'<p><span class="badge '+(g.status.startsWith('Passed')?'':g.status.startsWith('Failed')?'failed':'pending')+'">'+esc(g.status)+'</span></p><p class="callout">'+esc(g.path)+'</p>'+(g.procedure?'<dl><dt>Procedure for '+g.number+'</dt><dd>'+esc(g.procedure)+'</dd><dt>Done when '+g.number+'</dt><dd>'+esc(g.done)+'</dd><dt>Expected behaviors</dt><dd>'+g.assertions.map(ref132).join(' · ')+'</dd></dl>':'')+(g.actual?'<p class="callout">'+esc(g.actual)+'</p>'+links132(g.evidence.map(path=>['132.4.1 '+path.split('/').pop(),data.backendBase+path])):'')+g.variants.map(v=>head132(v.number,v.title,6)+'<p><span class="badge '+(v.status==='Passed'?'':v.status==='Failed'?'failed':'pending')+'">'+esc(v.status)+'</span></p><dl><dt>Procedure for '+v.number+'</dt><dd>'+esc(v.procedure)+'</dd><dt>Done when '+v.number+'</dt><dd>'+esc(v.done)+'</dd><dt>Expected behaviors for '+v.number+'</dt><dd>'+v.assertions.map(ref132).join(' · ')+'</dd><dt>Required evidence</dt><dd>'+ref132('132.3.4')+' · Store the actual result under '+ref132(v.number)+'.</dd><dt>Actual result</dt><dd>'+esc(v.actual)+(v.evidence?links132(v.evidence.map(path=>['Actual evidence: '+path.split('/').pop(),data.backendBase+path])):'')+'</dd></dl>').join('')+links132(g.sources.map(([repo,path])=>['Current local '+repo+' source: '+path.split('/').pop(),(repo==='backend'?data.backendBase:data.backendBase.replace(/fineract-core\/$/,'mifos-core/'))+path]))+'</section>').join('')+head132('132.5','Single completion decision for requirement132')+p.closure.map(c=>head132(c.number,c.title,5)+'<p><span class="badge '+(c.status==='Passed'?'':c.status==='Failed'?'failed':'pending')+'">'+esc(c.status)+'</span> '+esc(c.done)+'</p><p><b>Actual:</b> '+esc(c.actual)+'</p><p><b>Direct prerequisites:</b> '+c.requires.map(ref132).join(' · ')+'</p>').join('')+head132('132.6','Explicit exclusions — no scope drift')+p.exclusions.map(e=>head132(e.number,e.title,5)+'<p>'+esc(e.text)+' <a href="'+esc(e.href)+'">Related existing scope</a></p>').join('')+links132([['132 source/evidence review and plan snapshot',data.backendBase+data.check132PlanEvidence]])+'</div>'}
 
-$('pending-list').innerHTML=[130,132,147,128].map(id=>{const p=pending[id];if(id===132)return '<article class="pending-item" id="requirement-132"><h3><span class="badge">Passed locally · #132:16/16</span>Specialized net settlements</h3><p class="sub">Tracker requirement132 · work item30</p>'+plan132()+'</article>';if(id===130)return '<article class="pending-item" id="requirement-130"><h3><span class="badge">Passed locally</span>130 · Configured payment routing acceptance</h3><p class="sub">Tracker requirement 130 · project work item 30</p>'+investigation130()+'</article>';return '<article class="pending-item" id="requirement-'+id+'"><h3><span class="badge pending">'+(id===130?'In progress · #':'Pending · #')+id+'</span>'+p.title+'</h3><p class="sub">Tracker work'+(id===128?'29 · separate committee integration':'30 · broader audit')+'</p><p>'+esc(p.summary)+'</p><dl><dt>Already covered</dt><dd>'+esc(p.done)+'</dd><dt>Next validation</dt><dd>'+esc(p.next)+'</dd></dl>'+(id===130?investigation130():'')+'<div class="references">'+link('Checklist scope and boundaries',commit+'docs/project/cashier-session-routing-checklist.md')+link('Coverage audit',commit+'docs/project/cashier-money-movement-coverage-audit.md')+'</div></article>'}).join('');
+
+function ref147(n){return '<a href="#r'+n.replaceAll('.','-')+'">'+esc(n)+'</a>'}
+function heading147(n,title,level=4){return '<h'+level+' id="r'+n.replaceAll('.','-')+'">'+ref147(n)+' · '+esc(title)+'</h'+level+'>'}
+function sources147(entries){return '<div class="references">'+entries.map(([repo,path])=>link((repo==='backend'?'Backend: ':'Frontend: ')+path.split('/').pop(),(repo==='backend'?data.backendBase:data.backendBase.replace(/fineract-core\/$/,'mifos-core/'))+path)).join('')+'</div>'}
+function task147(t){return '<section class="numbered-task">'+heading147(t.number,t.title,5)+'<p><span class="badge '+(t.status.startsWith('Completed')?'':'pending')+'">'+esc(t.status)+'</span></p><dl><dt>UI / native surface</dt><dd>'+esc(t.surface)+'</dd><dt>Why this is in 147</dt><dd>'+esc(t.why)+'</dd><dt>Procedure for '+t.number+'</dt><dd>'+esc(t.procedure)+'</dd><dt>Done when '+t.number+'</dt><dd>'+esc(t.done)+'</dd><dt>Expected behaviors evaluated</dt><dd>'+t.assertions.map(ref147).join(' · ')+'</dd><dt>Prerequisites</dt><dd>'+(t.requires.length?t.requires.map(ref147).join(' · '):'Reduced scope approval recorded under '+ref147('147.1.3'))+'</dd><dt>Actual result</dt><dd>'+esc(t.actual)+'</dd></dl>'+(t.evidence?'<div class="references">'+t.evidence.map(([label,href])=>link(label,href)).join('')+'</div>':'')+'</section>'}
+function chargebackWorkflow147(){const w=data.check147Plan.chargebackWorkflow;if(!w)return '';const table=x=>'<div class="table-wrap"><table><thead><tr>'+x.headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+x.rows.map(row=>'<tr>'+row.map((cell,i)=>'<td>'+(i===0&&/^147\.5\.1\.8\.\d+$/.test(cell)?heading147(cell,'Acceptance outcome',6):esc(cell))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';return '<div class="chargeback-design"><p class="callout"><b>'+esc(w.status)+'</b><br>'+esc(w.interpretation)+'</p><nav aria-label="147.5.1 flow design index">'+w.sections.map(x=>ref147(x.number)).join(' · ')+'</nav>'+w.sections.map(x=>heading147(x.number,x.title,6)+(x.text||[]).map(t=>'<p>'+esc(t)+'</p>').join('')+(x.steps?'<div class="route chargeback-route" aria-label="'+esc(x.title)+'">'+x.steps.map(y=>'<div><b>'+ref147(y.number)+' · '+esc(y.title)+'</b><small>'+esc(y.owner)+'</small></div>').join('')+'</div>'+x.steps.map(y=>heading147(y.number,y.title,6)+'<p><b>Owner:</b> '+esc(y.owner)+'</p><p>'+esc(y.effect)+'</p>').join(''):'')+(x.table?table(x.table):'')).join('')+'</div>'}
+function plan147(){const p=data.check147Plan, tasks=p.groups.flatMap(g=>g.tasks), active=new Set(tasks.map(t=>t.number));return '<div class="acceptance130 acceptance147">'+heading147('147.1','Purpose, status and scope control')+'<p class="callout"><b>'+esc(p.status)+'</b><br>Bank funding/undo and closed-session fixes validated. Open: 147.5.1 chargeback routing, 147.6.1 explicit correction, and 147.7.1 confirmation audit. Buy-down is outside Credesal’s operation catalog. Original accepted evidence is retained.</p><nav aria-label="147 numbered index">'+['147.1','147.2','147.3','147.4','147.5','147.6','147.7','147.8','147.9','147.10'].map(ref147).join(' · ')+'</nav>'+p.currentFindings.map(x=>heading147(x.number,x.title,5)+'<p>'+esc(x.text)+'</p>').join('')+
+heading147('147.2','Reuse accepted evidence — do not repeat these flows')+p.retained.map(x=>heading147(x.number,x.title,5)+'<p><span class="badge neutral">'+esc(x.state)+'</span></p><dl><dt>What the evidence establishes</dt><dd>'+esc(x.proof)+'</dd><dt>What remains different</dt><dd>'+esc(x.limit)+'</dd><dt>Remaining package</dt><dd>'+(x.remaining.length?x.remaining.map(ref147).join(' · '):'None: separate work 14, requirements 63/73; boundary only in '+ref147('147.6.1'))+'</dd></dl><div class="references">'+x.refs.map(([label,href])=>link(label,href)).join('')+'</div>').join('')+
+heading147('147.3','Evidence reuse and conditional delta checks')+heading147('147.3.1','Evidence standard',5)+'<p>Reuse exact archived command, source identity and actual context. Historical acceptance remains historical; do not present it as a fresh runtime pass. Source equivalence needs the named command/owner and file/hash comparison. A new financial result needs effective configuration, native amount/GL and custody/bank before/after evidence; an actual UI result also needs rendered notice, request and refresh. Keep original settings/resources restorable. Unit tests or source inspection alone do not establish native UI acceptance.</p>'+
+heading147('147.3.2','No automatic test matrix',5)+'<p>'+ref147('147.4.3')+' defines supported chargeback settlement before '+ref147('147.5.1')+'. '+ref147('147.6.1')+' and '+ref147('147.6.7.1')+' compare sources before proposing a run. '+ref147('147.7.1')+' and '+ref147('147.7.4')+' first seek existing certificate execution evidence. Shared controls below are assertions on those owners, not extra work items. A control is rerun only when source/evidence shows a bypass or material change; record that exact reason and affected numeral before execution.</p>'+
+heading147('147.3.3','Expected behaviors — exact package references',5)+p.assertions.map(a=>heading147(a.number,a.title,6)+'<p>'+esc(a.text)+'</p><p><b>Applies to these packages (not independent runs):</b> '+a.appliesTo.map(ref147).join(' · ')+'</p>').join('')+
+heading147('147.3.4','Statuses and closure',5)+'<p>Completed evidence review is not a financial pass. Pending review means no new execution. Reused acceptance requires exact matching proof; a source-only review remains labelled source-only. A distinct supported mismatch remains Failed or Blocked until resolved. Unsupported requires native restriction evidence; missing mappings or implementation are not unsupported. Do not mark 147 passed from this plan revision.</p>'+
+heading147('147.4','Current index — actual results and remaining work')+'<div class="table-wrap"><table><thead><tr><th>Numeral</th><th>Work package</th><th>Status</th></tr></thead><tbody>'+tasks.map(t=>'<tr><td>'+ref147(t.number)+'</td><td>'+esc(t.title)+'</td><td>'+esc(t.status)+'</td></tr>').join('')+'</tbody></table></div>'+p.groups.map(g=>(g.number==='147.4'?'':heading147(g.number,g.title))+'<p>'+esc(g.why)+'</p>'+sources147(g.sources)+g.tasks.map(t=>{const parent=t.number.split('.').slice(0,-1).join('.');return(p.parents[parent]?heading147(parent,p.parents[parent],5):'')+task147(t)+(t.number==='147.5.1'?chargebackWorkflow147():'')}).join('')).join('')+
+heading147('147.8','Prior 37-step draft — disposition, not another execution list')+'<p>The first draft is superseded by the seven-entry index in '+ref147('147.4')+'. This crosswalk preserves every original numeral. A merged or conditional entry is not falsely marked passed, and does not require a separate rerun.</p><details><summary>Show the 37 original entries and their current owners</summary>'+['147.6.2','147.6.3','147.8.1'].map(n=>heading147(n,({'147.6.2':'Former refund variants','147.6.3':'Former recovery variants','147.8.1':'Former independent guard campaign'})[n],5)).join('')+'<div class="table-wrap"><table><thead><tr><th>Prior numeral / subject</th><th>Disposition</th><th>Current owner / rationale</th></tr></thead><tbody>'+p.draftCrosswalk.map(x=>'<tr><td>'+(active.has(x.number)?ref147(x.number)+' · '+esc(x.title):heading147(x.number,x.title,6))+'</td><td>'+esc(x.disposition)+'</td><td>'+ref147(x.target)+'<p>'+esc(x.note)+'</p></td></tr>').join('')+'</tbody></table></div></details>'+
+heading147('147.9','Single completion decision for 147')+p.closure.map(c=>heading147(c.number,c.title,5)+'<p><span class="badge pending">'+esc(c.status)+'</span></p><p>'+esc(c.done)+'</p><p><b>Direct prerequisites:</b> '+c.requires.map(ref147).join(' · ')+'</p>').join('')+
+heading147('147.10','Explicit exclusions and separate work')+p.exclusions.map(e=>heading147(e.number,e.title,5)+'<p>'+esc(e.text)+' <a href="'+esc(e.href)+'">Named scope reference</a></p>').join('')+'</div>'}
+
+$('pending-list').innerHTML=[130,132,147,128].map(id=>{const p=pending[id];if(id===147)return '<article class="pending-item" id="requirement-147"><h3><span class="badge pending">In progress · native gaps confirmed</span>147 · Chargeback, corrections and existing owners</h3><p class="sub">Tracker requirement 147 · work item 30 · three packages remain open; certificate fixes validated</p>'+plan147()+'</article>';if(id===132)return '<article class="pending-item" id="requirement-132"><h3><span class="badge">Passed locally · #132:16/16</span>Specialized net settlements</h3><p class="sub">Tracker requirement132 · work item30</p>'+plan132()+'</article>';if(id===130)return '<article class="pending-item" id="requirement-130"><h3><span class="badge">Passed locally</span>130 · Configured payment routing acceptance</h3><p class="sub">Tracker requirement 130 · project work item 30</p>'+investigation130()+'</article>';return '<article class="pending-item" id="requirement-'+id+'"><h3><span class="badge pending">'+(id===130?'In progress · #':'Pending · #')+id+'</span>'+p.title+'</h3><p class="sub">Tracker work'+(id===128?'29 · separate committee integration':'30 · broader audit')+'</p><p>'+esc(p.summary)+'</p><dl><dt>Already covered</dt><dd>'+esc(p.done)+'</dd><dt>Next validation</dt><dd>'+esc(p.next)+'</dd></dl>'+(id===130?investigation130():'')+'<div class="references">'+link('Checklist scope and boundaries',commit+'docs/project/cashier-session-routing-checklist.md')+link('Coverage audit',commit+'docs/project/cashier-money-movement-coverage-audit.md')+'</div></article>'}).join('');
 
 function workComplete(id){
   if(id===132)return data.check132Plan.tasks.every(g=>g.status.startsWith('Passed')&&g.variants.every(v=>v.status==='Passed'))&&data.check132Plan.closure.every(c=>c.status==='Passed');
@@ -5028,7 +6316,7 @@ function updateWorkBreadcrumb(target){
       const owner=target.closest('[data-work-item]');
       if(owner){
         const short=owner.id.startsWith('requirement-')?'#'+owner.id.slice(12):owner.dataset.workTitle;crumbs.push([short,'#'+owner.id]);
-        if(owner.open&&target.getClientRects().length&&/^r(?:130|132)-/.test(target.id)){
+        if(owner.open&&target.getClientRects().length&&/^r(?:130|132|147)-/.test(target.id)){
           const parts=target.id.slice(1).split('-');for(let i=2;i<=parts.length;i++){const id='r'+parts.slice(0,i).join('-');if($(id))crumbs.push([parts.slice(0,i).join('.'),'#'+id])}
         }
       }else if(target.id==='completed-work')crumbs.push(['Completed work','#completed-work']);
